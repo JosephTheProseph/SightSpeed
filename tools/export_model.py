@@ -1,4 +1,4 @@
-"""Make src/assets/onset-model.{bin,json} from Google Magenta's Onsets and Frames checkpoint.
+"""Make src/assets/onset-model.json from Google Magenta's Onsets and Frames checkpoint.
 
     pip install numpy
     python tools/export_model.py [folder for the 57 MB download]
@@ -7,6 +7,7 @@ The app only needs to know when keys are struck, so only the onset half of the n
 split into two thin ones and the weights are stored as 8-bit integers, which takes it from 57 MB to 2.9 MB. On 18
 simulated performances that made no measurable difference (F1 0.960 against 0.958 for the full model).
 """
+import base64
 import json
 import os
 import sys
@@ -83,9 +84,7 @@ def pack(tensors):
 
 if __name__ == '__main__':
     header, blob = pack(onset_half(checkpoint(sys.argv[1] if len(sys.argv) > 1 else 'checkpoint')))
-    assets = os.path.join(os.path.dirname(__file__), '..', 'src', 'assets')
-    with open(os.path.join(assets, 'onset-model.bin'), 'wb') as f:
-        f.write(blob)
-    with open(os.path.join(assets, 'onset-model.json'), 'w') as f:
-        json.dump(header, f)
+    path = os.path.join(os.path.dirname(__file__), '..', 'src', 'assets', 'onset-model.json')
+    with open(path, 'w') as f:
+        json.dump({'tensors': header, 'data': base64.b64encode(blob).decode()}, f, indent=1)
     print(f'{len(blob) / 1e6:.2f} MB')

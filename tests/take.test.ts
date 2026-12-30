@@ -45,12 +45,25 @@ describe('Take', () => {
     expect(take.startedAt).toBeCloseTo(1.8, 1);
   });
 
-  test('is not done until the last chord is reached', () => {
+  test('is not done while there is more to play', () => {
     const take = new Take(scoreOf(...SCALE), FRAME);
-    take.push(framesOf(played(SCALE.slice(0, 7)), 10));
+    take.push(framesOf(played(SCALE.slice(0, 5)), 10));
     expect(take.done).toBe(false);
     expect(take.silence).toBeGreaterThan(5);
     expect(take.finish().complete).toBe(false);
+  });
+
+  test('finishes by itself when the last note is wrong, and counts it as missed', () => {
+    const take = new Take(scoreOf(...SCALE), FRAME);
+    const heard = played(SCALE);
+    heard[7] = { ...heard[7]!, midi: 74 };
+    take.push(framesOf(heard, 6));
+    expect(take.done).toBe(false);
+    take.push(framesOf([], 4));
+    expect(take.done).toBe(true);
+    const r = take.finish();
+    expect(r).toMatchObject({ correct: 7, missed: 1, complete: true });
+    expect(r.accuracy).toBeCloseTo(7 / 8);
   });
 
   test('shows the note being played as still open', () => {

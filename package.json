@@ -16,12 +16,12 @@
     "@fontsource-variable/libre-franklin": "^6.0.2",
     "@tensorflow/tfjs-backend-wasm": "^4.22.0",
     "@tensorflow/tfjs-core": "^4.22.0",
+    "fflate": "^0.8.4",
     "verovio": "^6.5.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@xmldom/xmldom": "^0.9.12",
-    "fflate": "^0.8.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

@@ -475,6 +475,11 @@ body[data-state='done'] .key {
   min-height: 320px;
 }
 
+.score .loading {
+  padding-top: 3rem;
+  color: var(--ink-soft);
+}
+
 .score .page svg {
   display: block;
   max-width: 100%;
@@ -491,7 +496,7 @@ body[data-state='done'] .key {
   fill: var(--missed);
 }
 
-body[data-state='done'] .score .note {
+body:is([data-state='done'], [data-state='replaying']) .score {
   cursor: pointer;
 }
 

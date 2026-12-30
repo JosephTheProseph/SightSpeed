@@ -1,8 +1,8 @@
-import type { WeightEntry } from './onset-model.ts';
+import type { ModelFile } from './onset-model.ts';
 
 /** Messages from the page to the listening worker. */
 export type ToWorker =
-  | { type: 'load'; entries: WeightEntry[]; weights: ArrayBuffer; wasm: ArrayBuffer }
+  | { type: 'load'; model: ModelFile; wasm: ArrayBuffer }
   /** Raw microphone samples arrive on `port` as Float32Array blocks. */
   | { type: 'connect'; port: MessagePort; rate: number }
   /** Forget the past and count time from now. `cents` is how far the piano is from A440. */

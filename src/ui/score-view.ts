@@ -25,17 +25,16 @@ function loadEngraver(): Promise<VerovioToolkit> {
 
 /** The printed score, with a moving marker, coloured notes and labels for wrong ones. */
 export class ScoreView {
-  /** Called with a group index when a note is clicked. */
+  /** Called with the nearest group when the score is clicked. */
   onPick: ((group: number) => void) | null = null;
   private readonly host: HTMLElement;
-  private readonly page = el('div', { class: 'page' });
+  private readonly page = el('div', { class: 'page' }, el('p', { class: 'loading' }, 'Loading the score'));
   private readonly marker = el('div', { class: 'marker', hidden: true });
   private readonly labels = el('div', { class: 'labels' });
   private groups: readonly ScoreGroup[] = [];
   /** The printed notes of each key, and any notes tied on to them. */
   private noteheads: Element[][][] = [];
   private tied: Element[][][] = [];
-  private groupOf = new Map<string, number>();
   private places: (Place | null)[] = [];
   private mei = '';
   private staff = 44;
@@ -49,9 +48,9 @@ export class ScoreView {
     this.host = host;
     host.append(this.page, this.marker, this.labels);
     host.addEventListener('click', (e) => {
-      const note = (e.target as Element).closest('g.note');
-      const group = note && this.groupOf.get(note.id);
-      if (group != null) this.onPick?.(group);
+      const origin = host.getBoundingClientRect();
+      const group = this.nearest(e.clientX - origin.left, e.clientY - origin.top);
+      if (group >= 0) this.onPick?.(group);
     });
     new ResizeObserver(() => {
       if (this.mei && Math.abs(host.clientWidth - this.width) > 8) void this.engrave();
@@ -64,7 +63,6 @@ export class ScoreView {
     this.marks = [];
     this.notes = null;
     this.at = null;
-    this.groupOf = new Map(groups.flatMap((g, i) => g.keys.flatMap((k) => [...k.ids, ...(k.tied ?? [])].map((id) => [id, i] as const))));
     await this.engrave();
   }
 
@@ -134,6 +132,13 @@ export class ScoreView {
     this.marker.style.width = `${p.right - p.left + 14}px`;
     this.marker.style.height = `${p.bottom - p.top + 32}px`;
     this.keepInView(p);
+  }
+
+  /** Noteheads are small, so a click anywhere in a line goes to the closest one. */
+  private nearest(x: number, y: number): number {
+    const away = (from: number, at: number, to: number) => Math.max(from - at, 0, at - to);
+    const distances = this.places.map((p) => (p ? away(p.top, y, p.bottom) * 4 + away(p.left, x, p.right) : Infinity));
+    return distances.indexOf(Math.min(...distances));
   }
 
   private keepInView(p: Place): void {

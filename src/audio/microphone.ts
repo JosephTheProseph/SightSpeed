@@ -1,9 +1,7 @@
 import wasmUrl from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-simd.wasm?url';
-import entries from '../assets/onset-model.json';
-import weightsUrl from '../assets/onset-model.bin?url';
+import modelUrl from '../assets/onset-model.json?url';
 import captureUrl from './capture.worklet.js?url';
 import ListenerWorker from './listener.worker.ts?worker';
-import type { WeightEntry } from './onset-model.ts';
 import type { FromWorker, ToWorker } from './protocol.ts';
 
 export interface Recording {
@@ -84,6 +82,7 @@ export class Microphone {
     this.context ??= new AudioContext({ latencyHint: 'interactive' });
     const running = this.context.resume();
     this.closeStream();
+    if (!navigator.mediaDevices) throw new MicrophoneError('This page can only use the microphone from a secure (https) address.');
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -134,8 +133,8 @@ export class Microphone {
   }
 
   private async load(): Promise<void> {
-    const [weights, wasm] = await Promise.all([download(weightsUrl), download(wasmUrl)]);
-    this.send({ type: 'load', entries: entries as WeightEntry[], weights, wasm }, [weights, wasm]);
+    const [model, wasm] = await Promise.all([download(modelUrl).then((r) => r.json()), download(wasmUrl).then((r) => r.arrayBuffer())]);
+    this.send({ type: 'load', model, wasm }, [wasm]);
   }
 
   private send(message: ToWorker, transfer: Transferable[] = []): void {
@@ -143,10 +142,10 @@ export class Microphone {
   }
 }
 
-async function download(url: string): Promise<ArrayBuffer> {
+async function download(url: string): Promise<Response> {
   const response = await fetch(url);
   if (!response.ok) throw new MicrophoneError('The note detector could not be downloaded. Check your connection and reload the page.');
-  return response.arrayBuffer();
+  return response;
 }
 
 /** Sends every sample that reaches the returned node to `port`. */

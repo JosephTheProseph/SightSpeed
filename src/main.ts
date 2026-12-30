@@ -3,11 +3,11 @@ import '@fontsource-variable/libre-franklin/wght.css';
 import './style.css';
 import { Microphone, MicrophoneError, type Recording } from './audio/microphone.ts';
 import { Playback } from './audio/playback.ts';
-import { toWav } from './audio/wav.ts';
-import { groupsOf, levelName, type Excerpt, type ExcerptInfo } from './core/excerpt.ts';
+import { groupsOf, levelName, type ExcerptInfo } from './core/excerpt.ts';
 import type { ScoreGroup } from './core/score.ts';
 import { Take, type Result } from './core/take.ts';
 import { levels, library, openExcerpt } from './library.ts';
+import { saveTake } from './save.ts';
 import { addResult, loadSettings, pastResults, saveSettings } from './store.ts';
 import { byId } from './ui/dom.ts';
 import { clock, resultPanel } from './ui/results.ts';
@@ -29,13 +29,15 @@ const view = new ScoreView(byId('score'));
 const playback = new Playback();
 const level = byId<HTMLInputElement>('level');
 const status = byId('status');
+const startButton = byId<HTMLButtonElement>('start');
 
 let state: State = 'choosing';
 let info: ExcerptInfo = library[0]!;
-let excerpt: Excerpt | null = null;
 let groups: ScoreGroup[] = [];
 let mic: Microphone | null = null;
 let take: Take | null = null;
+/** Pitch correction this take was heard with, and what the piano measured during it. */
+let usedCents = 0;
 let cents: number | null = null;
 let framesAt = 0;
 let placedShown = -1;
@@ -63,14 +65,15 @@ async function choose(next: ExcerptInfo): Promise<void> {
   byId('piece-about').textContent = [next.composer, next.part, `${next.keys} notes`].filter(Boolean).join(', ');
   byId('another').hidden = library.filter((e) => e.level === next.level).length < 2;
   byId('credit').textContent = next.source;
-  enter('choosing');
   playback.stop();
+  enter('choosing');
+  startButton.disabled = true;
   try {
     const opened = await openExcerpt(next.id);
     if (info !== next) return;
-    excerpt = opened;
     groups = groupsOf(opened);
     await view.show(opened.mei, groups);
+    startButton.disabled = info !== next;
   } catch {
     byId('credit').textContent = 'This score could not be loaded. Check your connection and reload the page.';
   }
@@ -98,7 +101,7 @@ async function checkMicrophone(): Promise<boolean> {
 }
 
 async function start(): Promise<void> {
-  if (!excerpt || state === 'listening' || state === 'playing') return;
+  if (startButton.disabled || state === 'listening' || state === 'playing') return;
   playback.stop();
   // The first visit starts with a sound check. After that the piano's pitch is known.
   if (settings.cents == null && !(await checkMicrophone())) return;
@@ -125,7 +128,8 @@ async function start(): Promise<void> {
   mic.onFailure = (message) => fail(new MicrophoneError(message));
   mic.onPitch = (measured) => (cents = measured ?? cents);
   mic.onLevel = (peak) => (byId('play-level').style.width = `${Math.min(100, (Math.log10(Math.max(peak, 0.001)) / 3 + 1) * 100)}%`);
-  mic.listen({ onFrames: hear }, { cents: settings.cents ?? 0, record: true });
+  usedCents = settings.cents ?? 0;
+  mic.listen({ onFrames: hear }, { cents: usedCents, record: true });
   status.textContent = 'Listening. The clock starts on your first note.';
   view.setMarker(0);
   awake = (await navigator.wakeLock?.request('screen').catch(() => null)) ?? null;
@@ -229,7 +233,7 @@ function listenFrom(group: number): void {
     view.setMarker(null);
     if (state === 'replaying') enter('done');
   };
-  status.textContent = 'Playing your recording. Click a note to jump to it.';
+  status.textContent = 'Playing your recording. Click the score to jump.';
   enter('replaying');
   playback.play(recording, Math.max(0, from - 0.4));
 }
@@ -237,13 +241,9 @@ function listenFrom(group: number): void {
 view.onPick = listenFrom;
 
 function saveRecording(): void {
-  if (!recording) return;
+  if (!recording || !result || !take) return;
   const stamp = new Date().toLocaleString('sv').replace(/[: ]/g, '-').slice(0, 16);
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(toWav(recording));
-  link.download = `sightspeed-${info.id}-${stamp}.wav`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  void saveTake(`sightspeed-${info.id}-${stamp}`, recording, { excerpt: info.id, microphone: mic?.label, cents: usedCents, ...result, heard: take.heard });
 }
 
 // --- Controls --------------------------------------------------------------------------------------------------------
@@ -251,7 +251,7 @@ function saveRecording(): void {
 level.max = String(levels.length - 1);
 level.min = '0';
 level.addEventListener('input', () => void choose(pickAtLevel(levels[Number(level.value)]!)));
-byId('start').addEventListener('click', () => void start());
+startButton.addEventListener('click', () => void start());
 byId('stop').addEventListener('click', stop);
 byId('another').addEventListener('click', () => void choose(pickAtLevel(info.level)));
 byId('check-microphone').addEventListener('click', () => void checkMicrophone());

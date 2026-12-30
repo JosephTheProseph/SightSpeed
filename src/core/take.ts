@@ -8,6 +8,9 @@ const SURE = 0.35;
 /** Wait for the rest of the last chord this long before calling it done. */
 const SETTLE_SECONDS = 0.35;
 const LAST_CHORD_SECONDS = 1.2;
+/** A player who falls silent this close to the end has finished, with the last notes wrong or left out. */
+const NEARLY_THERE_GROUPS = 2;
+const NEARLY_THERE_SECONDS = 4;
 
 export interface Result extends Marking {
   /** Correct notes per minute, between the first and last notes played. */
@@ -76,8 +79,12 @@ export class Take {
 
   /** True once the last chord has been played and has had time to be heard in full. */
   get done(): boolean {
-    if (this.endReached == null) return false;
-    return this.now - this.endReached > (this.follower.finished ? SETTLE_SECONDS : LAST_CHORD_SECONDS);
+    if (this.endReached != null) return this.now - this.endReached > (this.follower.finished ? SETTLE_SECONDS : LAST_CHORD_SECONDS);
+    return this.nearlyThere && this.silence > NEARLY_THERE_SECONDS;
+  }
+
+  private get nearlyThere(): boolean {
+    return this.position >= Math.max(0, this.groups.length - 1 - NEARLY_THERE_GROUPS);
   }
 
   /** The group to play next. */
@@ -96,7 +103,9 @@ export class Take {
 
   finish(): Result {
     this.follower.stop();
-    return summarise(this.groups, markPerformance(this.groups, this.heard, this.follower.placed(), this.evidence));
+    const marking = markPerformance(this.groups, this.heard, this.follower.placed(), this.evidence);
+    if (this.nearlyThere) marking.marks = marking.marks.map((g) => g.map((m) => (m === 'hit' ? 'hit' : 'missed')));
+    return summarise(this.groups, marking);
   }
 
   private readonly evidence = (midi: number, from: number, to: number): number => {

@@ -17,6 +17,13 @@ export interface WeightEntry {
   scale?: number;
 }
 
+/** The weights as one JSON file. Some web hosts refuse to serve files of raw numbers. */
+export interface ModelFile {
+  tensors: WeightEntry[];
+  /** All the weights end to end, in base64. Offsets above are in bytes. */
+  data: string;
+}
+
 /**
  * The onset half of Google Magenta's "Onsets and Frames" piano transcription model, run as a stream: it carries its
  * memory from one call to the next. For every 32 ms frame it gives the probability that each of the 88 keys was just
@@ -29,8 +36,9 @@ export class OnsetModel {
   /** Trailing frames kept as left context for the next call. */
   private pending: Float32Array;
 
-  constructor(entries: readonly WeightEntry[], data: ArrayBuffer) {
-    for (const e of entries) {
+  constructor(file: ModelFile) {
+    const data = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0)).buffer;
+    for (const e of file.tensors) {
       const size = e.shape.reduce((a, b) => a * b, 1);
       let values: Float32Array;
       if (e.type === 'int8') {

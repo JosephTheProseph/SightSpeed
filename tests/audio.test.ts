@@ -16,8 +16,7 @@ let model: OnsetModel;
 
 beforeAll(async () => {
   await tf.setBackend('wasm');
-  const weights = readFileSync('src/assets/onset-model.bin');
-  model = new OnsetModel(JSON.parse(readFileSync('src/assets/onset-model.json', 'utf8')), weights.buffer.slice(weights.byteOffset, weights.byteOffset + weights.length) as ArrayBuffer);
+  model = new OnsetModel(JSON.parse(readFileSync('src/assets/onset-model.json', 'utf8')));
 });
 
 function perform(cents: number, block = 1024): { result: Result; cents: number | null } {

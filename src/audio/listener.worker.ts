@@ -49,14 +49,14 @@ page.onmessage = async ({ data }) => {
   }
 };
 
-async function load({ entries, weights, wasm }: Extract<ToWorker, { type: 'load' }>): Promise<void> {
+async function load({ model: file, wasm }: Extract<ToWorker, { type: 'load' }>): Promise<void> {
   // The page has already downloaded the one binary needed, so hand it over instead of letting the library look for it.
   self.fetch = async () => new Response(wasm, { headers: { 'Content-Type': 'application/wasm' } });
   tf.env().set('WASM_HAS_SIMD_SUPPORT', true);
   tf.env().set('WASM_HAS_MULTITHREAD_SUPPORT', false);
   if (!(await tf.setBackend('wasm'))) throw new Error('This browser can’t run the note detector.');
   await tf.ready();
-  model = new OnsetModel(entries, weights);
+  model = new OnsetModel(file);
 }
 
 function receive(samples: Float32Array): void {
