@@ -2,26 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Marking } from '../src/core/marking.ts';
 import { KEYS, LOWEST_MIDI, NotePicker } from '../src/core/picker.ts';
 import { summarise, Take } from '../src/core/take.ts';
-import { played, SCALE, scoreOf } from './helpers.ts';
-
-const FRAME = 0.032;
-
-/** Frames of probabilities in which each note is a short peak. */
-function framesOf(notes: { time: number; midi: number; confidence: number }[], seconds: number): Float32Array {
-  const frames = new Float32Array(Math.ceil(seconds / FRAME) * KEYS);
-  for (const n of notes) {
-    const at = Math.round(n.time / FRAME);
-    for (const [d, share] of [[-1, 0.3], [0, 1], [1, 0.6]] as const) frames[(at + d) * KEYS + n.midi - LOWEST_MIDI] = n.confidence * share;
-  }
-  return frames;
-}
-
-/** Rises that say a note was struck at each of these times and at no other. */
-function risesOf(notes: { time: number; midi: number }[], seconds: number): Float32Array {
-  const rises = new Float32Array(Math.ceil(seconds / FRAME) * KEYS);
-  for (const n of notes) rises[Math.round(n.time / FRAME) * KEYS + n.midi - LOWEST_MIDI] = 15;
-  return rises;
-}
+import { FRAME, framesOf, played, risesOf, SCALE, scoreOf } from './helpers.ts';
 
 describe('NotePicker', () => {
   test('reports one note per peak', () => {
@@ -58,6 +39,17 @@ describe('Take', () => {
     expect(take.done).toBe(false);
     expect(take.silence).toBeGreaterThan(5);
     expect(take.finish().complete).toBe(false);
+  });
+
+  test('waits for the long notes at the end of a slow performance', () => {
+    const groups = scoreOf(...SCALE);
+    groups[7]!.onset = 10;
+    const slow = played(SCALE, 2);
+    slow[7] = { ...slow[7]!, time: slow[6]!.time + 8 };
+    const take = new Take(groups, FRAME);
+    const frames = framesOf(slow, 24);
+    for (let i = 0; i < frames.length && !take.done; i += KEYS) take.push(frames.subarray(i, i + KEYS));
+    expect(take.finish()).toMatchObject({ correct: 8, complete: true });
   });
 
   test('finishes by itself when the last note is wrong, and counts it as missed', () => {

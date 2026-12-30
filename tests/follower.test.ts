@@ -74,6 +74,32 @@ describe('Follower', () => {
     expect(follow([...bar, ...bar, ...bar], played([...bar, ...bar, ...bar]))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
+  test('is not thrown back by overtones that sound like an earlier bar', () => {
+    const octaves = Array.from({ length: 8 }, () => [56, 68]);
+    const single = Array.from({ length: 8 }, () => [56]);
+    const f = new Follower(scoreOf(...octaves, [52, 59], [51, 58], ...single));
+    const positions = played([...octaves, [52, 59], [51, 58], ...single]).flatMap((h) => {
+      f.hear(h);
+      // Late in the piece, every low note sounds as if its octave had been struck too.
+      if (h.time > 6) f.hear({ ...h, midi: h.midi + 12, confidence: 0.5 });
+      return f.position;
+    });
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(f.finished).toBe(true);
+  });
+
+  test('waits through a long trill, even on the very first note', () => {
+    const beats = [[60], [67], [65], [64], [72]];
+    const score = scoreOf(...beats);
+    score[0]!.ornaments = [58, 59, 60, 61, 62];
+    const f = new Follower(score);
+    for (let i = 0; i < 20; i++) f.hear({ time: 1 + i * 0.1, midi: i % 2 ? 62 : 60, confidence: 0.9 });
+    expect(f.position).toBe(0);
+    for (const h of played(beats.slice(1))) f.hear({ ...h, time: h.time + 2 });
+    expect(f.placed().map((p) => p.group)).toEqual([0, 1, 2, 3, 4]);
+    expect(f.placed()[0]!.heard.time).toBe(1);
+  });
+
   test('counts one key press for one repeated note', () => {
     const same = [[60], [60], [60], [60]];
     expect(follow(same, played(same).slice(0, 2), false)).toEqual([0, 1]);

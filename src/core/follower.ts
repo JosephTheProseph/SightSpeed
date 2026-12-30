@@ -26,6 +26,8 @@ export interface Tuning {
   /** Below this confidence an unexpected sound costs nothing. */
   extraFrom: number;
   extraFull: number;
+  /** What may be only the overtone of a louder note struck at the same moment counts this much, for or against. */
+  overtone: number;
   /** Taken off the cost of a missed note when a wrong one was played in its place. Two slips are likelier to be one. */
   instead: number;
   /** Confidence at which an expected note starts to count, and at which it counts fully. */
@@ -57,6 +59,7 @@ export const TUNING: Tuning = {
   extra: 0.7,
   extraFrom: 0.35,
   extraFull: 0.7,
+  overtone: 0.25,
   instead: 0.5,
   matchFrom: 0.08,
   matchFull: 0.5,
@@ -95,6 +98,8 @@ interface Step {
 
 /** Notes this many seconds apart were struck as one. */
 const TOGETHER = 0.08;
+/** Semitones from a string to the overtones most often mistaken for a separate note. */
+export const OVERTONES = [12, 19, 24, 28, 31, 34, 36];
 /** Notes of the first chord this far apart were found one by one, or belong to two attempts at it. */
 export const FINDING_SECONDS = 1;
 
@@ -118,6 +123,8 @@ export class Follower {
   private readonly where = new Map<number, number[]>();
   private readonly groups: readonly ScoreGroup[];
   private readonly t: Tuning;
+  /** Notes heard in the last moment. */
+  private just: HeardNote[] = [];
 
   constructor(groups: readonly ScoreGroup[], tuning: Tuning = TUNING) {
     this.groups = groups;
@@ -139,8 +146,12 @@ export class Follower {
       if (!old || s.cost < old.cost) next.set(k, s);
     };
     const clear = ramp(h.confidence, t.matchFrom, t.matchFull);
-    const reward = clear * (1 + t.doubt) - t.doubt;
-    const ignore = t.extra * ramp(h.confidence, t.extraFrom, t.extraFull);
+    this.just = this.just.filter((x) => h.time - x.time < TOGETHER);
+    const weight = this.just.some((x) => x.confidence > h.confidence && OVERTONES.includes(h.midi - x.midi)) ? t.overtone : 1;
+    this.just.push(h);
+    const gain = clear * (1 + t.doubt) - t.doubt;
+    const reward = gain > 0 ? gain * weight : gain;
+    const ignore = t.extra * ramp(h.confidence, t.extraFrom, t.extraFull) * weight;
 
     for (const s of this.states) {
       const ornament = groups[s.group]?.ornaments?.includes(h.midi) || groups[s.group + 1]?.ornaments?.includes(h.midi);
@@ -181,6 +192,8 @@ export class Follower {
         const k = groups[g]!.keys.findIndex((x) => x.midi === h.midi);
         const afresh = s.group === 0;
         if (g === s.group && !(s.mask & (1 << k)) && !(afresh && gap > FINDING_SECONDS)) continue;
+        // A trill strikes its own note over and over.
+        if (g === s.group && groups[g]!.ornaments?.includes(h.midi)) continue;
         // Striking the very first notes again simply means starting again.
         const cost = s.cost + (afresh ? t.afresh : t.again + t.againFar * (s.group - g)) - reward;
         offer({ group: g, mask: 1 << k, cost, since: h.time, strays: 0, strayAt: -Infinity, last: { heard: h, group: g, key: k, again: true, prev: s.last } });

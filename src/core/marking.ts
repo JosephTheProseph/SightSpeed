@@ -1,4 +1,4 @@
-import type { HeardNote, Placement } from './follower.ts';
+import { OVERTONES, type HeardNote, type Placement } from './follower.ts';
 import type { ScoreGroup } from './score.ts';
 
 /** What became of a printed note. `wrong` means that another key was played for it. */
@@ -47,8 +47,6 @@ export interface MarkingRules {
 
 export const RULES: MarkingRules = { rescueInChord: 0.03, rescueRepeated: 0.008, rescueOvertone: 0.02, rescueAlone: 0.015, rescueEcho: 0.03, rescueReplaced: 0.2, rescueBeside: 0.2, early: 0.12, late: 0.35, strayFrom: 0.2, wrongFrom: 0.65, doubtfulFrom: 0.85 };
 
-/** Semitones from a string to the overtones most often mistaken for a separate note. */
-const OVERTONES = [12, 19, 24, 28, 31, 34, 36];
 /** Seconds for which a string goes on sounding loudly enough to be heard as something new. */
 const RINGS_FOR = 2.5;
 /** A slip lands within this many semitones of a printed note. */

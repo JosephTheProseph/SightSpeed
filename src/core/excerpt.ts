@@ -21,11 +21,15 @@ export interface Excerpt extends ExcerptInfo {
   ornaments: { from: number; to: number; midi: number[] }[];
 }
 
+/** Grace notes come before the note they lead to. In quick music that can be before the note before it as well. */
+const GRACE_EARLY = 1 / 4;
+
 /** The score as the follower wants it. */
 export function groupsOf(excerpt: Pick<Excerpt, 'notes' | 'ornaments'>): ScoreGroup[] {
   const groups = groupNotes(excerpt.notes);
-  for (const o of excerpt.ornaments) {
-    for (const g of groups) if (g.onset >= o.from && (g.onset < o.to || g.onset === o.from)) g.ornaments = [...(g.ornaments ?? []), ...o.midi];
+  for (const { from, to, midi } of excerpt.ornaments) {
+    const early = from === to ? GRACE_EARLY : 0;
+    for (const g of groups) if (g.onset >= from - early && (g.onset < to || g.onset === from)) g.ornaments = [...(g.ornaments ?? []), ...midi];
   }
   return groups;
 }

@@ -13,7 +13,10 @@ export const PAUSE = { seconds: 1, riseFrom: 3, riseFull: 9 };
 /** Wait for the rest of the last chord this long before calling it done. */
 const SETTLE_SECONDS = 0.35;
 const LAST_CHORD_SECONDS = 1.2;
-/** A player who falls silent this close to the end has finished, with the last notes wrong or left out. */
+/**
+ * A player who falls silent this close to the end has finished, with the last notes wrong or left out. The silence only
+ * counts once those notes should have come and gone at the pace so far, since slow pieces like to end on long ones.
+ */
 const NEARLY_THERE_GROUPS = 2;
 const NEARLY_THERE_SECONDS = 4;
 /** A start counts only if this share of the clear notes since then, or just before, belong in the piece. */
@@ -136,7 +139,14 @@ export class Take {
   /** True once the last chord has been played and has had time to be heard in full. */
   get done(): boolean {
     if (this.endReached != null) return this.now - this.endReached > (this.follower.finished ? SETTLE_SECONDS : LAST_CHORD_SECONDS);
-    return this.nearlyThere && this.silence > NEARLY_THERE_SECONDS;
+    return this.nearlyThere && this.silence > NEARLY_THERE_SECONDS + this.toCome;
+  }
+
+  /** Seconds from the last note played to the end of the piece, at the player's pace so far. */
+  private get toCome(): number {
+    const [first, here, last] = [this.groups[0]!, this.groups[Math.max(0, this.position)]!, this.groups.at(-1)!].map((g) => g.onset) as [number, number, number];
+    const played = Math.max(0, this.lastSure - (this.startedAt ?? this.lastSure));
+    return here > first ? (played * (last - here)) / (here - first) : 0;
   }
 
   private get nearlyThere(): boolean {
