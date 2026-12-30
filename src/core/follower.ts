@@ -111,7 +111,9 @@ const ramp = (x: number, from: number, full: number) => Math.min(1, Math.max(0, 
 export class Follower {
   private states: State[];
   private readonly missCost: number[];
+  /** Printed notes after each group. */
   private readonly notesAfter: number[];
+  private readonly allNotes: number;
   /** Groups that contain each key. */
   private readonly where = new Map<number, number[]>();
   private readonly groups: readonly ScoreGroup[];
@@ -122,8 +124,9 @@ export class Follower {
     this.t = tuning;
     this.states = [{ group: -1, mask: 0, cost: 0, since: -Infinity, strays: 0, strayAt: -Infinity, last: null }];
     this.missCost = groups.map((g) => g.keys.length * tuning.miss);
-    this.notesAfter = groups.map(() => 0);
-    for (let i = groups.length - 2; i >= 0; i--) this.notesAfter[i] = this.notesAfter[i + 1]! + groups[i + 1]!.keys.length;
+    this.allNotes = groups.reduce((sum, g) => sum + g.keys.length, 0);
+    let left = this.allNotes;
+    this.notesAfter = groups.map((g) => (left -= g.keys.length));
     groups.forEach((g, i) => g.keys.forEach((k) => this.where.set(k.midi, [...(this.where.get(k.midi) ?? []), i])));
   }
 
@@ -163,7 +166,8 @@ export class Follower {
       for (let g = s.group + 1; g <= end; g++) {
         const k = groups[g]!.keys.findIndex((x) => x.midi === h.midi);
         if (k >= 0) {
-          const instead = Math.min(s.strays, passed / t.miss);
+          // Whatever sounded before the first note was no attempt at it.
+          const instead = s.group < 0 ? 0 : Math.min(s.strays, passed / t.miss);
           // A stray note at the same moment may belong to this group instead.
           const strays = h.time - s.strayAt < TOGETHER ? Math.min(1, s.strays - instead) : 0;
           const cost = s.cost + passed - t.instead * instead + rushed - reward;
@@ -190,7 +194,7 @@ export class Follower {
    * than one that leaves the last bars unplayed.
    */
   stop(): void {
-    const total = (s: State) => s.cost + (s.group < 0 ? 0 : this.t.unplayed * this.notesAfter[s.group]!);
+    const total = (s: State) => s.cost + this.t.unplayed * (this.notesAfter[s.group] ?? this.allNotes);
     this.states.sort((a, b) => total(a) - total(b));
   }
 

@@ -44,6 +44,20 @@ describe('Follower', () => {
     expect(follow(gallop, heard)).toEqual([0, 1, 3, 4, 6, 7, 8, 9]);
   });
 
+  test('gives a player who soon gives up what they did play', () => {
+    const long = Array.from({ length: 60 }, (_, i) => [60 + (i % 12)]);
+    expect(follow(long, played(long.slice(0, 5)))).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  test('does not take a noise before the start for a wrong first note', () => {
+    const gallop = [[55], [55], [55], [55], [55], [55], [55], [55], [60], [62]];
+    const heard = played(gallop);
+    heard[2] = { ...heard[2]!, midi: 53 };
+    heard[5] = { ...heard[5]!, midi: 57 };
+    heard.unshift({ time: 0.4, midi: 22, confidence: 0.8 });
+    expect(follow(gallop, heard)).toEqual([0, 1, 3, 4, 6, 7, 8, 9]);
+  });
+
   test('goes back with a player who tries a passage again', () => {
     const again = [...SCALE.slice(0, 5), ...SCALE.slice(2)];
     expect(follow(SCALE, played(again))).toEqual([0, 1, 2, 3, 4, 2, 3, 4, 5, 6, 7]);
