@@ -1,4 +1,4 @@
-import { Follower, type HeardNote } from './follower.ts';
+import { Follower, type HeardNote, type Placement } from './follower.ts';
 import { markPerformance, type Mark, type Marking } from './marking.ts';
 import { KEYS, LOWEST_MIDI, NotePicker } from './picker.ts';
 import type { ScoreGroup } from './score.ts';
@@ -11,6 +11,8 @@ const LAST_CHORD_SECONDS = 1.2;
 /** A player who falls silent this close to the end has finished, with the last notes wrong or left out. */
 const NEARLY_THERE_GROUPS = 2;
 const NEARLY_THERE_SECONDS = 4;
+/** Clear notes it takes to be sure that a player has begun again from the top. */
+const FRESH_START_NOTES = 3;
 
 export interface Result extends Marking {
   /** Correct notes per minute, between the first and last notes played. */
@@ -65,7 +67,23 @@ export class Take {
 
   /** When the first note of the piece was struck, or null while waiting for it. */
   get startedAt(): number | null {
-    return this.follower.placed().find((p) => p.heard.confidence >= SURE)?.heard.time ?? null;
+    return this.placed().find((p) => p.heard.confidence >= SURE)?.heard.time ?? null;
+  }
+
+  /** Notes placed in the score since the player last began from the top. Starting over also starts the clock over. */
+  private placed(): Placement[] {
+    const all = this.follower.placed();
+    let from = 0;
+    let struck = new Set<number>();
+    all.forEach((p, i) => {
+      if (p.group !== 0) return;
+      if (all[i - 1]?.group || struck.has(p.key)) {
+        if (all.slice(i).filter((x) => x.heard.confidence >= SURE).length >= FRESH_START_NOTES) from = i;
+        struck = new Set();
+      }
+      struck.add(p.key);
+    });
+    return all.slice(from);
   }
 
   /** Seconds since a note was last heard clearly. */
@@ -95,7 +113,7 @@ export class Take {
 
   /** Marks to show while playing. The group being played is left open until the player moves on. */
   liveMarks(): Mark[][] {
-    const { marks } = markPerformance(this.groups, this.heard, this.follower.placed(), this.evidence);
+    const { marks } = markPerformance(this.groups, this.heard, this.placed(), this.evidence);
     const at = this.follower.position;
     if (at >= 0) marks[at] = marks[at]!.map((m) => (m === 'hit' ? 'hit' : 'unreached'));
     return marks;
@@ -103,7 +121,7 @@ export class Take {
 
   finish(): Result {
     this.follower.stop();
-    const marking = markPerformance(this.groups, this.heard, this.follower.placed(), this.evidence);
+    const marking = markPerformance(this.groups, this.heard, this.placed(), this.evidence);
     if (this.nearlyThere) marking.marks = marking.marks.map((g) => g.map((m) => (m === 'hit' ? 'hit' : 'missed')));
     return summarise(this.groups, marking);
   }

@@ -19,7 +19,12 @@ let engraver: Promise<VerovioToolkit> | null = null;
 
 /** Verovio is most of the download, so it is only fetched once the page is up. */
 function loadEngraver(): Promise<VerovioToolkit> {
-  engraver ??= Promise.all([import('verovio/wasm'), import('verovio/esm')]).then(async ([wasm, esm]) => new esm.VerovioToolkit(await wasm.default()));
+  engraver ??= Promise.all([import('verovio/wasm'), import('verovio/esm')]).then(async ([wasm, esm]) => {
+    const module = await wasm.default();
+    // Errors only. It warns about every tightly packed line. (The package has a function for this but no type for it.)
+    module.cwrap('enableLog', null, ['number'])(1);
+    return new esm.VerovioToolkit(module);
+  });
   return engraver;
 }
 

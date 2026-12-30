@@ -26,6 +26,8 @@ The microphone only works on `localhost` or over HTTPS. The sound is processed i
 - **Accuracy** is right notes divided by right notes plus mistakes. A skipped note is a mistake, and so is an extra one.
   Playing D where E is printed is one mistake, not two.
 - Trills and grace notes are optional. They never count for or against you.
+- If you stumble you can go back and try the passage again. The clock keeps running, but notes you put right count as
+  right. Going back to the very first note starts the test afresh.
 - Only finished excerpts go into your past scores, which are kept in the browser.
 
 ## How it works
@@ -44,26 +46,33 @@ can use it as it is.
 
 ### How well it hears
 
-Measured on 72 simulated performances of nine pieces: recorded grand piano notes, played back through an imitation of a
-laptop microphone in a room. **It has not been measured on a real piano yet.**
+| | Simulated | Real pianos |
+| --- | --- | --- |
+| Right notes marked right | 99.8% | 97.4% (676 of 694) |
+| Skipped notes noticed | 89% (511 of 571) | 6 of 6 |
+| Wrong notes named | 72% (280 of 390) | none were played |
+| False alarms | 0.1 per 100 notes | 0.1 per 100 notes |
 
-| | |
-| --- | --- |
-| Right notes marked right | 99.1% |
-| Skipped notes noticed | 526 of 591 |
-| Wrong notes named | 306 of 405 |
-| False alarms | 0.2 per 100 notes |
+*Simulated* is all 28 excerpts played with random mistakes on recorded grand piano notes, through an imitation of a
+laptop microphone in a room. *Real pianos* is three professional recordings: Bach's Prelude in C (176 of 176 notes) and,
+from the [Saarland Music Data](https://zenodo.org/records/13753319), which logs every key pressed, Chopin's Prelude in
+E minor (296 of 302, played very softly) and his Fantaisie-Impromptu (204 of 216, at over 1,100 NPM). They were recorded
+with good microphones. A laptop in a room will do worse: with that imitated, the two Chopin pieces drop to about 93%.
+
+A wrong note that isn't named still shows up, because the note it replaced is marked as missed.
 
 ## Excerpts
 
-The scores in `src/excerpts` are built from public domain MusicXML files:
+There are 28, over ten levels. The levels are an estimate and have not been checked by a teacher. `scores` holds the
+public domain MusicXML files they come from, and `src/excerpts` is built from it:
 
 ```sh
-node tools/build-excerpts.mjs <folder of scores>
+node tools/build-excerpts.mjs scores
 ```
 
-`tools/excerpts.json` lists which bars to take from which file, and the level of each. Dynamics, fingering, pedalling and
-text are stripped, so that a test shows notes, rhythm, slurs and articulation only.
+`tools/excerpts.json` lists the title and level of each, and which bars to take from which file. It can also stop part
+of the way through a bar (`lastBeats`), correct slips in a transcription (`fix`) and leave out slurs (`slurs`). Dynamics,
+fingering, pedalling and text are always left out, so that a test shows notes, rhythm, slurs and articulation only.
 
 ## Credits
 

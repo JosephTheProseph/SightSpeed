@@ -36,6 +36,11 @@ describe('Follower', () => {
     expect(follow(SCALE, heard)).toEqual([0, 1, 2, 4, 5, 6, 7]);
   });
 
+  test('goes back with a player who tries a passage again', () => {
+    const again = [...SCALE.slice(0, 5), ...SCALE.slice(2)];
+    expect(follow(SCALE, played(again))).toEqual([0, 1, 2, 3, 4, 2, 3, 4, 5, 6, 7]);
+  });
+
   test('is not thrown by a stray sound that matches a note further on', () => {
     const heard = played(SCALE);
     heard.splice(2, 0, { time: 1.8, midi: 71, confidence: 0.6 });

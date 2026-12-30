@@ -63,7 +63,7 @@ export function markPerformance(
   evidence: Evidence,
   rules: MarkingRules = RULES,
 ): Marking {
-  const reached = placed.length ? placed[placed.length - 1]!.group : -1;
+  const reached = Math.max(-1, ...placed.map((p) => p.group));
   const marks: Mark[][] = groups.map((g, i) => g.keys.map(() => (i <= reached ? 'missed' : 'unreached')));
   const times: (number | null)[] = groups.map(() => null);
   const strikes = new Map<number, number[]>();
@@ -152,7 +152,8 @@ function expected(groups: readonly ScoreGroup[], times: readonly (number | null)
   if (times[g] != null) return times[g]!;
   const before = times.findLastIndex((t, i) => i < g && t != null);
   const after = times.findIndex((t, i) => i > g && t != null);
-  if (before < 0 || after < 0) return null;
+  // The times run backwards where the player went back.
+  if (before < 0 || after < 0 || times[after]! < times[before]!) return null;
   const share = (groups[g]!.onset - groups[before]!.onset) / (groups[after]!.onset - groups[before]!.onset);
   return times[before]! + share * (times[after]! - times[before]!);
 }

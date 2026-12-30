@@ -33,6 +33,9 @@ export interface Tuning {
   unplayed: number;
   /** How many groups ahead a player may jump. */
   jump: number;
+  /** Cost of going back to try a passage again, and what each group of the way back adds to it. */
+  again: number;
+  againFar: number;
   /** Search width. */
   beam: number;
 }
@@ -47,6 +50,8 @@ export const TUNING: Tuning = {
   spread: 0.12,
   unplayed: 0.5,
   jump: 8,
+  again: 2.5,
+  againFar: 0.02,
   beam: 160,
 };
 
@@ -74,7 +79,8 @@ const ramp = (x: number, from: number, full: number) => Math.min(1, Math.max(0, 
 /**
  * Follows a player through a score at whatever speed they choose.
  *
- * Every heard note is either the next expected note, a later one (skipping what lies between), or not in the score.
+ * Every heard note is either the next expected note, a later one (skipping what lies between), an earlier one (going
+ * back to try again), or not in the score.
  * All plausible readings are kept side by side and the cheapest one wins, so an early mistake can still be put right
  * by what is played next.
  */
@@ -82,6 +88,8 @@ export class Follower {
   private states: State[];
   private readonly missCost: number[];
   private readonly notesAfter: number[];
+  /** Groups that contain each key. */
+  private readonly where = new Map<number, number[]>();
   private readonly groups: readonly ScoreGroup[];
   private readonly t: Tuning;
 
@@ -92,6 +100,7 @@ export class Follower {
     this.missCost = groups.map((g) => g.keys.length * tuning.miss);
     this.notesAfter = groups.map(() => 0);
     for (let i = groups.length - 2; i >= 0; i--) this.notesAfter[i] = this.notesAfter[i + 1]! + groups[i + 1]!.keys.length;
+    groups.forEach((g, i) => g.keys.forEach((k) => this.where.set(k.midi, [...(this.where.get(k.midi) ?? []), i])));
   }
 
   hear(h: HeardNote): void {
@@ -131,6 +140,14 @@ export class Follower {
           offer({ group: g, mask: 1 << k, cost: s.cost + passed + rushed - reward, since: h.time, last: { heard: h, group: g, key: k, prev: s.last } });
         }
         passed += this.missCost[g]!;
+      }
+      // Players who stumble often go back a little and try again.
+      for (const g of this.where.get(h.midi) ?? []) {
+        if (g > s.group) break;
+        const k = groups[g]!.keys.findIndex((x) => x.midi === h.midi);
+        if (g === s.group && !(s.mask & (1 << k))) continue;
+        const cost = s.cost + t.again + t.againFar * (s.group - g) - reward;
+        offer({ group: g, mask: 1 << k, cost, since: h.time, last: { heard: h, group: g, key: k, prev: s.last } });
       }
     }
     this.states = [...next.values()].sort((a, b) => a.cost - b.cost).slice(0, t.beam);

@@ -66,6 +66,26 @@ describe('Take', () => {
     expect(r.accuracy).toBeCloseTo(7 / 8);
   });
 
+  test('forgives a player who goes back a little, but keeps the clock running', () => {
+    const take = new Take(scoreOf(...SCALE), FRAME);
+    const again = [...SCALE.slice(0, 4), [66], ...SCALE.slice(2)];
+    take.push(framesOf(played(again), 8));
+    const r = take.finish();
+    expect(r).toMatchObject({ correct: 8, missed: 0, complete: true });
+    expect(r.wrong.map((w) => w.midi)).toEqual([66]);
+    expect(r.seconds).toBeCloseTo((again.length - 1) * 0.5, 1);
+  });
+
+  test('starts afresh when the player goes back to the beginning', () => {
+    const take = new Take(scoreOf(...SCALE), FRAME);
+    const again = [...SCALE.slice(0, 3), [66], ...SCALE];
+    take.push(framesOf(played(again), 8));
+    expect(take.startedAt).toBeCloseTo(1 + 4 * 0.5, 1);
+    const r = take.finish();
+    expect(r).toMatchObject({ correct: 8, missed: 0, accuracy: 1, complete: true });
+    expect(r.seconds).toBeCloseTo(3.5, 1);
+  });
+
   test('shows the note being played as still open', () => {
     const take = new Take(scoreOf([60], [48, 64], [62]), FRAME);
     take.push(framesOf(played([[60], [48]]), 1.8));
