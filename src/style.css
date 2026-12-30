@@ -6,8 +6,11 @@
   --ink-soft: #5c5240;
   --paper: #ffffff;
   --rule: #dcd6c8;
-  --hit: #1457d9;
-  --missed: #c8210f;
+  --hit: #0a8a41;
+  --wrong: #cf2316;
+  --missed: #aaa397;
+  --focus: #1457d9;
+  --gutter: clamp(1rem, 3vw, 2.75rem);
   --serif: 'Besley Variable', 'Century Schoolbook', Georgia, serif;
   --sans: 'Libre Franklin Variable', 'Franklin Gothic Medium', 'Helvetica Neue', Arial, sans-serif;
 }
@@ -38,12 +41,14 @@ dd {
 
 /* The cover: one flat field of colour, like the front of a book of studies. */
 .cover {
-  padding: 1rem clamp(1rem, 3vw, 2.75rem) 1.5rem;
+  padding: 0.75rem var(--gutter) 0.5rem;
   background: var(--cover);
 }
 
 .cover-top {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
@@ -51,8 +56,9 @@ dd {
 
 .cover-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0 1.5rem;
   --claude-color: var(--ink);
   --claude-background: transparent;
   --claude-font-family: var(--sans);
@@ -65,14 +71,14 @@ dd {
 
 .choose {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
-  gap: 1.25rem clamp(1.5rem, 4vw, 4rem);
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 0.75rem clamp(1.5rem, 4vw, 4rem);
   align-items: end;
-  padding-top: 0.75rem;
+  padding-top: 0.5rem;
 }
 
 .piece h1 {
-  font: 700 clamp(1.7rem, 3.1vw, 2.75rem) / 1.08 var(--serif);
+  font: 700 clamp(1.6rem, 2.9vw, 2.5rem) / 1.08 var(--serif);
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
@@ -82,7 +88,7 @@ dd {
 }
 
 .piece p {
-  margin-top: 0.5rem;
+  margin-top: 0.375rem;
   font-size: 1.0625rem;
 }
 
@@ -145,8 +151,9 @@ input[type='range']::-moz-range-thumb {
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
+  gap: 0 1.5rem;
   align-items: center;
+  justify-content: flex-end;
 }
 
 button,
@@ -194,42 +201,38 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--hit);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
-/* One part of the cover shows at a time. */
-.playing,
 .result {
   display: none;
 }
 
-body[data-running] :is(.cover-top, .choose, .score-tools, .credit),
-body[data-state='done'] .choose {
+body:is([data-state='done'], [data-state='replaying']) .choose {
   display: none;
 }
 
-/* While music is being played, all that is left of it is a strip that stays put as the score scrolls. */
-body[data-running] .cover {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding-block: 0.625rem;
-}
-
-body[data-running] .playing {
-  display: grid;
-  grid-template-columns: auto 1fr minmax(80px, 160px) auto;
-  gap: 1.5rem;
-  align-items: center;
-}
-
-body[data-state='done'] .result {
+body:is([data-state='done'], [data-state='replaying']) .result {
   display: grid;
   grid-template-columns: auto minmax(240px, 1fr) auto;
   gap: 1.5rem clamp(1.5rem, 4vw, 4rem);
   align-items: end;
   padding-top: 0.75rem;
+}
+
+/* The strip at the foot of the cover stays in sight while the score scrolls. It is always the same height. */
+.strip {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(80px, 160px) auto;
+  gap: 0 1.5rem;
+  align-items: center;
+  min-height: 72px;
+  padding: 0.5rem var(--gutter);
+  background: var(--cover);
 }
 
 .clock {
@@ -239,8 +242,27 @@ body[data-state='done'] .result {
 }
 
 .status {
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
   font-weight: 500;
+  line-height: 1.25;
+}
+
+/* A sign that the microphone is live. */
+body:is([data-state='ready'], [data-state='playing']) .status::before {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: var(--wrong);
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
 }
 
 .meter {
@@ -250,8 +272,17 @@ body[data-state='done'] .result {
   background: var(--cover-deep);
 }
 
-body[data-state='replaying'] .playing .meter {
+body:not([data-state='ready'], [data-state='playing']) .strip .meter {
   visibility: hidden;
+}
+
+/* The result has the time in it already. */
+body[data-state='done'] .strip .clock {
+  display: none;
+}
+
+body[data-state='done'] .strip {
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 160px) auto;
 }
 
 .meter i {
@@ -259,6 +290,84 @@ body[data-state='replaying'] .playing .meter {
   width: 0;
   height: 100%;
   background: var(--ink);
+}
+
+/* The time left before the next piece runs out along the foot of the button. */
+.counting {
+  position: relative;
+  overflow: hidden;
+}
+
+.counting::after {
+  content: '';
+  position: absolute;
+  inset: auto 1.75rem 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--cover);
+  transform-origin: left;
+  animation: run-out var(--seconds) linear forwards;
+}
+
+@keyframes run-out {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.counting .left {
+  display: inline-block;
+  min-width: 2.2ch;
+  margin-left: 0.25rem;
+  font-weight: 400;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* House styles */
+.styles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.5rem 0 1rem;
+}
+
+.style {
+  display: grid;
+  grid-template-rows: 100px auto auto;
+  align-content: start;
+  padding: 0 0 0.6rem;
+  overflow: hidden;
+  border: 3px solid transparent;
+  background: var(--paper);
+  font-weight: 400;
+  text-align: left;
+}
+
+.style:hover {
+  border-color: var(--cover-deep);
+}
+
+.style[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+
+.style > * {
+  padding-inline: 0.7rem 0;
+}
+
+.style .about {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+/* Where a card is too narrow for the whole sample, it runs off the edge on the right. */
+.sample {
+  display: grid;
+  align-content: center;
+  overflow: hidden;
+  background: var(--sheet, var(--paper));
 }
 
 /* Result */
@@ -411,24 +520,25 @@ body[data-state='replaying'] .playing .meter {
 
 /* Score */
 main {
-  padding: 0.75rem clamp(1rem, 3vw, 2.75rem) 4rem;
+  padding: 0 var(--gutter) 4rem;
 }
 
-.score-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 44px;
+/* Paper and ink of the house styles that aren't black on white. */
+[data-style='vintage'],
+main:has([data-style='vintage']) {
+  --sheet: #faf2df;
+  --notes: #2f2319;
+}
+
+main {
+  background: var(--sheet, var(--paper));
 }
 
 .size {
   display: flex;
   flex: none;
   align-items: center;
-  margin-left: auto;
-  color: var(--ink-soft);
-  font-size: 0.9375rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -441,11 +551,12 @@ main {
 .key {
   display: none;
   flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  gap: 0.25rem 1.75rem;
+  padding-top: 0.875rem;
   font-size: 0.9375rem;
 }
 
-body[data-state='done'] .key {
+body:is([data-state='done'], [data-state='replaying']) .key {
   display: flex;
 }
 
@@ -463,26 +574,12 @@ body[data-state='done'] .key {
   background: var(--hit);
 }
 
-.key .missed::before {
-  width: 9px;
-  height: 7px;
-  margin: 0 0.75rem 0.05rem 0.4rem;
-  background: var(--missed);
-  outline: 2px solid var(--missed);
-  outline-offset: 3px;
+.key .wrong::before {
+  background: var(--wrong);
 }
 
-.key .wrong::before {
-  content: 'F4';
-  width: auto;
-  height: auto;
-  border-radius: 3px;
-  padding: 0 0.3rem;
-  transform: none;
+.key .missed::before {
   background: var(--missed);
-  color: var(--paper);
-  font-size: 0.75rem;
-  font-weight: 700;
 }
 
 .score {
@@ -495,18 +592,29 @@ body[data-state='done'] .key {
   color: var(--ink-soft);
 }
 
-.score .page svg {
+.page svg,
+.sample svg {
   display: block;
+  color: var(--notes, #000);
+  fill: var(--notes, #000);
+}
+
+.page svg {
   max-width: 100%;
   height: auto;
 }
 
-.score .note[data-mark='hit'] {
+.note[data-mark='hit'] {
   color: var(--hit);
   fill: var(--hit);
 }
 
-.score .note[data-mark='missed'] {
+.note[data-mark='wrong'] {
+  color: var(--wrong);
+  fill: var(--wrong);
+}
+
+.note[data-mark='missed'] {
   color: var(--missed);
   fill: var(--missed);
 }
@@ -526,30 +634,123 @@ body:is([data-state='done'], [data-state='replaying']) .score {
   transition: left 90ms linear;
 }
 
-.ring {
+/* Notes lift off the page as they are played: right ones and wrong ones rise, missed ones drop away. */
+.flight {
   position: absolute;
-  transform: translate(-50%, -50%);
-  border: 2px solid var(--missed);
-  border-radius: 50%;
   pointer-events: none;
+  animation: 750ms cubic-bezier(0.15, 0.6, 0.4, 1) forwards rise;
+  will-change: transform, opacity;
 }
 
+.flight svg {
+  display: block;
+  overflow: visible;
+}
+
+.flight::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--staff) * 0.9);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, currentColor, transparent);
+  opacity: 0.45;
+  transform: translate(-50%, -50%);
+}
+
+.flight.hit {
+  color: var(--hit);
+  fill: var(--hit);
+}
+
+.flight.wrong {
+  z-index: 1;
+  color: var(--wrong);
+  fill: var(--wrong);
+  animation-duration: 1500ms;
+  animation-name: show-and-rise;
+}
+
+.flight.missed {
+  color: var(--missed);
+  fill: var(--missed);
+  animation-duration: 900ms;
+  animation-name: sink;
+  animation-timing-function: ease-in;
+}
+
+.flight.missed::before {
+  display: none;
+}
+
+@keyframes rise {
+  0% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.4);
+  }
+  100% {
+    transform: translateY(calc(var(--staff) * -0.9)) scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* A wrong note stays where it belongs on the staff for a moment, so that it can be compared with the printed one. */
+@keyframes show-and-rise {
+  0% {
+    transform: scale(1);
+  }
+  8% {
+    transform: scale(1.35);
+  }
+  45% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(calc(var(--staff) * -1.1)) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes sink {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(calc(var(--staff) * 0.9)) scale(0.85);
+    opacity: 0;
+  }
+}
+
+.flight b,
 .wrong-label {
   position: absolute;
   padding: 0 0.3rem;
-  transform: translate(-50%, calc(-100% - 4px));
   border-radius: 3px;
-  background: var(--missed);
-  color: var(--paper);
+  background: var(--wrong);
+  color: #fff;
   font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
 }
 
+.flight b {
+  left: 50%;
+  font-size: 1rem;
+  transform: translateX(-50%);
+}
+
+.wrong-label {
+  transform: translate(-50%, calc(-100% - 4px));
+}
+
 .credit {
   max-width: 70ch;
-  margin-top: 1.5rem;
   color: var(--ink-soft);
   font-size: 0.875rem;
 }
@@ -610,7 +811,7 @@ dialog > * + * {
 }
 
 .problem {
-  color: var(--missed);
+  color: var(--wrong);
   font-weight: 600;
 }
 
@@ -640,39 +841,69 @@ select {
 }
 
 @media (max-width: 1000px) {
-  .choose,
-  body[data-state='done'] .result {
+  body:is([data-state='done'], [data-state='replaying']) .result {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .choose .piece {
-    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 620px) {
-  .choose,
-  body[data-state='done'] .result {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 760px) {
+  .styles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  body[data-running] .playing {
-    grid-template-columns: auto 1fr auto;
-    gap: 0.75rem;
+  .strip {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 1rem;
   }
 
-  .playing .meter {
+  .strip .meter {
     display: none;
   }
 
   .status {
     font-size: 1rem;
-    line-height: 1.25;
   }
+}
+
+@media (max-width: 620px) {
+  .choose,
+  body:is([data-state='done'], [data-state='replaying']) .result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The words go above the buttons, which need the whole width. */
+  .strip {
+    grid-template-columns: auto minmax(0, 1fr);
+    min-height: 112px;
+  }
+
+  .strip .actions {
+    grid-column: 1 / -1;
+  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
   .marker {
     transition: none;
+  }
+
+  .status::before,
+  .counting::after {
+    animation: none !important;
+  }
+
+  /* The colours still flash up and fade, but nothing moves. */
+  .flight {
+    animation-name: fade !important;
+  }
+
+  @keyframes fade {
+    50% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
   }
 }

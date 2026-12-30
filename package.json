@@ -16,6 +16,10 @@
     "@fontsource-variable/libre-franklin": "^6.0.2",
     "@tensorflow/tfjs-backend-wasm": "^4.22.0",
     "@tensorflow/tfjs-core": "^4.22.0",
+    "@vexflow-fonts/gonville": "^1.0.0",
+    "@vexflow-fonts/leland": "^1.0.1",
+    "@vexflow-fonts/petaluma": "^1.0.1",
+    "@vexflow-fonts/sebastian": "^1.0.1",
     "fflate": "^0.8.4",
     "verovio": "^6.5.0"
   },

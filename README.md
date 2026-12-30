@@ -3,8 +3,9 @@
 Piano sight-reading practice, taught the way touch typing is taught.
 
 The first part is a **speed test**. Pick a difficulty on the slider and you get an excerpt from a well-known classical
-piece. Play it on any piano. The microphone follows you through the score, marks every note, and gives you your speed in
-notes per minute (NPM) and your accuracy.
+piece. Play it on any piano: the test starts by itself on your first note. The microphone follows you through the score,
+and each note lights up as it is heard, green for right, red with the name of the note for wrong, grey for missed. At the
+end you get your speed in notes per minute (NPM) and your accuracy, and ten seconds later the next piece is up.
 
 ## Run it
 
@@ -37,9 +38,12 @@ The microphone only works on `localhost` or over HTTPS. The sound is processed i
 | Microphone, with speech clean-up switched off | `src/audio/microphone.ts` |
 | Resampling, which also corrects for a piano that is flat or sharp | `src/audio/resampler.ts`, `pitch.ts` |
 | A neural network that says which keys were just struck, 31 times a second | `src/audio/onset-model.ts` |
+| How far the sound of each key just jumped, which tells a new note from one still ringing | `src/audio/attack.ts` |
 | Following the player through the score at any speed | `src/core/follower.ts` |
 | Deciding which notes were right, missed or wrong | `src/core/marking.ts` |
-| The page and the printed score | `src/ui`, `src/main.ts` |
+| One attempt from first note to result, including when it starts and ends | `src/core/take.ts` |
+| Choosing the next piece | `src/core/order.ts` |
+| The page, the printed score and its house styles | `src/ui`, `src/main.ts` |
 
 Everything in `src/core` is free of browser code and takes a plain list of heard notes, so a MIDI keyboard or a phone app
 can use it as it is.
@@ -48,18 +52,27 @@ can use it as it is.
 
 | | Simulated | Real pianos |
 | --- | --- | --- |
-| Right notes marked right | 99.8% | 97.0% (673 of 694) |
-| Skipped notes noticed | 93% (530 of 571) | 6 of 6 |
+| Right notes marked right | 99.8% | 97.1% (674 of 694) |
+| Skipped notes noticed | 93% (533 of 571) | 6 of 6 |
 | Wrong notes named | 72% (282 of 390) | none were played |
-| False alarms | 0.1 per 100 notes | 0.3 per 100 notes |
+| False alarms | 0.1 per 100 notes | none in 694 notes |
 
-*Simulated* is all 28 excerpts played with random mistakes on recorded grand piano notes, through an imitation of a
-laptop microphone in a room. *Real pianos* is three professional recordings: Bach's Prelude in C (176 of 176 notes) and,
-from the [Saarland Music Data](https://zenodo.org/records/13753319), which logs every key pressed, Chopin's Prelude in
-E minor (296 of 302, played very softly) and his Fantaisie-Impromptu (201 of 216, at over 1,100 NPM). They were recorded
-with good microphones. A laptop in a room will do worse: with that imitated, the two Chopin pieces drop to about 93%.
+*Simulated* is 28 excerpts played with random mistakes on recorded grand piano notes, through an imitation of a laptop
+microphone in a room. *Real pianos* is three professional recordings: Bach's Prelude in C (176 of 176 notes) and, from
+the [Saarland Music Data](https://zenodo.org/records/13753319), which logs every key pressed, Chopin's Prelude in E minor
+(296 of 302, played very softly) and his Fantaisie-Impromptu (202 of 216, at over 1,000 NPM). They were recorded with good
+microphones. A laptop in a room will do worse: with that imitated, the two Chopin pieces drop to between 91% and 94%.
 
 A wrong note that isn't named still shows up, because the note it replaced is marked as missed.
+
+The marker should never move on by itself. In 168 simulated passages where the player stops, holds the last notes and
+makes a noise, it did so 16 times. It recognised the first note of every take, usually within a tenth of a second.
+
+## House styles
+
+The score can be engraved in eight styles, listed in `src/ui/styles.ts`. Each is a music font with its own line weights
+and spacing. Two of the fonts come with the engraver. The others are handed to it as the page runs, together with their
+measurements, which are in `src/assets/music-fonts` and made by `node tools/build-music-fonts.mjs`.
 
 ## Excerpts
 
@@ -83,4 +96,8 @@ fingering, pedalling and text are always left out, so that a test shows notes, r
 | Engraving | [Verovio](https://www.verovio.org) | LGPL 3.0 |
 | Running the network | [TensorFlow.js](https://www.tensorflow.org/js) | Apache 2.0 |
 | Type | [Besley](https://github.com/indestructible-type/Besley) and [Libre Franklin](https://github.com/impallari/Libre-Franklin) | SIL Open Font License 1.1 |
+| Music fonts | [Leland](https://github.com/MuseScoreFonts/Leland), [Petaluma](https://github.com/steinbergmedia/petaluma), [Sebastian](https://github.com/fkretlow/sebastian), and Leipzig and Bravura, which come with Verovio | SIL Open Font License 1.1 |
+| | [Gonville](https://www.chiark.greenend.org.uk/~sgtatham/gonville/) by Simon Tatham | No restrictions |
 | Sound in `tests/fixtures` | Made from [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander) by Alexander Holm | CC BY 3.0 |
+
+The notices that have to travel with the finished page are in `public/licences.txt`.

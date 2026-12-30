@@ -73,10 +73,19 @@ export class Microphone {
     return this.stream?.active === true;
   }
 
-  /** Ask for the microphone and start it. Must be called from a click the first time. */
+  /** Whether the browser will hand over the microphone without asking. */
+  static async isAllowed(): Promise<boolean> {
+    try {
+      return (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state === 'granted';
+    } catch {
+      return false;
+    }
+  }
+
+  /** Ask for the microphone and start it. Must be called from a click unless the microphone is already allowed. */
   async open(deviceId?: string): Promise<void> {
     this.context ??= new AudioContext({ latencyHint: 'interactive' });
-    const running = this.context.resume();
+    void this.context.resume();
     this.closeStream();
     if (!navigator.mediaDevices) throw new MicrophoneError('This page can only use the microphone from a secure (https) address.');
     try {
@@ -94,7 +103,13 @@ export class Microphone {
       throw new MicrophoneError(explain(e));
     }
     this.stream.getAudioTracks()[0]!.onended = () => this.onFailure('The microphone was disconnected. Connect it, then try again.');
-    await Promise.all([running, this.ready]);
+    await this.ready;
+    // Without a click, browsers run no sound until a microphone is open. Now it is.
+    await Promise.race([this.context.resume(), new Promise((resolve) => setTimeout(resolve, 1500))]);
+    if (this.context.state !== 'running') {
+      this.closeStream();
+      throw new MicrophoneError('Press Start to begin listening.');
+    }
     const channel = new MessageChannel();
     this.source = this.context.createMediaStreamSource(this.stream);
     this.tap = await tapSamples(this.context, channel.port1);

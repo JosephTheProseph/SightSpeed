@@ -7,7 +7,6 @@ export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(
 
 export interface ResultActions {
   again(): void;
-  choose(): void;
   listen(): void;
   save(): void;
 }
@@ -28,8 +27,7 @@ export function resultPanel(title: string, result: Result, past: readonly PastRe
     el(
       'div',
       { class: 'next' },
-      el('button', { class: 'primary', type: 'button', id: 'again', click: actions.again }, 'Try again'),
-      el('button', { class: 'quiet', type: 'button', click: actions.choose }, 'Choose another'),
+      el('button', { class: 'quiet', type: 'button', click: actions.again }, 'Play it again'),
       el('button', { class: 'quiet', type: 'button', click: actions.listen }, 'Listen back'),
       el('button', { class: 'quiet', type: 'button', click: actions.save }, 'Save recording'),
     ),

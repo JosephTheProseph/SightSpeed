@@ -14,8 +14,14 @@ export interface PastResult {
 
 export interface Settings {
   level: number;
+  /** Id of the excerpt last shown. */
+  excerpt: string | null;
   /** Staff height in pixels. */
   staff: number;
+  /** Id of the house style the score is engraved in. */
+  style: string;
+  /** Whether to listen as soon as the page opens. Pausing turns this off, and starting turns it on. */
+  listen: boolean;
   /** The piano's pitch in cents from A440, once it has been measured. */
   cents: number | null;
   microphone: string | null;
@@ -23,8 +29,9 @@ export interface Settings {
 
 const RESULTS = 'sightspeed.results.v1';
 const SETTINGS = 'sightspeed.settings.v1';
+const SEEN = 'sightspeed.seen.v1';
 // A phone has to show smaller music to fit a bar or two on a line.
-const DEFAULTS: Settings = { level: 1, staff: innerWidth < 600 ? 32 : 44, cents: null, microphone: null };
+const DEFAULTS: Settings = { level: 1, excerpt: null, staff: innerWidth < 600 ? 32 : 44, style: 'urtext', listen: true, cents: null, microphone: null };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -50,3 +57,7 @@ export const pastResults = (): PastResult[] => read<PastResult[]>(RESULTS, []);
 export function addResult(r: PastResult): void {
   write(RESULTS, [...pastResults(), r].slice(-2000));
 }
+
+/** Ids of the excerpts shown so far, the latest at the end. */
+export const seenExcerpts = (): string[] => read<string[]>(SEEN, []);
+export const markSeen = (id: string): void => write(SEEN, [...seenExcerpts().filter((x) => x !== id), id].slice(-1000));
