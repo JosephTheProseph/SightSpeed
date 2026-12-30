@@ -47,8 +47,20 @@ describe('markPerformance', () => {
 
   test('ignores overtones, repeated notes and quiet noises', () => {
     const heard = played(SCALE);
-    heard.splice(1, 0, { time: 1.01, midi: 72 + 12 * 0, confidence: 0.7 }, { time: 1.2, midi: 60, confidence: 0.9 }, { time: 1.3, midi: 41, confidence: 0.4 });
+    heard.splice(1, 0, { time: 1.01, midi: 72, confidence: 0.7 }, { time: 1.2, midi: 60, confidence: 0.9 }, { time: 1.3, midi: 59, confidence: 0.6 });
     expect(mark(scoreOf(...SCALE), heard).wrong).toEqual([]);
+  });
+
+  test('blames the player for a ringing string or a far-off sound only when it is clear', () => {
+    const [ringing, far] = [60, 47];
+    const wrong = (midi: number, confidence: number) => {
+      const heard = played(SCALE);
+      heard.splice(3, 0, { time: heard[2]!.time + 0.2, midi, confidence });
+      return mark(scoreOf(...SCALE), heard).wrong.map((w) => w.midi);
+    };
+    expect([wrong(ringing, 0.8), wrong(far, 0.8)]).toEqual([[], []]);
+    expect([wrong(ringing, 0.9), wrong(far, 0.9)]).toEqual([[ringing], [far]]);
+    expect(wrong(66, 0.8)).toEqual([66]);
   });
 
   test('lets ornaments add notes', () => {

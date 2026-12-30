@@ -100,6 +100,12 @@ describe('build-excerpts', () => {
     expect(mei).not.toMatch(/<label[^>]*>\s*Piano/);
   });
 
+  test('keeps the beat through rolled chords and runs of grace notes', () => {
+    const plain = played(build('1-4'));
+    const rolled = TIED.replaceAll('<staff>2</staff>', '<staff>2</staff><notations><arpeggiate/></notations>').replace(/<note><grace\/>.*?<\/note>/, '$&$&');
+    expect(played(convert(toolkit, crop(rolled, '1-4')))).toEqual(plain);
+  });
+
   test('allows for the extra notes of trills and grace notes', () => {
     const { ornaments } = build('1-4');
     expect(ornaments).toContainEqual({ from: 10, to: 12, midi: [72, 73, 75, 76] });

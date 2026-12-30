@@ -27,14 +27,18 @@ export interface MarkingRules {
   rescueBeside: number;
   /** Confidence needed before an unexpected note counts against the player. */
   wrongFrom: number;
-  /** The same, for a pitch that rings along with a note being played. */
-  overtoneFrom: number;
+  /** The same, for a pitch the piano may still be sounding by itself, or one far from anything printed nearby. */
+  doubtfulFrom: number;
 }
 
-export const RULES: MarkingRules = { rescueInChord: 0.04, rescueOvertone: 0.02, rescueAlone: 0.12, rescueBeside: 0.2, wrongFrom: 0.55, overtoneFrom: 0.85 };
+export const RULES: MarkingRules = { rescueInChord: 0.04, rescueOvertone: 0.02, rescueAlone: 0.12, rescueBeside: 0.2, wrongFrom: 0.65, doubtfulFrom: 0.85 };
 
 /** Semitones from a string to the overtones most often mistaken for a separate note. */
-const OVERTONES = [12, 19, 24, 28, 31, 36];
+const OVERTONES = [12, 19, 24, 28, 31, 34, 36];
+/** Seconds for which a string goes on sounding loudly enough to be heard as something new. */
+const RINGS_FOR = 2.5;
+/** A slip lands within this many semitones of a printed note. */
+const SLIP = 4;
 
 /** How likely it is that a key was struck between two times, straight from the model. */
 export type Evidence = (midi: number, from: number, to: number) => number;
@@ -99,12 +103,19 @@ export function markPerformance(
       // Striking a note again is a hesitation, not a wrong note.
       if ([g - 1, g].some((x) => groups[x]?.keys.some((k) => k.midi === h.midi))) continue;
       if ([g, g + 1].some((x) => groups[x]?.ornaments?.includes(h.midi))) continue;
-      if (h.confidence < rules.overtoneFrom && placed.some((p) => Math.abs(p.heard.time - h.time) < 0.1 && OVERTONES.includes(h.midi - p.heard.midi))) continue;
+      if (h.confidence < rules.doubtfulFrom && (ringing(h, placed) || !near(h.midi, groups.slice(Math.max(0, g - 1), g + 3)))) continue;
       wrong.push({ ...h, group: g });
     }
   }
   return { marks, times, wrong };
 }
+
+/** Whether this could be a string already sounding: the same note as before, or an overtone of one just played. */
+function ringing(h: HeardNote, placed: readonly Placement[]): boolean {
+  return placed.some(({ heard: p }) => h.time - p.time > -0.1 && h.time - p.time < RINGS_FOR && (h.midi === p.midi || OVERTONES.includes(h.midi - p.midi)));
+}
+
+const near = (midi: number, groups: readonly ScoreGroup[]) => groups.some((g) => g.keys.some((k) => Math.abs(k.midi - midi) <= SLIP));
 
 function lastTime(times: readonly (number | null)[], from: number, step: 1 | -1): number | null {
   for (let i = from; i >= 0 && i < times.length; i += step) if (times[i] != null) return times[i]!;

@@ -23,7 +23,8 @@ export interface Settings {
 
 const RESULTS = 'sightspeed.results.v1';
 const SETTINGS = 'sightspeed.settings.v1';
-const DEFAULTS: Settings = { level: 1, staff: 44, cents: null, microphone: null };
+// A phone has to show smaller music to fit a bar or two on a line.
+const DEFAULTS: Settings = { level: 1, staff: innerWidth < 600 ? 32 : 44, cents: null, microphone: null };
 
 function read<T>(key: string, fallback: T): T {
   try {

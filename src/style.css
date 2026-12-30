@@ -68,6 +68,10 @@ dd {
   text-wrap: balance;
 }
 
+.piece h1 span {
+  display: inline-block;
+}
+
 .piece p {
   margin-top: 0.5rem;
   font-size: 1.0625rem;
@@ -415,6 +419,7 @@ main {
   margin-left: auto;
   color: var(--ink-soft);
   font-size: 0.9375rem;
+  white-space: nowrap;
 }
 
 .size button {

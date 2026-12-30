@@ -9,7 +9,7 @@ import { Take, type Result } from './core/take.ts';
 import { levels, library, openExcerpt } from './library.ts';
 import { saveTake } from './save.ts';
 import { addResult, loadSettings, pastResults, saveSettings } from './store.ts';
-import { byId } from './ui/dom.ts';
+import { byId, el } from './ui/dom.ts';
 import { clock, resultPanel } from './ui/results.ts';
 import { ScoreView } from './ui/score-view.ts';
 import { soundCheck } from './ui/sound-check.ts';
@@ -61,8 +61,9 @@ async function choose(next: ExcerptInfo): Promise<void> {
   level.value = String(levels.indexOf(next.level));
   level.setAttribute('aria-valuetext', `Level ${next.level}, ${levelName(next.level)}`);
   byId('level-name').textContent = `${next.level} of 10, ${levelName(next.level)}`;
-  byId('piece-title').textContent = next.title;
-  byId('piece-about').textContent = [next.composer, next.part, `${next.keys} notes`].filter(Boolean).join(', ');
+  // A long title breaks after a comma, not in the middle of "E minor" or "Op. 9".
+  byId('piece-title').replaceChildren(...next.title.split(/(?<=,) /).flatMap((part) => [el('span', {}, part), ' ']));
+  byId('piece-about').textContent = [next.composer, next.part, `${next.keys}\u00a0notes`].filter(Boolean).join(', ');
   byId('another').hidden = library.filter((e) => e.level === next.level).length < 2;
   byId('credit').textContent = next.source;
   playback.stop();

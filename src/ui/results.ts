@@ -77,7 +77,9 @@ function pastScores(past: readonly PastResult[]): Node[] {
     cross.setAttribute('visibility', 'visible');
     tip.hidden = false;
     tip.replaceChildren(el('b', {}, `${Math.round(runs[i]!.npm)} NPM`), ` ${percent(runs[i]!.accuracy)} accurate, ${when(runs[i]!.at)}`);
-    tip.style.left = `${(x(i) / W) * 100}%`;
+    // Centred on the dot, but never past the edge of the chart.
+    const half = tip.offsetWidth / 2;
+    tip.style.left = `${Math.max(half, Math.min(box.width - half, (x(i) / W) * box.width))}px`;
   });
   chart.addEventListener('pointerleave', () => {
     tip.hidden = true;

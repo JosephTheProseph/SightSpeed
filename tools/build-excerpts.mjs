@@ -202,7 +202,9 @@ export function convert(toolkit, xml) {
   if (!toolkit.loadData(xml)) throw new Error('Verovio could not read the score');
   const doc = new DOMParser().parseFromString(toolkit.getMEI({ removeIds: false }), 'text/xml');
   sortVoices(doc);
-  const mei = new XMLSerializer().serializeToString(doc);
+  // Without dates and indents, building the same score twice gives the same small file.
+  for (const n of all(doc, 'application')) n.removeAttribute('isodate');
+  const mei = new XMLSerializer().serializeToString(doc).replace(/>\s+</g, '><');
   const id = (n) => n.getAttribute('xml:id');
 
   const barOf = new Map();
@@ -214,8 +216,13 @@ export function convert(toolkit, xml) {
     if (n.getAttribute('grace') || n.parentNode?.nodeName === 'graceGrp') for (const x of n.nodeName === 'note' ? [n] : all(n, 'note')) grace.add(id(x));
   }
 
-  // Grace notes count as ornaments here, so they may not push the note they decorate off its beat.
-  if (!toolkit.loadData(mei.replaceAll('grace="acc"', 'grace="unacc"'))) throw new Error('Verovio could not read back its own score');
+  // Grace notes are ornaments here: they may be played, or not.
+  if (!toolkit.loadData(mei)) throw new Error('Verovio could not read back its own score');
+  const gracePitch = new Map([...grace].map((n) => [n, toolkit.getMIDIValuesForElement(n).pitch]));
+  // The engraver would let them, and the rolling of a chord, push other notes off the beat, so count beats without them.
+  const plain = new DOMParser().parseFromString(mei, 'text/xml');
+  for (const n of all(plain, '*')) if (n.nodeName === 'arpeg' || n.nodeName === 'graceGrp' || n.getAttribute('grace')) n.parentNode?.removeChild(n);
+  if (!toolkit.loadData(new XMLSerializer().serializeToString(plain))) throw new Error('Verovio could not read the score without its grace notes');
   const onsets = new Map();
   const ends = new Map();
   for (const step of toolkit.renderToTimemap()) {
@@ -236,7 +243,7 @@ export function convert(toolkit, xml) {
   }
   const notes = [];
   for (const [n, onset] of onsets) {
-    if (grace.has(n) || heldFrom.has(n)) continue;
+    if (heldFrom.has(n)) continue;
     const { pitch } = toolkit.getMIDIValuesForElement(n);
     if (pitch) notes.push({ id: n, midi: pitch, onset: Math.round(onset * 960) / 960, bar: Number(barOf.get(n)) || 0, ...(tied.has(n) ? { tied: tied.get(n) } : {}) });
   }
@@ -256,7 +263,7 @@ export function convert(toolkit, xml) {
   const flat = all(doc, 'note');
   flat.forEach((g, i) => {
     if (!grace.has(id(g))) return;
-    const { pitch } = toolkit.getMIDIValuesForElement(id(g));
+    const pitch = gracePitch.get(id(g));
     const main = flat.slice(i + 1).find((x) => !grace.has(id(x)));
     const at = notes.find((x) => x.id === (main && id(main)));
     if (pitch && at) ornaments.push({ from: at.onset - shift, to: at.onset - shift, midi: [pitch] });
