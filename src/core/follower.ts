@@ -14,6 +14,8 @@ export interface Placement {
   heard: HeardNote;
   group: number;
   key: number;
+  /** True if the player went back to get here. */
+  again?: boolean;
 }
 
 export interface Tuning {
@@ -29,6 +31,12 @@ export interface Tuning {
   /** Confidence at which an expected note starts to count, and at which it counts fully. */
   matchFrom: number;
   matchFull: number;
+  /**
+   * Cost of believing the faintest of them. A string that is still ringing, or a bump in the room, often sounds a little
+   * like the next note, so on its own a faint one must not move the player on. It is believed once a clear note further
+   * on shows that it must have been played.
+   */
+  doubt: number;
   /** A chord may be spread by this many seconds before late notes start to cost. */
   spread: number;
   /** Cost of each printed note left over when the player is known to have stopped. */
@@ -38,6 +46,8 @@ export interface Tuning {
   /** Cost of going back to try a passage again, and what each group of the way back adds to it. */
   again: number;
   againFar: number;
+  /** The same for a player who has not got past the first notes yet. */
+  afresh: number;
   /** Search width. */
   beam: number;
 }
@@ -50,11 +60,13 @@ export const TUNING: Tuning = {
   instead: 0.5,
   matchFrom: 0.08,
   matchFull: 0.5,
+  doubt: 0.7,
   spread: 0.12,
   unplayed: 0.5,
   jump: 8,
   again: 2.5,
   againFar: 0.02,
+  afresh: 0.3,
   beam: 160,
 };
 
@@ -77,11 +89,14 @@ interface Step {
   heard: HeardNote;
   group: number;
   key: number;
+  again?: boolean;
   prev: Step | null;
 }
 
 /** Notes this many seconds apart were struck as one. */
 const TOGETHER = 0.08;
+/** Notes of the first chord this far apart were found one by one, or belong to two attempts at it. */
+export const FINDING_SECONDS = 1;
 
 const ramp = (x: number, from: number, full: number) => Math.min(1, Math.max(0, (x - from) / (full - from)));
 
@@ -120,14 +135,15 @@ export class Follower {
       const old = next.get(k);
       if (!old || s.cost < old.cost) next.set(k, s);
     };
-    const reward = ramp(h.confidence, t.matchFrom, t.matchFull);
+    const clear = ramp(h.confidence, t.matchFrom, t.matchFull);
+    const reward = clear * (1 + t.doubt) - t.doubt;
     const ignore = t.extra * ramp(h.confidence, t.extraFrom, t.extraFull);
 
     for (const s of this.states) {
       const ornament = groups[s.group]?.ornaments?.includes(h.midi) || groups[s.group + 1]?.ornaments?.includes(h.midi);
       if (ornament || ignore <= 0) offer(s);
       else offer({ ...s, cost: s.cost + ignore, strays: s.strays + ignore / t.extra, strayAt: h.time });
-      if (reward <= 0) continue;
+      if (clear <= 0) continue;
 
       let passed = 0;
       if (s.group >= 0) {
@@ -142,7 +158,7 @@ export class Follower {
       }
       // Two groups are never struck at once. A faint sound at that moment is most often an overtone.
       const gap = h.time - s.since;
-      const rushed = 0.5 * (1 - ramp(gap, 0.02, 0.06)) + (1 - reward) * (1 - ramp(gap, 0.06, 0.12));
+      const rushed = 0.5 * (1 - ramp(gap, 0.02, 0.06)) + (1 - clear) * (1 - ramp(gap, 0.06, 0.12));
       const end = Math.min(groups.length - 1, s.group + t.jump);
       for (let g = s.group + 1; g <= end; g++) {
         const k = groups[g]!.keys.findIndex((x) => x.midi === h.midi);
@@ -159,9 +175,11 @@ export class Follower {
       for (const g of this.where.get(h.midi) ?? []) {
         if (g > s.group) break;
         const k = groups[g]!.keys.findIndex((x) => x.midi === h.midi);
-        if (g === s.group && !(s.mask & (1 << k))) continue;
-        const cost = s.cost + t.again + t.againFar * (s.group - g) - reward;
-        offer({ group: g, mask: 1 << k, cost, since: h.time, strays: 0, strayAt: -Infinity, last: { heard: h, group: g, key: k, prev: s.last } });
+        const afresh = s.group === 0;
+        if (g === s.group && !(s.mask & (1 << k)) && !(afresh && gap > FINDING_SECONDS)) continue;
+        // Striking the very first notes again simply means starting again.
+        const cost = s.cost + (afresh ? t.afresh : t.again + t.againFar * (s.group - g)) - reward;
+        offer({ group: g, mask: 1 << k, cost, since: h.time, strays: 0, strayAt: -Infinity, last: { heard: h, group: g, key: k, again: true, prev: s.last } });
       }
     }
     this.states = [...next.values()].sort((a, b) => a.cost - b.cost).slice(0, t.beam);
@@ -184,7 +202,7 @@ export class Follower {
   /** Notes placed in the score by the best reading so far, in the order they were heard. */
   placed(): Placement[] {
     const out: Placement[] = [];
-    for (let s = this.states[0]!.last; s; s = s.prev) out.push({ heard: s.heard, group: s.group, key: s.key });
+    for (let s = this.states[0]!.last; s; s = s.prev) out.push({ heard: s.heard, group: s.group, key: s.key, ...(s.again && { again: true }) });
     return out.reverse();
   }
 

@@ -16,6 +16,8 @@ let rate = 48000;
 let take = 0;
 let recording: Float32Array[] | null = null;
 let recorded = 0;
+/** Samples of this take that have been dropped from the start of the recording. */
+let dropped = 0;
 let waiting: Float32Array[] = [];
 let waitingLength = 0;
 let sinceLevel = 0;
@@ -37,8 +39,16 @@ page.onmessage = async ({ data }) => {
         waiting = [];
         waitingLength = 0;
         recorded = 0;
+        dropped = 0;
         recording = data.record ? [] : null;
         pipeline = new Pipeline(model!, rate, data.cents);
+        break;
+      case 'forget':
+        while (recording?.length && dropped + recording[0]!.length < data.before * rate) {
+          const block = recording.shift()!.length;
+          dropped += block;
+          recorded -= block;
+        }
         break;
       case 'finish':
         finish();
@@ -78,9 +88,8 @@ function receive(samples: Float32Array): void {
   const block = join(waiting, waitingLength);
   waiting = [];
   waitingLength = 0;
-  const first = pipeline.frames;
   const frames = pipeline.process(block);
-  if (frames.length) page.postMessage({ type: 'frames', take, first, secondsPerFrame: pipeline.secondsPerFrame, frames }, [frames.buffer]);
+  if (frames.onsets.length) page.postMessage({ type: 'frames', take, secondsPerFrame: pipeline.secondsPerFrame, ...frames }, [frames.onsets.buffer, frames.rises.buffer]);
   page.postMessage({ type: 'pitch', take, cents: pipeline.cents });
 }
 
@@ -89,7 +98,7 @@ function finish(): void {
   if (!recording) return;
   const samples = join(recording, recorded);
   recording = null;
-  page.postMessage({ type: 'recording', take, rate, samples }, [samples.buffer]);
+  page.postMessage({ type: 'recording', take, rate, samples, from: dropped / rate }, [samples.buffer]);
 }
 
 function join(parts: readonly Float32Array[], length: number): Float32Array<ArrayBuffer> {

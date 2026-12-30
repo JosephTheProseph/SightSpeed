@@ -2,15 +2,11 @@ import wasmUrl from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-simd.w
 import modelUrl from '../assets/onset-model.json?url';
 import captureUrl from './capture.worklet.js?url';
 import ListenerWorker from './listener.worker.ts?worker';
-import type { FromWorker, ToWorker } from './protocol.ts';
-
-export interface Recording {
-  rate: number;
-  samples: Float32Array;
-}
+import type { Frames } from './pipeline.ts';
+import type { FromWorker, Recording, ToWorker } from './protocol.ts';
 
 export interface Listening {
-  onFrames(frames: Float32Array, secondsPerFrame: number): void;
+  onFrames(frames: Frames, secondsPerFrame: number): void;
 }
 
 export class MicrophoneError extends Error {}
@@ -43,7 +39,7 @@ export class Microphone {
           markFailed(new MicrophoneError(data.message));
           return this.onFailure(data.message);
         case 'frames':
-          if (data.take === this.take) this.listening?.onFrames(data.frames, data.secondsPerFrame);
+          if (data.take === this.take) this.listening?.onFrames(data, data.secondsPerFrame);
           return;
         case 'level':
           return this.onLevel(data.peak);
@@ -51,7 +47,7 @@ export class Microphone {
           if (data.take === this.take) this.onPitch(data.cents);
           return;
         case 'recording':
-          this.gotRecording?.({ rate: data.rate, samples: data.samples });
+          this.gotRecording?.(data);
           this.gotRecording = null;
       }
     };
@@ -111,6 +107,11 @@ export class Microphone {
     this.take++;
     this.listening = listening;
     this.send({ type: 'restart', ...options });
+  }
+
+  /** Drop the recording of anything before this time in the current take. */
+  forget(before: number): void {
+    this.send({ type: 'forget', before });
   }
 
   /** Stop the current take and return its recording, if one was asked for. */

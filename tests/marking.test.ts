@@ -27,8 +27,26 @@ describe('markPerformance', () => {
     const heard = played(SCALE);
     heard[3] = { ...heard[3]!, midi: 66 };
     const { marks, wrong } = mark(scoreOf(...SCALE), heard);
-    expect(marks[3]).toEqual(['missed']);
-    expect(wrong).toMatchObject([{ midi: 66, group: 3 }]);
+    expect(marks[3]).toEqual(['wrong']);
+    expect(wrong).toMatchObject([{ midi: 66, group: 3, key: 0 }]);
+  });
+
+  test('pairs a wrong note in a chord with the printed note nearest to it', () => {
+    const chords = [[48, 64], [50, 57, 65], [52, 67]];
+    const heard = played(chords).filter((h) => h.midi !== 57 && h.midi !== 65);
+    heard.splice(3, 0, { time: 1.51, midi: 66, confidence: 0.95 });
+    const { marks, wrong } = mark(scoreOf(...chords), heard);
+    expect(marks[1]).toEqual(['hit', 'missed', 'wrong']);
+    expect(wrong).toMatchObject([{ midi: 66, group: 1, key: 2 }]);
+  });
+
+  test('takes a wrong note that was put right as a first try at the right one', () => {
+    const heard = played(SCALE);
+    for (const h of heard.slice(3)) h.time += 0.5;
+    heard.splice(3, 0, { time: 2.5, midi: 66, confidence: 0.95 });
+    const { marks, wrong } = mark(scoreOf(...SCALE), heard);
+    expect(marks.flat().every((m) => m === 'hit')).toBe(true);
+    expect(wrong).toMatchObject([{ midi: 66, group: 3, key: null }]);
   });
 
   test('puts a wrong note with the chord it was struck in, though it may be heard a moment before', () => {
@@ -67,7 +85,7 @@ describe('markPerformance', () => {
     const faint: Evidence = (midi, from, to) => (midi === 65 && from < 2.5 && to > 2.5 ? 0.1 : 0);
     expect(mark(scoreOf(...SCALE), heard.filter((_, i) => i !== 3), faint).marks[3]).toEqual(['hit']);
     heard[3] = { ...heard[3]!, midi: 66 };
-    expect(mark(scoreOf(...SCALE), heard, faint).marks[3]).toEqual(['missed']);
+    expect(mark(scoreOf(...SCALE), heard, faint).marks[3]).toEqual(['wrong']);
   });
 
   test('accepts two hands that are not quite together', () => {

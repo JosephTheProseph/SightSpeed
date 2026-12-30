@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { toWav } from './audio/wav.ts';
-import type { Recording } from './audio/microphone.ts';
+import type { Recording } from './audio/protocol.ts';
 
 interface Host {
   use(name: 'downloads'): Promise<{ save(file: { filename: string; data: Blob }): Promise<unknown> } | null>;
@@ -10,7 +10,7 @@ interface Host {
 export async function saveTake(name: string, recording: Recording, details: object): Promise<void> {
   const files = {
     'take.wav': new Uint8Array(await toWav(recording).arrayBuffer()),
-    'take.json': strToU8(JSON.stringify(details, null, 1)),
+    'take.json': strToU8(JSON.stringify({ recordedFrom: recording.from, ...details }, null, 1)),
   };
   const filename = `${name}.zip`;
   const data = new Blob([zipSync(files, { level: 1 })], { type: 'application/zip' });

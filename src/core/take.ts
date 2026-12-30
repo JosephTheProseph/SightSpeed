@@ -1,16 +1,31 @@
-import { Follower, type HeardNote, type Placement } from './follower.ts';
-import { markPerformance, type Mark, type Marking } from './marking.ts';
+import { FINDING_SECONDS, Follower, type HeardNote, type Placement } from './follower.ts';
+import { markPerformance, type Marking } from './marking.ts';
 import { KEYS, LOWEST_MIDI, NotePicker } from './picker.ts';
 import type { ScoreGroup } from './score.ts';
 
 /** Confidence at which a heard note is worth showing or reacting to straight away. */
 const SURE = 0.35;
+/**
+ * Once nothing clear has been heard for a while, a new note has to announce itself with a real jump in the sound. That
+ * is easy to tell when little else is sounding, and it keeps ringing strings and noises from moving the player on.
+ */
+export const PAUSE = { seconds: 1, riseFrom: 3, riseFull: 9 };
 /** Wait for the rest of the last chord this long before calling it done. */
 const SETTLE_SECONDS = 0.35;
 const LAST_CHORD_SECONDS = 1.2;
 /** A player who falls silent this close to the end has finished, with the last notes wrong or left out. */
 const NEARLY_THERE_GROUPS = 2;
 const NEARLY_THERE_SECONDS = 4;
+/** A start counts only if this share of the clear notes since then, or just before, belong in the piece. */
+const MUST_FIT = 0.5;
+const AROUND_START = 0.3;
+/** How long after a mistake it is shown while playing. */
+const MISSED_AFTER_SECONDS = 0.3;
+const WRONG_AFTER_SECONDS = 0.12;
+/** One lone note of the piece and then nothing for this long was probably something else. */
+const FALSE_START_SECONDS = 5;
+/** Having played this many groups, a player is under way for good. */
+const UNDER_WAY_GROUPS = 4;
 /** Clear notes it takes to be sure that a player has begun again from the top. */
 const FRESH_START_NOTES = 3;
 
@@ -21,6 +36,7 @@ export interface Result extends Marking {
   accuracy: number;
   seconds: number;
   correct: number;
+  /** Notes left out, not counting those a wrong one was played for. */
   missed: number;
   /** Key presses in the whole excerpt. */
   total: number;
@@ -38,8 +54,10 @@ export class Take {
   private readonly follower: Follower;
   private readonly picker: NotePicker;
   private readonly history: Float32Array[] = [];
-  private lastSure = 0;
+  private readonly rises: Float32Array[] = [];
+  private lastSure = -Infinity;
   private endReached: number | null = null;
+  private underWay = false;
 
   constructor(groups: readonly ScoreGroup[], secondsPerFrame: number) {
     this.groups = groups;
@@ -48,14 +66,18 @@ export class Take {
     this.picker = new NotePicker(secondsPerFrame);
   }
 
-  /** Feed any number of frames of 88 probabilities. */
-  push(frames: Float32Array): void {
+  /**
+   * Feed any number of frames of 88 probabilities. `rises`, if known, says how many dB louder each key's overtones
+   * became at each frame.
+   */
+  push(frames: Float32Array, rises?: Float32Array): void {
     for (let i = 0; i + KEYS <= frames.length; i += KEYS) {
       const frame = frames.subarray(i, i + KEYS);
       this.history.push(frame);
+      if (rises) this.rises.push(rises.subarray(i, i + KEYS));
       this.now = this.history.length * this.secondsPerFrame;
       // Clearest first, so that a chord's strong notes place it before its faint ones are weighed up.
-      for (const h of this.picker.push(frame).sort((a, b) => b.confidence - a.confidence)) {
+      for (const h of this.picker.push(frame).map(this.doubted).sort((a, b) => b.confidence - a.confidence)) {
         this.heard.push(h);
         this.follower.hear(h);
         if (h.confidence >= SURE) this.lastSure = h.time;
@@ -65,30 +87,46 @@ export class Take {
     }
   }
 
-  /** When the first note of the piece was struck, or null while waiting for it. */
+  private readonly doubted = (h: HeardNote): HeardNote => {
+    if (h.time - this.lastSure < PAUSE.seconds) return h;
+    const rise = this.rises[Math.round(h.time / this.secondsPerFrame)]?.[h.midi - LOWEST_MIDI];
+    if (rise == null) return h;
+    return { ...h, confidence: h.confidence * Math.min(1, Math.max(0, (rise - PAUSE.riseFrom) / (PAUSE.riseFull - PAUSE.riseFrom))) };
+  };
+
+  /**
+   * When the first note of the piece was struck, or null while waiting for it. Until the player is well under way this
+   * can be taken back, because talking or trying out a few notes also hits on the right one now and then.
+   */
   get startedAt(): number | null {
-    return this.placed().find((p) => p.heard.confidence >= SURE)?.heard.time ?? null;
+    const clear = this.placed().filter((p) => p.heard.confidence >= SURE);
+    if (!clear.length) return null;
+    const from = beginning(clear);
+    if (this.underWay) return from;
+    const groups = new Set(clear.map((p) => p.group)).size;
+    const fits = clear.reduce((sum, p) => sum + p.heard.confidence, 0);
+    const all = this.heard.reduce((sum, h) => (h.confidence >= SURE && h.time > from - AROUND_START ? sum + h.confidence : sum), 0);
+    if (fits < all * MUST_FIT) return null;
+    if (groups < UNDER_WAY_GROUPS) return groups === 1 && this.silence > FALSE_START_SECONDS ? null : from;
+    this.underWay = true;
+    return from;
   }
 
   /** Notes placed in the score since the player last began from the top. Starting over also starts the clock over. */
   private placed(): Placement[] {
     const all = this.follower.placed();
     let from = 0;
-    let struck = new Set<number>();
     all.forEach((p, i) => {
-      if (p.group !== 0) return;
-      if (all[i - 1]?.group || struck.has(p.key)) {
-        if (all.slice(i).filter((x) => x.heard.confidence >= SURE).length >= FRESH_START_NOTES) from = i;
-        struck = new Set();
-      }
-      struck.add(p.key);
+      if (p.group !== 0 || !p.again) return;
+      const clear = all.slice(i).filter((x) => x.heard.confidence >= SURE).length;
+      if (clear >= (all[i - 1]!.group > 0 ? FRESH_START_NOTES : 1)) from = i;
     });
     return all.slice(from);
   }
 
   /** Seconds since a note was last heard clearly. */
   get silence(): number {
-    return this.now - this.lastSure;
+    return this.now - Math.max(0, this.lastSure);
   }
 
   get position(): number {
@@ -111,18 +149,26 @@ export class Take {
     return Math.min(this.groups.length - 1, at < 0 || this.follower.groupComplete ? at + 1 : at);
   }
 
-  /** Marks to show while playing. The group being played is left open until the player moves on. */
-  liveMarks(): Mark[][] {
-    const { marks } = markPerformance(this.groups, this.heard, this.placed(), this.evidence);
-    const at = this.follower.position;
-    if (at >= 0) marks[at] = marks[at]!.map((m) => (m === 'hit' ? 'hit' : 'unreached'));
-    return marks;
+  /**
+   * What to show while playing. A note is only called missed or wrong after a moment, because the rest of a chord may
+   * still be on its way and the next note often settles what the last one was.
+   */
+  live(): Pick<Marking, 'marks' | 'wrong'> {
+    if (this.startedAt == null) return { marks: this.groups.map((g) => g.keys.map(() => 'unreached')), wrong: [] };
+    const placed = this.placed();
+    const { marks, wrong } = markPerformance(this.groups, this.heard, placed, this.evidence, { live: true });
+    const passed = placed.findLast((p) => p.heard.time < this.now - MISSED_AFTER_SECONDS)?.group ?? 0;
+    const sure = wrong.filter((w) => w.time < this.now - WRONG_AFTER_SECONDS);
+    const shown = marks.map((g, i) => g.map((m, k) => (m === 'hit' || (m === 'missed' && i < passed) || sure.some((w) => w.group === i && w.key === k) ? m : 'unreached')));
+    return { marks: shown, wrong: sure };
   }
 
   finish(): Result {
     this.follower.stop();
-    const marking = markPerformance(this.groups, this.heard, this.placed(), this.evidence);
-    if (this.nearlyThere) marking.marks = marking.marks.map((g) => g.map((m) => (m === 'hit' ? 'hit' : 'missed')));
+    const placed = this.placed();
+    const marking = markPerformance(this.groups, this.heard, placed, this.evidence);
+    if (marking.times[0] != null) marking.times[0] = beginning(placed);
+    if (this.nearlyThere) marking.marks = marking.marks.map((g) => g.map((m) => (m === 'unreached' ? 'missed' : m)));
     return summarise(this.groups, marking);
   }
 
@@ -139,18 +185,21 @@ export class Take {
   };
 }
 
+/** When the first notes were struck. If they came one by one, the clock starts with the last, not while finding them. */
+function beginning(placed: readonly Placement[]): number {
+  let start = placed[0]!.heard.time;
+  for (let i = 1; placed[i]?.group === 0 && placed[0]!.group === 0; i++) {
+    if (placed[i]!.heard.time - placed[i - 1]!.heard.time > FINDING_SECONDS) start = placed[i]!.heard.time;
+  }
+  return start;
+}
+
 export function summarise(groups: readonly ScoreGroup[], marking: Marking): Result {
   const flat = marking.marks.flat();
   const correct = flat.filter((m) => m === 'hit').length;
   const missed = flat.filter((m) => m === 'missed').length;
-
-  // Playing D for E is one mistake, not a missed E and a wrong D.
-  const unpaired = marking.marks.map((g) => g.filter((m) => m === 'missed').length);
-  let errors = missed;
-  for (const w of marking.wrong) {
-    if (unpaired[w.group]) unpaired[w.group]!--;
-    else errors++;
-  }
+  // Playing D for E is one mistake, a wrong note, and not a missed E as well.
+  const errors = missed + marking.wrong.length;
 
   const times = marking.times.filter((t) => t != null);
   const seconds = times.length > 1 ? times[times.length - 1]! - times[0]! : 0;

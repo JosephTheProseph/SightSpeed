@@ -5,6 +5,7 @@ import { beforeAll, expect, test } from 'vitest';
 import { OnsetModel } from '../src/audio/onset-model.ts';
 import { Pipeline } from '../src/audio/pipeline.ts';
 import { Resampler } from '../src/audio/resampler.ts';
+import { KEYS, LOWEST_MIDI } from '../src/core/picker.ts';
 import { noteName } from '../src/core/score.ts';
 import { Take, type Result } from '../src/core/take.ts';
 
@@ -22,7 +23,10 @@ beforeAll(async () => {
 function perform(cents: number, block = 1024): { result: Result; cents: number | null } {
   const pipeline = new Pipeline(model, 16000, cents);
   const take = new Take(groups, pipeline.secondsPerFrame);
-  for (let i = 0; i < sound.length; i += block) take.push(pipeline.process(sound.subarray(i, i + block)));
+  for (let i = 0; i < sound.length; i += block) {
+    const { onsets, rises } = pipeline.process(sound.subarray(i, i + block));
+    take.push(onsets, rises);
+  }
   return { result: take.finish(), cents: pipeline.cents };
 }
 
@@ -33,8 +37,8 @@ test('measures how far the piano is from concert pitch', () => {
 
 test('marks a recorded phrase as it was played', () => {
   const { result } = perform(phrase.cents);
-  const missed = result.marks.flatMap((g, i) => g.flatMap((m, k) => (m === 'hit' ? [] : [`${i} ${noteName(groups[i]!.keys[k]!.midi)}`])));
-  expect(missed).toEqual(['3 G4', '6 G3']);
+  const amiss = result.marks.flatMap((g, i) => g.flatMap((m, k) => (m === 'hit' ? [] : [`${i} ${noteName(groups[i]!.keys[k]!.midi)} ${m}`])));
+  expect(amiss).toEqual(['3 G4 wrong', '6 G3 missed']);
   expect(result.wrong.map((w) => noteName(w.midi))).toEqual(['F♯4']);
   expect(result.complete).toBe(true);
   expect(Math.abs(result.seconds - phrase.seconds)).toBeLessThan(0.1);
@@ -42,6 +46,16 @@ test('marks a recorded phrase as it was played', () => {
 
 test('gives the same marks however the sound is cut into blocks', () => {
   expect(perform(phrase.cents, 128).result.marks).toEqual(perform(phrase.cents, 5000).result.marks);
+});
+
+test('hears the difference between a string being struck and one still ringing', () => {
+  const pipeline = new Pipeline(model, 16000, phrase.cents);
+  const { rises } = pipeline.process(sound);
+  const first = groups[0]!.keys[0]!.midi - LOWEST_MIDI;
+  const rise = (from: number, to: number) => Math.max(...Array.from({ length: Math.round((to - from) / pipeline.secondsPerFrame) }, (_, i) => rises[(Math.round(from / pipeline.secondsPerFrame) + i) * KEYS + first]!));
+  const struck = perform(phrase.cents).result.times[0]!;
+  expect(rise(struck - 0.05, struck + 0.05)).toBeGreaterThan(10);
+  expect(rise(struck + 0.15, struck + 0.3)).toBeLessThan(5);
 });
 
 test('resamples without changing pitch or level', () => {

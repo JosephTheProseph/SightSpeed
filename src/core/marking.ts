@@ -1,11 +1,14 @@
 import type { HeardNote, Placement } from './follower.ts';
 import type { ScoreGroup } from './score.ts';
 
-export type Mark = 'hit' | 'missed' | 'unreached';
+/** What became of a printed note. `wrong` means that another key was played for it. */
+export type Mark = 'hit' | 'missed' | 'wrong' | 'unreached';
 
 export interface WrongNote extends HeardNote {
-  /** The group it was struck with, or was played instead of. */
+  /** The group it was struck with, or was played for. */
   group: number;
+  /** The printed note in that group it was played for, or null if it was simply one too many. */
+  key: number | null;
 }
 
 export interface Marking {
@@ -57,15 +60,15 @@ const TOGETHER = 0.1;
 export type Evidence = (midi: number, from: number, to: number) => number;
 
 /**
- * Settles the result once the whole performance is known. `heard` is every candidate note, `placed` the follower's
- * final reading of them.
+ * Works out what became of each printed note. `heard` is every candidate note, `placed` the follower's reading of them.
+ * While the player is still going (`live`), a wrong note may be the latest thing heard, played for a note still to come.
  */
 export function markPerformance(
   groups: readonly ScoreGroup[],
   heard: readonly HeardNote[],
   placed: readonly Placement[],
   evidence: Evidence,
-  rules: MarkingRules = RULES,
+  { live = false, rules = RULES }: { live?: boolean; rules?: MarkingRules } = {},
 ): Marking {
   const reached = Math.max(-1, ...placed.map((p) => p.group));
   const marks: Mark[][] = groups.map((g, i) => g.keys.map(() => (i <= reached ? 'missed' : 'unreached')));
@@ -105,17 +108,17 @@ export function markPerformance(
   const wrong: WrongNote[] = [];
   if (placed.length) {
     const start = placed[0]!.heard.time;
-    const end = placed[placed.length - 1]!.heard.time;
+    const end = live ? Infinity : placed[placed.length - 1]!.heard.time + 0.1;
     let i = 0;
     for (const h of heard) {
       while (i + 1 < placed.length && placed[i + 1]!.heard.time <= h.time) i++;
-      if (used.has(h) || h.confidence < rules.wrongFrom || h.time < start - 0.1 || h.time > end + 0.1) continue;
+      if (used.has(h) || h.confidence < rules.wrongFrom || h.time < start - 0.1 || h.time > end) continue;
       const g = placed[i]!.group;
       // Striking a note again is a hesitation, not a wrong note.
       if ([g - 1, g].some((x) => groups[x]?.keys.some((k) => k.midi === h.midi))) continue;
       if ([g, g + 1].some((x) => groups[x]?.ornaments?.includes(h.midi))) continue;
       if (h.confidence < rules.doubtfulFrom && (ringing(h, placed) || !near(h.midi, groups.slice(Math.max(0, g - 1), g + 3)))) continue;
-      wrong.push({ ...h, group: g });
+      wrong.push({ ...h, group: g, key: null });
     }
   }
 
@@ -150,29 +153,39 @@ export function markPerformance(
     });
   }
 
-  settle(wrong, marks, times, due);
+  settle(groups, wrong, marks, times, due);
   return { marks, times, wrong };
 }
 
 /** Puts each wrong note with the missed one it was most likely played for, or else with what was struck at the time. */
-function settle(wrong: WrongNote[], marks: readonly Mark[][], times: readonly (number | null)[], due: readonly (number | null)[]): void {
-  const open = marks.map((g) => g.filter((m) => m === 'missed').length);
+function settle(groups: readonly ScoreGroup[], wrong: WrongNote[], marks: Mark[][], times: readonly (number | null)[], due: readonly (number | null)[]): void {
   for (const w of wrong) {
     const before = w.group;
     const after = times.findIndex((t, g) => g > before && t != null);
+    const last = after < 0 ? before : after;
     const away = (g: number) => Math.abs((due[g] ?? Infinity) - w.time);
-    let best = after > 0 && times[after]! - w.time < TOGETHER ? after : before;
     let instead = -1;
-    for (let g = before; g <= (after < 0 ? before : after); g++) {
-      if (!open[g] || (times[g] != null && away(g) > 2 * TOGETHER)) continue;
+    for (let g = before; g <= last; g++) {
+      if (!marks[g]!.includes('missed') || (times[g] != null && away(g) > 2 * TOGETHER)) continue;
       if (instead < 0 || away(g) < away(instead)) instead = g;
     }
-    if (instead >= 0) {
-      best = instead;
-      open[instead]!--;
-    }
-    w.group = best;
+    // Otherwise it was an extra note in the chord struck at that moment, or a first try at the next one.
+    const next = Math.min(before + 1, groups.length - 1);
+    w.group = instead >= 0 ? instead : away(before) <= TOGETHER && away(before) <= away(last === before ? next : last) ? before : after < 0 ? next : after;
+    if (instead < 0 && marks[w.group]!.includes('hit')) continue;
+    w.key = nearest(groups[w.group]!, marks[w.group]!, w.midi);
+    if (w.key != null) marks[w.group]![w.key] = 'wrong';
   }
+}
+
+/** The printed note closest in pitch that is still to be accounted for. */
+function nearest(group: ScoreGroup, marks: readonly Mark[], midi: number): number | null {
+  let best: number | null = null;
+  group.keys.forEach((k, i) => {
+    if (marks[i] === 'hit' || marks[i] === 'wrong') return;
+    if (best == null || Math.abs(k.midi - midi) < Math.abs(group.keys[best]!.midi - midi)) best = i;
+  });
+  return best;
 }
 
 /** When a group was struck, or would have been going by the groups around it. */

@@ -12,6 +12,12 @@ const RANGE_DB = 80;
 const toMel = (hz: number) => 1125 * Math.log(1 + hz / 700);
 const toHz = (mel: number) => 700 * (Math.exp(mel / 1125) - 1);
 
+/** Index of the band centred nearest to a frequency. */
+export function bandAt(hz: number): number {
+  const low = toMel(LOWEST_HZ);
+  return Math.round(((toMel(hz) - low) * (MELS + 1)) / (toMel(MODEL_RATE / 2) - low)) - 1;
+}
+
 interface Band {
   from: number;
   weights: Float32Array;

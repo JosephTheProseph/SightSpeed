@@ -63,10 +63,10 @@ export async function soundCheck(dialog: HTMLDialogElement, mic: Microphone, kno
     const recent: string[] = [];
     mic.listen(
       {
-        onFrames(frames, secondsPerFrame) {
+        onFrames({ onsets }, secondsPerFrame) {
           picker ??= new NotePicker(secondsPerFrame);
-          for (let i = 0; i + KEYS <= frames.length; i += KEYS) {
-            for (const h of picker.push(frames.subarray(i, i + KEYS))) {
+          for (let i = 0; i + KEYS <= onsets.length; i += KEYS) {
+            for (const h of picker.push(onsets.subarray(i, i + KEYS))) {
               if (h.confidence < SURE) continue;
               keyboard.light(h.midi);
               recent.push(noteName(h.midi));

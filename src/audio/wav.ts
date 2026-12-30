@@ -1,7 +1,7 @@
-import type { Recording } from './microphone.ts';
+import type { Recording } from './protocol.ts';
 
 /** A 16-bit mono WAV file. */
-export function toWav({ rate, samples }: Recording): Blob {
+export function toWav({ rate, samples }: Pick<Recording, 'rate' | 'samples'>): Blob {
   const bytes = new DataView(new ArrayBuffer(44 + samples.length * 2));
   const text = (at: number, s: string) => [...s].forEach((c, i) => bytes.setUint8(at + i, c.charCodeAt(0)));
   text(0, 'RIFF');

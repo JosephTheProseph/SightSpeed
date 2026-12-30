@@ -1,6 +1,6 @@
-import type { Recording } from './microphone.ts';
+import type { Recording } from './protocol.ts';
 
-/** Plays a take back and reports where it has got to. */
+/** Plays a take back and reports where it has got to, in seconds from the start of the take. */
 export class Playback {
   onTime: (seconds: number) => void = () => {};
   onStop: () => void = () => {};
@@ -12,8 +12,9 @@ export class Playback {
     return this.source != null;
   }
 
-  play({ rate, samples }: Recording, from = 0): void {
+  play({ rate, samples, from: earliest }: Recording, at = 0): void {
     this.stop();
+    const from = Math.max(at, earliest);
     this.context ??= new AudioContext();
     const context = this.context;
     void context.resume();
@@ -26,7 +27,7 @@ export class Playback {
     volume.gain.value = Math.min(12, 0.8 / Math.max(0.01, loudest(samples)));
     source.connect(volume).connect(context.destination);
     const began = context.currentTime - from;
-    source.start(0, from);
+    source.start(0, from - earliest);
     source.onended = () => this.source === source && this.stop();
     this.source = source;
     const tick = () => {
