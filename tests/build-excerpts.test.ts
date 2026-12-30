@@ -32,12 +32,12 @@ let toolkit: VerovioToolkit;
 beforeAll(async () => {
   toolkit = new VerovioToolkit(await createVerovioModule());
 });
-const build = (from: number, to: number): Converted => convert(toolkit, crop(TIED, from, to));
+const build = (bars: string, more?: { lastBeats?: number; fix?: string[] }): Converted => convert(toolkit, crop(TIED, bars, more));
 const played = (c: Converted) => c.notes.map((n) => [n.onset, n.midi]);
 
 describe('build-excerpts', () => {
   test('lists every note to play, in order, counting tied notes once', () => {
-    expect(played(build(1, 4))).toEqual([
+    expect(played(build('1-4'))).toEqual([
       [0, 50],
       [0, 74],
       [4, 50],
@@ -54,7 +54,7 @@ describe('build-excerpts', () => {
   });
 
   test('carries clefs, key and time signature into an excerpt from the middle', () => {
-    const c = build(3, 4);
+    const c = build('3-4');
     expect(played(c)).toEqual([
       [0, 52],
       [0, 81],
@@ -67,28 +67,54 @@ describe('build-excerpts', () => {
     expect(c.mei).toMatch(/sig="2s"/);
   });
 
+  test('can leave out a first ending', () => {
+    const c = build('1-2, 4');
+    expect(played(c).slice(-3)).toEqual([
+      [6, 81],
+      [8, 38],
+      [8, 86],
+    ]);
+  });
+
+  test('can stop part of the way through the last bar', () => {
+    expect(played(build('1-2', { lastBeats: 2 })).at(-1)).toEqual([4, 78]);
+  });
+
+  test('can correct a wrong note or put back a missing one', () => {
+    const c = build('2', { fix: ['2 A2 Bb2'] });
+    expect(played(c)).toContainEqual([2, 46]);
+    expect(c.mei).toMatch(/accid="f"/);
+    expect(played(build('2', { fix: ['2 F#3 F#3+A3'] })).slice(0, 4)).toEqual([
+      [0, 50],
+      [0, 54],
+      [0, 57],
+      [0, 78],
+    ]);
+    expect(() => build('2', { fix: ['2 C2 D2'] })).toThrow('no C2 in bar 2');
+  });
+
   test('keeps 8va lines but drops words and the name of the instrument', () => {
-    const { mei } = build(1, 4);
+    const { mei } = build('1-4');
     expect(mei).toContain('<octave');
     expect(mei).not.toContain('Allegro');
     expect(mei).not.toMatch(/<label[^>]*>\s*Piano/);
   });
 
   test('allows for the extra notes of trills and grace notes', () => {
-    const { ornaments } = build(1, 4);
+    const { ornaments } = build('1-4');
     expect(ornaments).toContainEqual({ from: 10, to: 12, midi: [72, 73, 75, 76] });
     expect(ornaments).toContainEqual({ from: 10, to: 10, midi: [73] });
   });
 
   test('remembers which note a tied one belongs to', () => {
-    const { notes, mei } = build(1, 4);
+    const { notes, mei } = build('1-4');
     const tie = notes.find((n) => n.tied);
     expect(tie).toMatchObject({ midi: 81, onset: 6 });
     expect(mei).toContain(`xml:id="${tie!.tied![0]}"`);
   });
 
   test('gives every note an id that is in the engraving', () => {
-    const { mei, notes } = build(1, 4);
+    const { mei, notes } = build('1-4');
     for (const n of notes) expect(mei).toContain(`xml:id="${n.id}"`);
   });
 });

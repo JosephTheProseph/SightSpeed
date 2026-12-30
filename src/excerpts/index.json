@@ -1,0 +1,252 @@
+[
+  {
+    "id": "ode-to-joy",
+    "level": 1,
+    "title": "Ode to Joy",
+    "composer": "Ludwig van Beethoven",
+    "part": "theme of the Ninth Symphony, easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6390568",
+    "keys": 94
+  },
+  {
+    "id": "william-tell",
+    "level": 1,
+    "title": "William Tell Overture",
+    "composer": "Gioachino Rossini",
+    "part": "march theme, easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6007144",
+    "keys": 49
+  },
+  {
+    "id": "vivaldi-spring",
+    "level": 2,
+    "title": "Spring",
+    "composer": "Antonio Vivaldi",
+    "part": "from The Four Seasons, easy arrangement",
+    "source": "Public domain transcription from PDMX, musescore.com/score/628026",
+    "keys": 82
+  },
+  {
+    "id": "mozart-minuet-f",
+    "level": 2,
+    "title": "Minuet in F, K. 2",
+    "composer": "Wolfgang Amadeus Mozart",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4788153",
+    "keys": 130
+  },
+  {
+    "id": "petzold-minuet-g-minor",
+    "level": 2,
+    "title": "Minuet in G minor",
+    "composer": "Christian Petzold",
+    "part": "from Bach’s notebook for Anna Magdalena, first half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5896442",
+    "keys": 97
+  },
+  {
+    "id": "petzold-minuet-g",
+    "level": 3,
+    "title": "Minuet in G",
+    "composer": "Christian Petzold",
+    "part": "from Bach’s notebook for Anna Magdalena, first half",
+    "source": "Public domain transcription from PDMX, musescore.com/score/53447",
+    "keys": 101
+  },
+  {
+    "id": "clementi-sonatina-c",
+    "level": 3,
+    "title": "Sonatina in C, Op. 36 No. 1",
+    "composer": "Muzio Clementi",
+    "part": "first movement, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/443356",
+    "keys": 135
+  },
+  {
+    "id": "fur-elise",
+    "level": 4,
+    "title": "Für Elise",
+    "composer": "Ludwig van Beethoven",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5036717",
+    "keys": 147
+  },
+  {
+    "id": "burgmuller-arabesque",
+    "level": 4,
+    "title": "Arabesque, Op. 100 No. 2",
+    "composer": "Friedrich Burgmüller",
+    "part": "first half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5849868",
+    "keys": 143
+  },
+  {
+    "id": "bach-prelude-c",
+    "level": 4,
+    "title": "Prelude in C, BWV 846",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/719631",
+    "keys": 176
+  },
+  {
+    "id": "gymnopedie-1",
+    "level": 5,
+    "title": "Gymnopédie No. 1",
+    "composer": "Erik Satie",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5534546",
+    "keys": 105
+  },
+  {
+    "id": "chopin-waltz-a-minor",
+    "level": 5,
+    "title": "Waltz in A minor, B. 150",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5551642",
+    "keys": 170
+  },
+  {
+    "id": "chopin-prelude-a",
+    "level": 5,
+    "title": "Prelude in A, Op. 28 No. 7",
+    "composer": "Frédéric Chopin",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6264321",
+    "keys": 169
+  },
+  {
+    "id": "chopin-prelude-e-minor",
+    "level": 5,
+    "title": "Prelude in E minor, Op. 28 No. 4",
+    "composer": "Frédéric Chopin",
+    "part": "first half",
+    "source": "Public domain transcription from PDMX, musescore.com/score/51879",
+    "keys": 305
+  },
+  {
+    "id": "mozart-sonata-c",
+    "level": 6,
+    "title": "Sonata in C, K. 545",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "first movement, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/539",
+    "keys": 191
+  },
+  {
+    "id": "bach-invention-1",
+    "level": 6,
+    "title": "Invention No. 1 in C",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5910337",
+    "keys": 172
+  },
+  {
+    "id": "moonlight-sonata",
+    "level": 6,
+    "title": "Moonlight Sonata",
+    "composer": "Ludwig van Beethoven",
+    "part": "first movement, opening",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1639956",
+    "keys": 147
+  },
+  {
+    "id": "turkish-march",
+    "level": 7,
+    "title": "Turkish March",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "from the Sonata in A, K. 331, opening",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1050521",
+    "keys": 259
+  },
+  {
+    "id": "solfeggietto",
+    "level": 7,
+    "title": "Solfeggietto",
+    "composer": "Carl Philipp Emanuel Bach",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5594990",
+    "keys": 192
+  },
+  {
+    "id": "bach-prelude-c-minor",
+    "level": 7,
+    "title": "Prelude in C minor, BWV 847",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/719626",
+    "keys": 256
+  },
+  {
+    "id": "chopin-nocturne-e-flat",
+    "level": 8,
+    "title": "Nocturne in E flat, Op. 9 No. 2",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6254050",
+    "keys": 259
+  },
+  {
+    "id": "debussy-arabesque-1",
+    "level": 8,
+    "title": "Arabesque No. 1",
+    "composer": "Claude Debussy",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5976460",
+    "keys": 218
+  },
+  {
+    "id": "minute-waltz",
+    "level": 8,
+    "title": "Minute Waltz, Op. 64 No. 1",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6305063",
+    "keys": 214
+  },
+  {
+    "id": "clair-de-lune",
+    "level": 8,
+    "title": "Clair de lune",
+    "composer": "Claude Debussy",
+    "part": "middle section",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4833422",
+    "keys": 147
+  },
+  {
+    "id": "fantaisie-impromptu",
+    "level": 9,
+    "title": "Fantaisie-Impromptu, Op. 66",
+    "composer": "Frédéric Chopin",
+    "part": "opening theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6219891",
+    "keys": 219
+  },
+  {
+    "id": "moonlight-sonata-finale",
+    "level": 9,
+    "title": "Moonlight Sonata, finale",
+    "composer": "Ludwig van Beethoven",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5221671",
+    "keys": 345
+  },
+  {
+    "id": "la-campanella",
+    "level": 10,
+    "title": "La campanella",
+    "composer": "Franz Liszt",
+    "part": "theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5570847",
+    "keys": 264
+  },
+  {
+    "id": "revolutionary-etude",
+    "level": 10,
+    "title": "Revolutionary Étude, Op. 10 No. 12",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5807005",
+    "keys": 464
+  }
+]
