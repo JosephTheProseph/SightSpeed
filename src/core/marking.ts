@@ -4,7 +4,7 @@ import type { ScoreGroup } from './score.ts';
 export type Mark = 'hit' | 'missed' | 'unreached';
 
 export interface WrongNote extends HeardNote {
-  /** Group the player was on when it was heard. */
+  /** The group it was struck with, or was played instead of. */
   group: number;
 }
 
@@ -50,6 +50,8 @@ const OVERTONES = [12, 19, 24, 28, 31, 34, 36];
 const RINGS_FOR = 2.5;
 /** A slip lands within this many semitones of a printed note. */
 const SLIP = 4;
+/** Notes this many seconds apart were struck together. */
+const TOGETHER = 0.1;
 
 /** How likely it is that a key was struck between two times, straight from the model. */
 export type Evidence = (midi: number, from: number, to: number) => number;
@@ -148,7 +150,29 @@ export function markPerformance(
     });
   }
 
+  settle(wrong, marks, times, due);
   return { marks, times, wrong };
+}
+
+/** Puts each wrong note with the missed one it was most likely played for, or else with what was struck at the time. */
+function settle(wrong: WrongNote[], marks: readonly Mark[][], times: readonly (number | null)[], due: readonly (number | null)[]): void {
+  const open = marks.map((g) => g.filter((m) => m === 'missed').length);
+  for (const w of wrong) {
+    const before = w.group;
+    const after = times.findIndex((t, g) => g > before && t != null);
+    const away = (g: number) => Math.abs((due[g] ?? Infinity) - w.time);
+    let best = after > 0 && times[after]! - w.time < TOGETHER ? after : before;
+    let instead = -1;
+    for (let g = before; g <= (after < 0 ? before : after); g++) {
+      if (!open[g] || (times[g] != null && away(g) > 2 * TOGETHER)) continue;
+      if (instead < 0 || away(g) < away(instead)) instead = g;
+    }
+    if (instead >= 0) {
+      best = instead;
+      open[instead]!--;
+    }
+    w.group = best;
+  }
 }
 
 /** When a group was struck, or would have been going by the groups around it. */

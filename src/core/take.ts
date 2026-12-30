@@ -148,9 +148,8 @@ export function summarise(groups: readonly ScoreGroup[], marking: Marking): Resu
   const unpaired = marking.marks.map((g) => g.filter((m) => m === 'missed').length);
   let errors = missed;
   for (const w of marking.wrong) {
-    const g = [w.group, w.group + 1, w.group - 1].find((x) => (unpaired[x] ?? 0) > 0);
-    if (g == null) errors++;
-    else unpaired[g]!--;
+    if (unpaired[w.group]) unpaired[w.group]!--;
+    else errors++;
   }
 
   const times = marking.times.filter((t) => t != null);

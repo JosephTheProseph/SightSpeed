@@ -110,7 +110,7 @@ describe('summarise', () => {
   const marking = (over: Partial<Marking>): Marking => ({ marks: [['hit'], ['hit'], ['hit'], ['hit']], times: [1, 2, 3, 4], wrong: [], ...over });
 
   test('counts a wrong note played for a right one as one mistake', () => {
-    const r = summarise(groups, marking({ marks: [['hit'], ['missed'], ['hit'], ['hit']], times: [1, null, 3, 4], wrong: [{ time: 2, midi: 63, confidence: 1, group: 0 }] }));
+    const r = summarise(groups, marking({ marks: [['hit'], ['missed'], ['hit'], ['hit']], times: [1, null, 3, 4], wrong: [{ time: 2, midi: 63, confidence: 1, group: 1 }] }));
     expect(r.accuracy).toBeCloseTo(3 / 4);
     expect(r.npm).toBeCloseTo(60);
   });

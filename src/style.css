@@ -424,6 +424,7 @@ main {
 
 .size {
   display: flex;
+  flex: none;
   align-items: center;
   margin-left: auto;
   color: var(--ink-soft);

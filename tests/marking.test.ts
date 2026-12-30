@@ -23,12 +23,21 @@ describe('markPerformance', () => {
     expect(marks.flat()).toEqual(['hit', 'hit', 'missed', 'hit', 'hit', 'unreached', 'unreached', 'unreached']);
   });
 
-  test('names a wrong note and where it was played', () => {
+  test('names a wrong note and the one it was played for', () => {
     const heard = played(SCALE);
     heard[3] = { ...heard[3]!, midi: 66 };
     const { marks, wrong } = mark(scoreOf(...SCALE), heard);
     expect(marks[3]).toEqual(['missed']);
-    expect(wrong).toMatchObject([{ midi: 66, group: 2 }]);
+    expect(wrong).toMatchObject([{ midi: 66, group: 3 }]);
+  });
+
+  test('puts a wrong note with the chord it was struck in, though it may be heard a moment before', () => {
+    const chords = [[48, 64], [50, 65], [52, 67]];
+    const heard = played(chords);
+    heard.splice(2, 0, { time: heard[2]!.time - 0.03, midi: 66, confidence: 0.95 });
+    expect(mark(scoreOf(...chords), heard).wrong).toMatchObject([{ midi: 66, group: 1 }]);
+    // The same with the 65 left out: 66 was played for it.
+    expect(mark(scoreOf(...chords), heard.filter((h) => h.midi !== 65)).wrong).toMatchObject([{ midi: 66, group: 1 }]);
   });
 
   test('gives a faint chord note the benefit of the doubt only if there was some sound of it', () => {
