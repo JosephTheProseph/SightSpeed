@@ -1,0 +1,64 @@
+import { describe, expect, test } from 'vitest';
+import { Follower, type HeardNote } from '../src/core/follower.ts';
+import { played, SCALE, scoreOf } from './helpers.ts';
+
+/** Which group each heard note was placed in; notes left out of the score are dropped. */
+function follow(beats: number[][], heard: HeardNote[], stop = true): number[] {
+  const f = new Follower(scoreOf(...beats));
+  for (const h of heard) f.hear(h);
+  if (stop) f.stop();
+  return f.placed().map((p) => p.group);
+}
+
+describe('Follower', () => {
+  test.each([0.06, 0.5, 4])('follows at any speed (%s seconds a note)', (beat) => {
+    expect(follow(SCALE, played(SCALE, beat))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  test('follows a player who changes speed and stops to think', () => {
+    const times = [0, 0.2, 0.4, 3, 3.1, 3.2, 9, 9.5];
+    expect(follow(SCALE, SCALE.map(([midi], i) => ({ time: times[i]!, midi: midi!, confidence: 0.9 })))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  test('takes the notes of a chord in any order', () => {
+    const chords = [[48, 52, 55], [47, 50, 55], [48, 52, 55]];
+    const heard = played(chords.map((c) => [...c].reverse()));
+    expect(follow(chords, heard)).toEqual([0, 0, 0, 1, 1, 1, 2, 2, 2]);
+  });
+
+  test('carries on past skipped notes', () => {
+    expect(follow(SCALE, played(SCALE).filter((_, i) => i !== 2 && i !== 3))).toEqual([0, 1, 4, 5, 6, 7]);
+  });
+
+  test('carries on past wrong notes', () => {
+    const heard = played(SCALE);
+    heard[3] = { ...heard[3]!, midi: 66 };
+    expect(follow(SCALE, heard)).toEqual([0, 1, 2, 4, 5, 6, 7]);
+  });
+
+  test('is not thrown by a stray sound that matches a note further on', () => {
+    const heard = played(SCALE);
+    heard.splice(2, 0, { time: 1.8, midi: 71, confidence: 0.6 });
+    expect(follow(SCALE, heard)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  test('keeps its place when a bar is printed twice', () => {
+    const bar = [[60], [64], [67], [64]];
+    expect(follow([...bar, ...bar, ...bar], played([...bar, ...bar, ...bar]))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+
+  test('counts one key press for one repeated note', () => {
+    const same = [[60], [60], [60], [60]];
+    expect(follow(same, played(same).slice(0, 2), false)).toEqual([0, 1]);
+  });
+
+  test('knows when the end has been reached', () => {
+    const f = new Follower(scoreOf(...SCALE, [48, 55, 64]));
+    const heard = played([...SCALE, [48, 55, 64]]);
+    for (const h of heard.slice(0, -1)) f.hear(h);
+    expect(f.position).toBe(8);
+    expect(f.finished).toBe(false);
+    f.hear(heard.at(-1)!);
+    expect(f.finished).toBe(true);
+  });
+});

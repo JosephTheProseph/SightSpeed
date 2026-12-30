@@ -1,0 +1,176 @@
+import type { ScoreGroup } from './score.ts';
+
+/** A note the microphone (or any other input) thinks was struck. */
+export interface HeardNote {
+  /** Seconds since listening began. */
+  time: number;
+  midi: number;
+  /** 0 to 1. A MIDI keyboard would always send 1. */
+  confidence: number;
+}
+
+/** Where a heard note was placed: `group` and `key` index into the score, or -1 for a note that is not in it. */
+export interface Placement {
+  heard: HeardNote;
+  group: number;
+  key: number;
+}
+
+export interface Tuning {
+  /** Cost of passing a printed note without playing it. */
+  miss: number;
+  /** Cost of a confidently heard note that is not in the score at that point. */
+  extra: number;
+  /** Below this confidence an unexpected sound costs nothing. */
+  extraFrom: number;
+  extraFull: number;
+  /** Confidence at which an expected note starts to count, and at which it counts fully. */
+  matchFrom: number;
+  matchFull: number;
+  /** A chord may be spread by this many seconds before late notes start to cost. */
+  spread: number;
+  /** Cost of each printed note left over when the player is known to have stopped. */
+  unplayed: number;
+  /** How many groups ahead a player may jump. */
+  jump: number;
+  /** Search width. */
+  beam: number;
+}
+
+export const TUNING: Tuning = {
+  miss: 1,
+  extra: 0.7,
+  extraFrom: 0.35,
+  extraFull: 0.7,
+  matchFrom: 0.08,
+  matchFull: 0.5,
+  spread: 0.12,
+  unplayed: 0.5,
+  jump: 8,
+  beam: 160,
+};
+
+interface State {
+  /** Group being played, or -1 before the first note. */
+  group: number;
+  /** Bit per key of the group already heard. */
+  mask: number;
+  cost: number;
+  /** When the group was first heard. */
+  since: number;
+  /** Last event placed, linked back to the start. */
+  last: Step | null;
+}
+
+interface Step {
+  heard: HeardNote;
+  group: number;
+  key: number;
+  prev: Step | null;
+}
+
+const ramp = (x: number, from: number, full: number) => Math.min(1, Math.max(0, (x - from) / (full - from)));
+
+/**
+ * Follows a player through a score at whatever speed they choose.
+ *
+ * Every heard note is either the next expected note, a later one (skipping what lies between), or not in the score.
+ * All plausible readings are kept side by side and the cheapest one wins, so an early mistake can still be put right
+ * by what is played next.
+ */
+export class Follower {
+  private states: State[];
+  private readonly missCost: number[];
+  private readonly notesAfter: number[];
+  private readonly groups: readonly ScoreGroup[];
+  private readonly t: Tuning;
+
+  constructor(groups: readonly ScoreGroup[], tuning: Tuning = TUNING) {
+    this.groups = groups;
+    this.t = tuning;
+    this.states = [{ group: -1, mask: 0, cost: 0, since: -Infinity, last: null }];
+    this.missCost = groups.map((g) => g.keys.length * tuning.miss);
+    this.notesAfter = groups.map(() => 0);
+    for (let i = groups.length - 2; i >= 0; i--) this.notesAfter[i] = this.notesAfter[i + 1]! + groups[i + 1]!.keys.length;
+  }
+
+  hear(h: HeardNote): void {
+    const { t, groups } = this;
+    const next = new Map<number, State>();
+    const offer = (s: State) => {
+      const k = (s.group + 1) * 65536 + s.mask;
+      const old = next.get(k);
+      if (!old || s.cost < old.cost) next.set(k, s);
+    };
+    const reward = ramp(h.confidence, t.matchFrom, t.matchFull);
+    const ignore = t.extra * ramp(h.confidence, t.extraFrom, t.extraFull);
+
+    for (const s of this.states) {
+      const ornament = groups[s.group]?.ornaments?.includes(h.midi) || groups[s.group + 1]?.ornaments?.includes(h.midi);
+      offer({ ...s, cost: s.cost + (ornament ? 0 : ignore) });
+      if (reward <= 0) continue;
+
+      let passed = 0;
+      if (s.group >= 0) {
+        const keys = groups[s.group]!.keys;
+        const k = keys.findIndex((x) => x.midi === h.midi);
+        if (k >= 0 && !(s.mask & (1 << k))) {
+          // A late chord note is likelier to belong to the next beat the later it comes.
+          const late = 0.6 * ramp(h.time - s.since, t.spread, t.spread + 0.4);
+          offer({ ...s, mask: s.mask | (1 << k), cost: s.cost - reward + late, last: { heard: h, group: s.group, key: k, prev: s.last } });
+        }
+        passed = t.miss * (keys.length - bits(s.mask));
+      }
+      // Two groups are never struck at once. A faint sound at that moment is most often an overtone.
+      const gap = h.time - s.since;
+      const rushed = 0.5 * (1 - ramp(gap, 0.02, 0.06)) + (1 - reward) * (1 - ramp(gap, 0.06, 0.12));
+      const end = Math.min(groups.length - 1, s.group + t.jump);
+      for (let g = s.group + 1; g <= end; g++) {
+        const k = groups[g]!.keys.findIndex((x) => x.midi === h.midi);
+        if (k >= 0) {
+          offer({ group: g, mask: 1 << k, cost: s.cost + passed + rushed - reward, since: h.time, last: { heard: h, group: g, key: k, prev: s.last } });
+        }
+        passed += this.missCost[g]!;
+      }
+    }
+    this.states = [...next.values()].sort((a, b) => a.cost - b.cost).slice(0, t.beam);
+  }
+
+  /**
+   * Call once the player has stopped. Where a passage repeats itself, a reading that gets to the end is likelier
+   * than one that leaves the last bars unplayed.
+   */
+  stop(): void {
+    const total = (s: State) => s.cost + (s.group < 0 ? 0 : this.t.unplayed * this.notesAfter[s.group]!);
+    this.states.sort((a, b) => total(a) - total(b));
+  }
+
+  /** Group the player is on in the best reading so far; -1 before the first note. */
+  get position(): number {
+    return this.states[0]!.group;
+  }
+
+  /** Notes placed in the score by the best reading so far, in the order they were heard. */
+  placed(): Placement[] {
+    const out: Placement[] = [];
+    for (let s = this.states[0]!.last; s; s = s.prev) out.push({ heard: s.heard, group: s.group, key: s.key });
+    return out.reverse();
+  }
+
+  /** True once every key of the current group has been heard. */
+  get groupComplete(): boolean {
+    const s = this.states[0]!;
+    return s.group >= 0 && bits(s.mask) === this.groups[s.group]!.keys.length;
+  }
+
+  /** True once every key of the last group has been heard. */
+  get finished(): boolean {
+    return this.position === this.groups.length - 1 && this.groupComplete;
+  }
+}
+
+function bits(x: number): number {
+  let n = 0;
+  for (; x; x &= x - 1) n++;
+  return n;
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <title>SightSpeed</title>
+    <meta
+      name="claude:search"
+      content="A piano sight-reading speed test. Pick a difficulty on a slider, get an excerpt from a famous classical piece as a printed score, and play it on a real piano. The microphone marks each note and the result is notes per minute and accuracy, like a typing test for piano."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5cb42" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f5cb42'/%3E%3Cg fill='%231b1711'%3E%3Cellipse cx='12.6' cy='23' rx='5.6' ry='4.1' transform='rotate(-22 12.6 23)'/%3E%3Cpath d='M15.8 22V5h2c.5 4 6 5 4.6 11.6-.8-2.8-2.6-4.1-4.6-4.5V22z'/%3E%3C/g%3E%3C/svg%3E" />
+  </head>
+  <body data-state="choosing">
+    <header class="cover">
+      <div class="cover-top">
+        <p class="brand">SightSpeed</p>
+        <button class="quiet" id="check-microphone" type="button">Check microphone</button>
+      </div>
+
+      <section class="choose" aria-label="Choose a test">
+        <div class="piece">
+          <h1 id="piece-title">&nbsp;</h1>
+          <p id="piece-about">&nbsp;</p>
+        </div>
+        <div class="difficulty">
+          <label for="level">Difficulty <output id="level-name" for="level"></output></label>
+          <input id="level" type="range" min="1" max="10" step="1" value="1" />
+          <div class="ends" aria-hidden="true"><span>Beginner</span><span>Virtuoso</span></div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="start" type="button">Start</button>
+          <button class="quiet" id="another" type="button">Another piece</button>
+        </div>
+      </section>
+
+      <section class="playing" aria-label="Test in progress">
+        <p class="clock" id="clock" role="timer">0:00</p>
+        <p class="status" id="status" role="status"></p>
+        <div class="meter" aria-hidden="true"><i id="play-level"></i></div>
+        <button class="primary" id="stop" type="button">Stop</button>
+      </section>
+
+      <section class="result" aria-label="Result" id="result"></section>
+    </header>
+
+    <main>
+      <div class="score-tools">
+        <p class="key" id="key"><span class="hit">Right</span><span class="missed">Missed</span><span class="wrong">Wrong note played</span></p>
+        <div class="size" role="group" aria-label="Score size">
+          <button type="button" id="smaller" aria-label="Smaller score">−</button>
+          <span>Score size</span>
+          <button type="button" id="larger" aria-label="Larger score">+</button>
+        </div>
+      </div>
+      <div id="score" class="score" aria-label="Score"></div>
+      <p class="credit" id="credit"></p>
+    </main>
+
+    <dialog id="sound-check" aria-labelledby="sound-check-title"></dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

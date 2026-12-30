@@ -1,0 +1,107 @@
+{
+ "about": "Simulated from Salamander Grand Piano samples: 20 cents flat, in a room. G3 in group 6 is left out and F#4 is played for G4 in group 3.",
+ "cents": -20,
+ "seconds": 6.428571428571428,
+ "groups": [
+  {
+   "onset": 0,
+   "keys": [
+    48,
+    55,
+    64
+   ]
+  },
+  {
+   "onset": 1,
+   "keys": [
+    64
+   ]
+  },
+  {
+   "onset": 2,
+   "keys": [
+    47,
+    55,
+    65
+   ]
+  },
+  {
+   "onset": 3,
+   "keys": [
+    67
+   ]
+  },
+  {
+   "onset": 4,
+   "keys": [
+    48,
+    52,
+    67
+   ]
+  },
+  {
+   "onset": 5,
+   "keys": [
+    65
+   ]
+  },
+  {
+   "onset": 6,
+   "keys": [
+    47,
+    55,
+    64
+   ]
+  },
+  {
+   "onset": 7,
+   "keys": [
+    62
+   ]
+  },
+  {
+   "onset": 8,
+   "keys": [
+    45,
+    52,
+    60
+   ]
+  },
+  {
+   "onset": 9,
+   "keys": [
+    60
+   ]
+  },
+  {
+   "onset": 10,
+   "keys": [
+    43,
+    53,
+    62
+   ]
+  },
+  {
+   "onset": 11,
+   "keys": [
+    64
+   ]
+  },
+  {
+   "onset": 12,
+   "keys": [
+    48,
+    55,
+    64
+   ]
+  },
+  {
+   "onset": 13.5,
+   "keys": [
+    43,
+    53,
+    62
+   ]
+  }
+ ]
+}

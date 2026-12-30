@@ -1,0 +1,29 @@
+{
+  "name": "sightspeed",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Piano sight-reading practice built like a touch typing course",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/besley": "^6.0.1",
+    "@fontsource-variable/libre-franklin": "^6.0.2",
+    "@tensorflow/tfjs-backend-wasm": "^4.22.0",
+    "@tensorflow/tfjs-core": "^4.22.0",
+    "verovio": "^6.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@xmldom/xmldom": "^0.9.12",
+    "fflate": "^0.8.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

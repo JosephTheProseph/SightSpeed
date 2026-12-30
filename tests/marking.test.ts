@@ -1,0 +1,63 @@
+import { describe, expect, test } from 'vitest';
+import { Follower, type HeardNote } from '../src/core/follower.ts';
+import { markPerformance, type Evidence } from '../src/core/marking.ts';
+import type { ScoreGroup } from '../src/core/score.ts';
+import { played, SCALE, scoreOf } from './helpers.ts';
+
+function mark(groups: ScoreGroup[], heard: HeardNote[], evidence: Evidence = () => 0) {
+  const f = new Follower(groups);
+  for (const h of heard) f.hear(h);
+  f.stop();
+  return markPerformance(groups, heard, f.placed(), evidence);
+}
+
+describe('markPerformance', () => {
+  test('marks a clean performance as all right', () => {
+    const { marks, wrong } = mark(scoreOf(...SCALE), played(SCALE));
+    expect(marks.flat().every((m) => m === 'hit')).toBe(true);
+    expect(wrong).toEqual([]);
+  });
+
+  test('marks what was skipped as missed, and what was never reached as unreached', () => {
+    const { marks } = mark(scoreOf(...SCALE), played(SCALE).filter((_, i) => i !== 2 && i < 5));
+    expect(marks.flat()).toEqual(['hit', 'hit', 'missed', 'hit', 'hit', 'unreached', 'unreached', 'unreached']);
+  });
+
+  test('names a wrong note and where it was played', () => {
+    const heard = played(SCALE);
+    heard[3] = { ...heard[3]!, midi: 66 };
+    const { marks, wrong } = mark(scoreOf(...SCALE), heard);
+    expect(marks[3]).toEqual(['missed']);
+    expect(wrong).toMatchObject([{ midi: 66, group: 2 }]);
+  });
+
+  test('gives a faint chord note the benefit of the doubt only if there was some sound of it', () => {
+    const groups = scoreOf([48], [48, 55, 64], [50]);
+    const heard = played([[48], [48, 64], [50]]);
+    expect(mark(groups, heard, (midi) => (midi === 55 ? 0.06 : 0)).marks[1]).toEqual(['hit', 'hit', 'hit']);
+    expect(mark(groups, heard, () => 0.01).marks[1]).toEqual(['hit', 'missed', 'hit']);
+  });
+
+  test('does not let the next strike of a key stand in for a missed one', () => {
+    const groups = scoreOf([48, 60], [48, 60], [50, 62]);
+    const heard = played([[48], [48, 60], [50, 62]], 0.25);
+    const evidence: Evidence = (midi, from, to) => (midi === 60 && from <= 1.26 && to >= 1.24 ? 0.9 : 0);
+    expect(mark(groups, heard, evidence).marks[0]).toEqual(['hit', 'missed']);
+  });
+
+  test('ignores overtones, repeated notes and quiet noises', () => {
+    const heard = played(SCALE);
+    heard.splice(1, 0, { time: 1.01, midi: 72 + 12 * 0, confidence: 0.7 }, { time: 1.2, midi: 60, confidence: 0.9 }, { time: 1.3, midi: 41, confidence: 0.4 });
+    expect(mark(scoreOf(...SCALE), heard).wrong).toEqual([]);
+  });
+
+  test('lets ornaments add notes', () => {
+    const groups = scoreOf(...SCALE);
+    groups[3]!.ornaments = [64, 67];
+    const heard = played(SCALE);
+    heard.splice(4, 0, { time: 2.6, midi: 67, confidence: 0.9 }, { time: 2.7, midi: 65, confidence: 0.9 });
+    const { marks, wrong } = mark(groups, heard);
+    expect(marks.flat().every((m) => m === 'hit')).toBe(true);
+    expect(wrong).toEqual([]);
+  });
+});

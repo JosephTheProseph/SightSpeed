@@ -1,0 +1,180 @@
+import wasmUrl from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-simd.wasm?url';
+import entries from '../assets/onset-model.json';
+import weightsUrl from '../assets/onset-model.bin?url';
+import captureUrl from './capture.worklet.js?url';
+import ListenerWorker from './listener.worker.ts?worker';
+import type { WeightEntry } from './onset-model.ts';
+import type { FromWorker, ToWorker } from './protocol.ts';
+
+export interface Recording {
+  rate: number;
+  samples: Float32Array;
+}
+
+export interface Listening {
+  onFrames(frames: Float32Array, secondsPerFrame: number): void;
+}
+
+export class MicrophoneError extends Error {}
+
+/** The open microphone and the note detector behind it. */
+export class Microphone {
+  onLevel: (peak: number) => void = () => {};
+  onPitch: (cents: number | null) => void = () => {};
+  onFailure: (message: string) => void = () => {};
+  private readonly worker: Worker;
+  private context: AudioContext | null = null;
+  private stream: MediaStream | null = null;
+  private source: MediaStreamAudioSourceNode | null = null;
+  private tap: AudioNode | null = null;
+  private listening: Listening | null = null;
+  private take = 0;
+  private ready: Promise<void>;
+  private gotRecording: ((r: Recording) => void) | null = null;
+
+  constructor() {
+    this.worker = new ListenerWorker();
+    let markReady = () => {};
+    let markFailed = (_: Error) => {};
+    const answered = new Promise<void>((resolve, reject) => ([markReady, markFailed] = [resolve, reject]));
+    this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
+      switch (data.type) {
+        case 'ready':
+          return markReady();
+        case 'failed':
+          markFailed(new MicrophoneError(data.message));
+          return this.onFailure(data.message);
+        case 'frames':
+          if (data.take === this.take) this.listening?.onFrames(data.frames, data.secondsPerFrame);
+          return;
+        case 'level':
+          return this.onLevel(data.peak);
+        case 'pitch':
+          if (data.take === this.take) this.onPitch(data.cents);
+          return;
+        case 'recording':
+          this.gotRecording?.({ rate: data.rate, samples: data.samples });
+          this.gotRecording = null;
+      }
+    };
+    this.worker.onerror = () => {
+      const message = 'The note detector stopped. Reload the page and try again.';
+      markFailed(new MicrophoneError(message));
+      this.onFailure(message);
+    };
+    this.ready = this.load().then(() => answered);
+    this.ready.catch(() => {});
+  }
+
+  /** Name of the microphone in use, once open. */
+  get label(): string {
+    return this.stream?.getAudioTracks()[0]?.label ?? '';
+  }
+
+  get deviceId(): string | undefined {
+    return this.stream?.getAudioTracks()[0]?.getSettings().deviceId;
+  }
+
+  get isOpen(): boolean {
+    return this.stream?.active === true;
+  }
+
+  /** Ask for the microphone and start it. Must be called from a click the first time. */
+  async open(deviceId?: string): Promise<void> {
+    this.context ??= new AudioContext({ latencyHint: 'interactive' });
+    const running = this.context.resume();
+    this.closeStream();
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          // These are built for speech and would wipe out most of a piano's sound.
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: 1,
+          ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+        },
+      });
+    } catch (e) {
+      throw new MicrophoneError(explain(e));
+    }
+    this.stream.getAudioTracks()[0]!.onended = () => this.onFailure('The microphone was disconnected. Connect it, then try again.');
+    await Promise.all([running, this.ready]);
+    const channel = new MessageChannel();
+    this.source = this.context.createMediaStreamSource(this.stream);
+    this.tap = await tapSamples(this.context, channel.port1);
+    this.source.connect(this.tap);
+    this.send({ type: 'connect', port: channel.port2, rate: this.context.sampleRate }, [channel.port2]);
+  }
+
+  /** Start a fresh take. Time is counted from now. */
+  listen(listening: Listening, options: { cents: number; record: boolean }): void {
+    this.take++;
+    this.listening = listening;
+    this.send({ type: 'restart', ...options });
+  }
+
+  /** Stop the current take and return its recording, if one was asked for. */
+  finish(): Promise<Recording> {
+    this.listening = null;
+    const got = new Promise<Recording>((resolve) => (this.gotRecording = resolve));
+    this.send({ type: 'finish' });
+    return got;
+  }
+
+  async devices(): Promise<MediaDeviceInfo[]> {
+    return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId);
+  }
+
+  closeStream(): void {
+    this.source?.disconnect();
+    this.tap?.disconnect();
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+  }
+
+  private async load(): Promise<void> {
+    const [weights, wasm] = await Promise.all([download(weightsUrl), download(wasmUrl)]);
+    this.send({ type: 'load', entries: entries as WeightEntry[], weights, wasm }, [weights, wasm]);
+  }
+
+  private send(message: ToWorker, transfer: Transferable[] = []): void {
+    this.worker.postMessage(message, transfer);
+  }
+}
+
+async function download(url: string): Promise<ArrayBuffer> {
+  const response = await fetch(url);
+  if (!response.ok) throw new MicrophoneError('The note detector could not be downloaded. Check your connection and reload the page.');
+  return response.arrayBuffer();
+}
+
+/** Sends every sample that reaches the returned node to `port`. */
+async function tapSamples(context: AudioContext, port: MessagePort): Promise<AudioNode> {
+  try {
+    await context.audioWorklet.addModule(captureUrl);
+    const node = new AudioWorkletNode(context, 'capture', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
+    node.port.postMessage(port, [port]);
+    return node;
+  } catch {
+    // Some embedded pages may not load worklets. This older route does the same job on the page's own thread.
+    const node = context.createScriptProcessor(2048, 1, 1);
+    node.onaudioprocess = (e) => port.postMessage(e.inputBuffer.getChannelData(0).slice());
+    node.connect(context.destination);
+    return node;
+  }
+}
+
+function explain(e: unknown): string {
+  switch (e instanceof DOMException ? e.name : '') {
+    case 'NotAllowedError':
+      return 'The microphone is blocked for this page. Allow it from the icon beside the address bar, then try again.';
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'No microphone was found. Connect one, then try again.';
+    case 'NotReadableError':
+      return 'Another app is using the microphone. Close it, then try again.';
+    default:
+      return 'The microphone could not be started. Reload the page and try again.';
+  }
+}
