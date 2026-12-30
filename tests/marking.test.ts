@@ -53,6 +53,14 @@ describe('markPerformance', () => {
     expect(mark(scoreOf(...SCALE), heard, () => 0.001).marks[3]).toEqual(['missed']);
   });
 
+  test('does not give a note the benefit of the doubt when the key beside it was played instead', () => {
+    const heard = played(SCALE);
+    const faint: Evidence = (midi, from, to) => (midi === 65 && from < 2.5 && to > 2.5 ? 0.1 : 0);
+    expect(mark(scoreOf(...SCALE), heard.filter((_, i) => i !== 3), faint).marks[3]).toEqual(['hit']);
+    heard[3] = { ...heard[3]!, midi: 66 };
+    expect(mark(scoreOf(...SCALE), heard, faint).marks[3]).toEqual(['missed']);
+  });
+
   test('accepts two hands that are not quite together', () => {
     const run = [[48], [72], [52], [74], [55], [76]];
     const heard = played(run, 0.08);

@@ -36,6 +36,14 @@ describe('Follower', () => {
     expect(follow(SCALE, heard)).toEqual([0, 1, 2, 4, 5, 6, 7]);
   });
 
+  test('knows which of several repeated notes a wrong one replaced', () => {
+    const gallop = [[55], [55], [55], [55], [55], [55], [55], [55], [60], [62]];
+    const heard = played(gallop);
+    heard[2] = { ...heard[2]!, midi: 53 };
+    heard[5] = { ...heard[5]!, midi: 57 };
+    expect(follow(gallop, heard)).toEqual([0, 1, 3, 4, 6, 7, 8, 9]);
+  });
+
   test('goes back with a player who tries a passage again', () => {
     const again = [...SCALE.slice(0, 5), ...SCALE.slice(2)];
     expect(follow(SCALE, played(again))).toEqual([0, 1, 2, 3, 4, 2, 3, 4, 5, 6, 7]);

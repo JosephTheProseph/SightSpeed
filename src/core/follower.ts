@@ -24,6 +24,8 @@ export interface Tuning {
   /** Below this confidence an unexpected sound costs nothing. */
   extraFrom: number;
   extraFull: number;
+  /** Taken off the cost of a missed note when a wrong one was played in its place. Two slips are likelier to be one. */
+  instead: number;
   /** Confidence at which an expected note starts to count, and at which it counts fully. */
   matchFrom: number;
   matchFull: number;
@@ -45,6 +47,7 @@ export const TUNING: Tuning = {
   extra: 0.7,
   extraFrom: 0.35,
   extraFull: 0.7,
+  instead: 0.5,
   matchFrom: 0.08,
   matchFull: 0.5,
   spread: 0.12,
@@ -63,6 +66,9 @@ interface State {
   cost: number;
   /** When the group was first heard. */
   since: number;
+  /** Notes heard since then that are not in the score, and when the last of them came. */
+  strays: number;
+  strayAt: number;
   /** Last event placed, linked back to the start. */
   last: Step | null;
 }
@@ -73,6 +79,9 @@ interface Step {
   key: number;
   prev: Step | null;
 }
+
+/** Notes this many seconds apart were struck as one. */
+const TOGETHER = 0.08;
 
 const ramp = (x: number, from: number, full: number) => Math.min(1, Math.max(0, (x - from) / (full - from)));
 
@@ -96,7 +105,7 @@ export class Follower {
   constructor(groups: readonly ScoreGroup[], tuning: Tuning = TUNING) {
     this.groups = groups;
     this.t = tuning;
-    this.states = [{ group: -1, mask: 0, cost: 0, since: -Infinity, last: null }];
+    this.states = [{ group: -1, mask: 0, cost: 0, since: -Infinity, strays: 0, strayAt: -Infinity, last: null }];
     this.missCost = groups.map((g) => g.keys.length * tuning.miss);
     this.notesAfter = groups.map(() => 0);
     for (let i = groups.length - 2; i >= 0; i--) this.notesAfter[i] = this.notesAfter[i + 1]! + groups[i + 1]!.keys.length;
@@ -116,7 +125,8 @@ export class Follower {
 
     for (const s of this.states) {
       const ornament = groups[s.group]?.ornaments?.includes(h.midi) || groups[s.group + 1]?.ornaments?.includes(h.midi);
-      offer({ ...s, cost: s.cost + (ornament ? 0 : ignore) });
+      if (ornament || ignore <= 0) offer(s);
+      else offer({ ...s, cost: s.cost + ignore, strays: s.strays + ignore / t.extra, strayAt: h.time });
       if (reward <= 0) continue;
 
       let passed = 0;
@@ -137,7 +147,11 @@ export class Follower {
       for (let g = s.group + 1; g <= end; g++) {
         const k = groups[g]!.keys.findIndex((x) => x.midi === h.midi);
         if (k >= 0) {
-          offer({ group: g, mask: 1 << k, cost: s.cost + passed + rushed - reward, since: h.time, last: { heard: h, group: g, key: k, prev: s.last } });
+          const instead = Math.min(s.strays, passed / t.miss);
+          // A stray note at the same moment may belong to this group instead.
+          const strays = h.time - s.strayAt < TOGETHER ? Math.min(1, s.strays - instead) : 0;
+          const cost = s.cost + passed - t.instead * instead + rushed - reward;
+          offer({ group: g, mask: 1 << k, cost, since: h.time, strays, strayAt: s.strayAt, last: { heard: h, group: g, key: k, prev: s.last } });
         }
         passed += this.missCost[g]!;
       }
@@ -147,7 +161,7 @@ export class Follower {
         const k = groups[g]!.keys.findIndex((x) => x.midi === h.midi);
         if (g === s.group && !(s.mask & (1 << k))) continue;
         const cost = s.cost + t.again + t.againFar * (s.group - g) - reward;
-        offer({ group: g, mask: 1 << k, cost, since: h.time, last: { heard: h, group: g, key: k, prev: s.last } });
+        offer({ group: g, mask: 1 << k, cost, since: h.time, strays: 0, strayAt: -Infinity, last: { heard: h, group: g, key: k, prev: s.last } });
       }
     }
     this.states = [...next.values()].sort((a, b) => a.cost - b.cost).slice(0, t.beam);

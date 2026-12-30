@@ -66,6 +66,17 @@ describe('Take', () => {
     expect(r.accuracy).toBeCloseTo(7 / 8);
   });
 
+  test('does not mistake a note dying away for the same note played again', () => {
+    const score = [[60], [60], [64], [65], [67]];
+    const heard = played(score).filter((_, i) => i !== 1);
+    const frames = framesOf(heard, 4);
+    const struck = Math.round(heard[0]!.time / FRAME);
+    for (let d = 1; d < 10; d++) frames[(struck + d) * KEYS + 60 - LOWEST_MIDI] = 0.9 * 0.7 ** d;
+    const take = new Take(scoreOf(...score), FRAME);
+    take.push(frames);
+    expect(take.finish().marks.flat()).toEqual(['hit', 'missed', 'hit', 'hit', 'hit']);
+  });
+
   test('forgives a player who goes back a little, but keeps the clock running', () => {
     const take = new Take(scoreOf(...SCALE), FRAME);
     const again = [...SCALE.slice(0, 4), [66], ...SCALE.slice(2)];

@@ -126,11 +126,15 @@ export class Take {
     return summarise(this.groups, marking);
   }
 
+  /** The highest peak for a key between two times. A key struck just before then is still dying away, which is no peak. */
   private readonly evidence = (midi: number, from: number, to: number): number => {
-    const first = Math.max(0, Math.round(from / this.secondsPerFrame));
+    const k = midi - LOWEST_MIDI;
+    const at = (frame: number) => this.history[frame]?.[k] ?? 0;
     const last = Math.min(this.history.length - 1, Math.round(to / this.secondsPerFrame));
     let best = 0;
-    for (let t = first; t <= last; t++) best = Math.max(best, this.history[t]![midi - LOWEST_MIDI] ?? 0);
+    for (let f = Math.max(0, Math.round(from / this.secondsPerFrame)); f <= last; f++) {
+      if (at(f) > best && at(f) >= at(f - 1) && at(f) >= at(f + 1)) best = at(f);
+    }
     return best;
   };
 }

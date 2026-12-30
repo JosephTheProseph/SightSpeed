@@ -48,15 +48,15 @@ can use it as it is.
 
 | | Simulated | Real pianos |
 | --- | --- | --- |
-| Right notes marked right | 99.8% | 97.4% (676 of 694) |
-| Skipped notes noticed | 89% (511 of 571) | 6 of 6 |
-| Wrong notes named | 72% (280 of 390) | none were played |
-| False alarms | 0.1 per 100 notes | 0.1 per 100 notes |
+| Right notes marked right | 99.8% | 97.0% (673 of 694) |
+| Skipped notes noticed | 93% (530 of 571) | 6 of 6 |
+| Wrong notes named | 72% (282 of 390) | none were played |
+| False alarms | 0.1 per 100 notes | 0.3 per 100 notes |
 
 *Simulated* is all 28 excerpts played with random mistakes on recorded grand piano notes, through an imitation of a
 laptop microphone in a room. *Real pianos* is three professional recordings: Bach's Prelude in C (176 of 176 notes) and,
 from the [Saarland Music Data](https://zenodo.org/records/13753319), which logs every key pressed, Chopin's Prelude in
-E minor (296 of 302, played very softly) and his Fantaisie-Impromptu (204 of 216, at over 1,100 NPM). They were recorded
+E minor (296 of 302, played very softly) and his Fantaisie-Impromptu (201 of 216, at over 1,100 NPM). They were recorded
 with good microphones. A laptop in a room will do worse: with that imitated, the two Chopin pieces drop to about 93%.
 
 A wrong note that isn't named still shows up, because the note it replaced is marked as missed.

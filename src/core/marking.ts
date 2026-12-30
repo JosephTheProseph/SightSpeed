@@ -27,6 +27,8 @@ export interface MarkingRules {
   rescueAlone: number;
   /** The same, for a note that could be an overtone of the one before or after. */
   rescueEcho: number;
+  /** The same, for a note with a wrong one close by at the same moment, which was probably played instead of it. */
+  rescueReplaced: number;
   /** Evidence must also reach this share of the key beside it, because striking F sharp sounds a little like a G. */
   rescueBeside: number;
   /** A printed note may come this many seconds early or, within a chord, late. */
@@ -40,7 +42,7 @@ export interface MarkingRules {
   doubtfulFrom: number;
 }
 
-export const RULES: MarkingRules = { rescueInChord: 0.03, rescueRepeated: 0.008, rescueOvertone: 0.02, rescueAlone: 0.015, rescueEcho: 0.03, rescueBeside: 0.2, early: 0.12, late: 0.35, strayFrom: 0.2, wrongFrom: 0.65, doubtfulFrom: 0.85 };
+export const RULES: MarkingRules = { rescueInChord: 0.03, rescueRepeated: 0.008, rescueOvertone: 0.02, rescueAlone: 0.015, rescueEcho: 0.03, rescueReplaced: 0.2, rescueBeside: 0.2, early: 0.12, late: 0.35, strayFrom: 0.2, wrongFrom: 0.65, doubtfulFrom: 0.85 };
 
 /** Semitones from a string to the overtones most often mistaken for a separate note. */
 const OVERTONES = [12, 19, 24, 28, 31, 34, 36];
@@ -98,6 +100,23 @@ export function markPerformance(
     });
   }
 
+  const wrong: WrongNote[] = [];
+  if (placed.length) {
+    const start = placed[0]!.heard.time;
+    const end = placed[placed.length - 1]!.heard.time;
+    let i = 0;
+    for (const h of heard) {
+      while (i + 1 < placed.length && placed[i + 1]!.heard.time <= h.time) i++;
+      if (used.has(h) || h.confidence < rules.wrongFrom || h.time < start - 0.1 || h.time > end + 0.1) continue;
+      const g = placed[i]!.group;
+      // Striking a note again is a hesitation, not a wrong note.
+      if ([g - 1, g].some((x) => groups[x]?.keys.some((k) => k.midi === h.midi))) continue;
+      if ([g, g + 1].some((x) => groups[x]?.ornaments?.includes(h.midi))) continue;
+      if (h.confidence < rules.doubtfulFrom && (ringing(h, placed) || !near(h.midi, groups.slice(Math.max(0, g - 1), g + 3)))) continue;
+      wrong.push({ ...h, group: g });
+    }
+  }
+
   // Look again, with the benefit of the score, for notes too faint to have been picked out.
   for (let g = 0; g <= reached; g++) {
     groups[g]!.keys.forEach((key, k) => {
@@ -123,27 +142,12 @@ export function markPerformance(
         else from = Math.max(from, t + 0.08);
       }
       if (to <= from) return;
+      if (wrong.some((w) => w.time >= from && w.time <= to && Math.abs(w.midi - key.midi) <= SLIP)) needed = Math.max(needed, rules.rescueReplaced);
       const beside = Math.max(evidence(key.midi - 1, from, to), evidence(key.midi + 1, from, to));
       if (evidence(key.midi, from, to) >= Math.max(needed, rules.rescueBeside * beside)) marks[g]![k] = 'hit';
     });
   }
 
-  const wrong: WrongNote[] = [];
-  if (placed.length) {
-    const start = placed[0]!.heard.time;
-    const end = placed[placed.length - 1]!.heard.time;
-    let i = 0;
-    for (const h of heard) {
-      while (i + 1 < placed.length && placed[i + 1]!.heard.time <= h.time) i++;
-      if (used.has(h) || h.confidence < rules.wrongFrom || h.time < start - 0.1 || h.time > end + 0.1) continue;
-      const g = placed[i]!.group;
-      // Striking a note again is a hesitation, not a wrong note.
-      if ([g - 1, g].some((x) => groups[x]?.keys.some((k) => k.midi === h.midi))) continue;
-      if ([g, g + 1].some((x) => groups[x]?.ornaments?.includes(h.midi))) continue;
-      if (h.confidence < rules.doubtfulFrom && (ringing(h, placed) || !near(h.midi, groups.slice(Math.max(0, g - 1), g + 3)))) continue;
-      wrong.push({ ...h, group: g });
-    }
-  }
   return { marks, times, wrong };
 }
 
