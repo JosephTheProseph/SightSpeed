@@ -15,7 +15,12 @@
     <header class="cover">
       <div class="cover-top">
         <p class="brand">SightSpeed</p>
-        <button class="quiet" id="check-microphone" type="button">Check microphone</button>
+        <div class="cover-tools">
+          <!-- These two appear only while the page is hosted on claude.ai. -->
+          <claude-comment></claude-comment>
+          <claude-share></claude-share>
+          <button class="quiet" id="check-microphone" type="button">Check microphone</button>
+        </div>
       </div>
 
       <section class="choose" aria-label="Choose a test">

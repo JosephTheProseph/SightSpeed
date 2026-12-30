@@ -49,6 +49,15 @@ dd {
   min-height: 44px;
 }
 
+.cover-tools {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  --claude-color: var(--ink);
+  --claude-background: transparent;
+  --claude-font-family: var(--sans);
+}
+
 .brand {
   font: 800 1.25rem/1 var(--serif);
   letter-spacing: -0.01em;
