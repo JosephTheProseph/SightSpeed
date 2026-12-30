@@ -1,11 +1,29 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { groupsOf, type Excerpt, type ExcerptInfo } from '../src/core/excerpt.ts';
+import { KEYS } from '../src/core/picker.ts';
+import { Take } from '../src/core/take.ts';
+import { FRAME, framesOf } from './helpers.ts';
+import { readPage } from './reading.ts';
 
+/** An ordinary pace, in notes per minute. */
+const NPM = 200;
 const index = JSON.parse(readFileSync('src/excerpts/index.json', 'utf8')) as ExcerptInfo[];
 
-test('there is something to play at every level', () => {
-  expect([...new Set(index.map((e) => e.level))].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+test('there is plenty to play at every level', () => {
+  for (let level = 1; level <= 10; level++) expect(index.filter((e) => e.level === level).length, `level ${level}`).toBeGreaterThanOrEqual(20);
+});
+
+test('every excerpt has an id and a description of its own', () => {
+  expect(new Set(index.map((e) => e.id)).size).toBe(index.length);
+  expect(new Set(index.map((e) => [e.composer, e.title, e.part].join())).size).toBe(index.length);
+});
+
+test('grace notes may sound a little before the note they lead to, and trills for as long as theirs lasts', () => {
+  const notes = [0, 0.25, 0.5, 0.75, 1, 2].map((onset, i) => ({ id: `n${i}`, midi: 60 + i, onset, bar: 1 }));
+  const lent = (from: number, to: number) => groupsOf({ notes, ornaments: [{ from, to, midi: [80] }] }).filter((g) => g.ornaments).map((g) => g.onset);
+  expect(lent(0.75, 0.75)).toEqual([0.5, 0.75]);
+  expect(lent(0.5, 1)).toEqual([0.5, 0.75]);
 });
 
 describe.each(index)('$title ($id)', (info) => {
@@ -26,5 +44,24 @@ describe.each(index)('$title ($id)', (info) => {
     expect(groups.every((g, i) => i === 0 || g.onset > groups[i - 1]!.onset)).toBe(true);
     // More than ten keys at once would mean two parts have been merged by mistake.
     expect(Math.max(...groups.map((g) => g.keys.length))).toBeLessThanOrEqual(10);
+  });
+
+  test('asks for the notes that are printed', () => {
+    const read = readPage(excerpt.mei);
+    expect(excerpt.notes.filter((n) => read.get(n.id) !== n.midi).map((n) => `bar ${n.bar}: reads ${read.get(n.id)}, asks for ${n.midi}`)).toEqual([]);
+  });
+
+  test('gives full marks to someone who plays every note', () => {
+    const beat = (info.keys * 60) / NPM / groups.at(-1)!.onset;
+    let time = 1;
+    const notes = groups.flatMap((g, i) => {
+      if (i) time = Math.max(time + 0.1, 1 + g.onset * beat);
+      return g.keys.map((k) => ({ time, midi: k.midi, confidence: 0.95 }));
+    });
+    const take = new Take(groups, FRAME);
+    const frames = framesOf(notes, time + 2);
+    for (let i = 0; i < frames.length && !take.done; i += 2 * KEYS) take.push(frames.subarray(i, i + 2 * KEYS));
+    expect(take.done).toBe(true);
+    expect(take.finish()).toMatchObject({ correct: info.keys, missed: 0, wrong: [], complete: true });
   });
 });

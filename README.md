@@ -52,15 +52,16 @@ can use it as it is.
 
 | | Simulated | Real pianos |
 | --- | --- | --- |
-| Right notes marked right | 99.8% | 97.1% (674 of 694) |
-| Skipped notes noticed | 93% (533 of 571) | 6 of 6 |
-| Wrong notes named | 72% (282 of 390) | none were played |
+| Right notes marked right | 99.6% (38,030 of 38,181) | 97.1% (674 of 694) |
+| Skipped notes noticed | 88% (4,258 of 4,815) | 6 of 6 |
+| Wrong notes named | 69% (2,199 of 3,188) | none were played |
 | False alarms | 0.1 per 100 notes | none in 694 notes |
 
-*Simulated* is 28 excerpts played with random mistakes on recorded grand piano notes, through an imitation of a laptop
-microphone in a room. *Real pianos* is three professional recordings: Bach's Prelude in C (176 of 176 notes) and, from
-the [Saarland Music Data](https://zenodo.org/records/13753319), which logs every key pressed, Chopin's Prelude in E minor
-(296 of 302, played very softly) and his Fantaisie-Impromptu (202 of 216, at over 1,000 NPM). They were recorded with good
+*Simulated* is every excerpt played once with random mistakes on recorded grand piano notes, through an imitation of a
+laptop microphone in a room. It gets harder with the level: 96% of skipped notes are noticed at level 1 and 83% at level
+10. *Real pianos* is three professional recordings: Bach's Prelude in C (176 of 176 notes) and, from the
+[Saarland Music Data](https://zenodo.org/records/13753319), which logs every key pressed, Chopin's Prelude in E minor (296
+of 302, played very softly) and his Fantaisie-Impromptu (202 of 216, at over 1,000 NPM). They were recorded with good
 microphones. A laptop in a room will do worse: with that imitated, the two Chopin pieces drop to between 91% and 94%.
 
 A wrong note that isn't named still shows up, because the note it replaced is marked as missed.
@@ -76,16 +77,23 @@ measurements, which are in `src/assets/music-fonts` and made by `node tools/buil
 
 ## Excerpts
 
-There are 28, over ten levels. The levels are an estimate and have not been checked by a teacher. `scores` holds the
-public domain MusicXML files they come from, and `src/excerpts` is built from it:
+There are 235, with at least 20 to each of the ten levels. Some are different passages of the same piece. The levels are
+an estimate and have not been checked by a teacher. `scores` holds the MusicXML files they come from, and `src/excerpts`
+is built from it in about two minutes:
 
 ```sh
 node tools/build-excerpts.mjs scores
 ```
 
 `tools/excerpts.json` lists the title and level of each, and which bars to take from which file. It can also stop part
-of the way through a bar (`lastBeats`), correct slips in a transcription (`fix`) and leave out slurs (`slurs`). Dynamics,
-fingering, pedalling and text are always left out, so that a test shows notes, rhythm, slurs and articulation only.
+of the way through a bar (`lastBeats`), supply a missing time signature (`time`) and correct slips in a transcription
+(`fix`). Dynamics, fingering, pedalling, pauses and text are always left out, so that a test shows notes, rhythm, slurs
+and articulation only. `npm test` checks that each excerpt asks for exactly the notes that a reader sees on the page.
+
+The composers all died before 1956 and the pieces all came out before 1931, so the music itself is free to use. Each file
+is marked as public domain by the person who uploaded it. For the simplified arrangements in the lower levels, that rests
+on their word that the arrangement is their own. One uploader's turned out to be copied from method books that are still
+in copyright, so none of theirs are here.
 
 ## Credits
 

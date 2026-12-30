@@ -18,6 +18,163 @@
     "keys": 49
   },
   {
+    "id": "ah-vous-dirai-je",
+    "level": 1,
+    "title": "Ah, vous dirai-je, maman",
+    "composer": "Traditional",
+    "part": "the tune of Twinkle, Twinkle, Little Star, easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1525331",
+    "keys": 86
+  },
+  {
+    "id": "surprise-symphony",
+    "level": 1,
+    "title": "Surprise Symphony",
+    "composer": "Joseph Haydn",
+    "part": "theme of the slow movement, easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/191217",
+    "keys": 76
+  },
+  {
+    "id": "brahms-lullaby",
+    "level": 1,
+    "title": "Lullaby, Op. 49 No. 4",
+    "composer": "Johannes Brahms",
+    "part": "easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6133013",
+    "keys": 54
+  },
+  {
+    "id": "canon-in-d-very-easy",
+    "level": 1,
+    "title": "Canon in D",
+    "composer": "Johann Pachelbel",
+    "part": "first variation, easy arrangement",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1807476",
+    "keys": 56
+  },
+  {
+    "id": "clair-de-lune-beginner",
+    "level": 1,
+    "title": "Clair de lune",
+    "composer": "Claude Debussy",
+    "part": "opening, arrangement for beginners",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5921846",
+    "keys": 55
+  },
+  {
+    "id": "latour-sonatina-c",
+    "level": 1,
+    "title": "Sonatina in C",
+    "composer": "Théodore Latour",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/26973",
+    "keys": 81
+  },
+  {
+    "id": "beyer-38",
+    "level": 1,
+    "title": "Study, Op. 101 No. 38",
+    "composer": "Ferdinand Beyer",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5965808",
+    "keys": 88
+  },
+  {
+    "id": "czerny-erholungen-2",
+    "level": 1,
+    "title": "100 Recreations, No. 2",
+    "composer": "Carl Czerny",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4392321",
+    "keys": 92
+  },
+  {
+    "id": "purcell-rigadoon",
+    "level": 1,
+    "title": "Rigadoon, Z. 653",
+    "composer": "Henry Purcell",
+    "source": "Public domain transcription from PDMX, musescore.com/score/4656297",
+    "keys": 82
+  },
+  {
+    "id": "beyer-8",
+    "level": 1,
+    "title": "Study, Op. 101 No. 8",
+    "composer": "Ferdinand Beyer",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5977805",
+    "keys": 81
+  },
+  {
+    "id": "bartok-first-term-1",
+    "level": 1,
+    "title": "First Term at the Piano",
+    "composer": "Béla Bartók",
+    "part": "both hands in step",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5432732",
+    "keys": 66
+  },
+  {
+    "id": "bartok-first-term-2",
+    "level": 1,
+    "title": "First Term at the Piano",
+    "composer": "Béla Bartók",
+    "part": "little invention",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5432732",
+    "keys": 90
+  },
+  {
+    "id": "bartok-first-term-3",
+    "level": 1,
+    "title": "First Term at the Piano",
+    "composer": "Béla Bartók",
+    "part": "first dialogue",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5432732",
+    "keys": 55
+  },
+  {
+    "id": "bartok-first-term-4",
+    "level": 1,
+    "title": "First Term at the Piano",
+    "composer": "Béla Bartók",
+    "part": "second dialogue",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5432732",
+    "keys": 68
+  },
+  {
+    "id": "streabbog-karussell-walzer-1",
+    "level": 1,
+    "title": "Karussell-Walzer",
+    "composer": "Louis Streabbog",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5164817",
+    "keys": 69
+  },
+  {
+    "id": "gurlitt-andante-1",
+    "level": 1,
+    "title": "Andante, Op. 82",
+    "composer": "Cornelius Gurlitt",
+    "part": "first half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/3971246",
+    "keys": 66
+  },
+  {
+    "id": "beyer-10",
+    "level": 1,
+    "title": "Study, Op. 101 No. 10",
+    "composer": "Ferdinand Beyer",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5977952",
+    "keys": 94
+  },
+  {
+    "id": "spindler-song-without-words",
+    "level": 1,
+    "title": "Song Without Words",
+    "composer": "Fritz Spindler",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/3969921",
+    "keys": 70
+  },
+  {
     "id": "vivaldi-spring",
     "level": 2,
     "title": "Spring",
@@ -44,6 +201,154 @@
     "keys": 97
   },
   {
+    "id": "greensleeves-1",
+    "level": 2,
+    "title": "Greensleeves",
+    "composer": "Traditional",
+    "part": "first half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/2599201",
+    "keys": 86
+  },
+  {
+    "id": "greensleeves-2",
+    "level": 2,
+    "title": "Greensleeves",
+    "composer": "Traditional",
+    "part": "second half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/2599201",
+    "keys": 82
+  },
+  {
+    "id": "blue-danube",
+    "level": 2,
+    "title": "The Blue Danube",
+    "composer": "Johann Strauss II",
+    "part": "theme, easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5462208",
+    "keys": 124
+  },
+  {
+    "id": "jcf-bach-schwabisch",
+    "level": 2,
+    "title": "Schwäbisch",
+    "composer": "Johann Christoph Friedrich Bach",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4538991",
+    "keys": 93
+  },
+  {
+    "id": "streabbog-karussell-walzer",
+    "level": 2,
+    "title": "Karussell-Walzer",
+    "composer": "Louis Streabbog",
+    "part": "second section",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5164817",
+    "keys": 67
+  },
+  {
+    "id": "marche-slave",
+    "level": 2,
+    "title": "Marche slave",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "theme, easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5892277",
+    "keys": 141
+  },
+  {
+    "id": "telemann-gavotte",
+    "level": 2,
+    "title": "Gavotte",
+    "composer": "Georg Philipp Telemann",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/2234306",
+    "keys": 59
+  },
+  {
+    "id": "brindisi",
+    "level": 2,
+    "title": "Brindisi from La traviata",
+    "composer": "Giuseppe Verdi",
+    "part": "easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5538882",
+    "keys": 137
+  },
+  {
+    "id": "gurlitt-andante",
+    "level": 2,
+    "title": "Andante, Op. 82",
+    "composer": "Cornelius Gurlitt",
+    "part": "second half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/3971246",
+    "keys": 66
+  },
+  {
+    "id": "duvernoy-study-2",
+    "level": 2,
+    "title": "Study, Op. 176 No. 2",
+    "composer": "Jean-Baptiste Duvernoy",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/149033",
+    "keys": 118
+  },
+  {
+    "id": "haydn-minuet-g",
+    "level": 2,
+    "title": "Minuet in G",
+    "composer": "Joseph Haydn",
+    "source": "Public domain transcription from PDMX, musescore.com/score/4568067",
+    "keys": 100
+  },
+  {
+    "id": "hook-minuet",
+    "level": 2,
+    "title": "Minuet",
+    "composer": "James Hook",
+    "source": "Public domain transcription from PDMX, musescore.com/score/259591",
+    "keys": 103
+  },
+  {
+    "id": "czerny-study-2",
+    "level": 2,
+    "title": "Study, Op. 139 No. 2",
+    "composer": "Carl Czerny",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5655877",
+    "keys": 104
+  },
+  {
+    "id": "nutcracker-russian-dance",
+    "level": 2,
+    "title": "Russian Dance from The Nutcracker",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "easy arrangement",
+    "source": "Public domain transcription from PDMX, musescore.com/score/92800",
+    "keys": 157
+  },
+  {
+    "id": "canon-in-d-very-easy-2",
+    "level": 2,
+    "title": "Canon in D",
+    "composer": "Johann Pachelbel",
+    "part": "second variation, easy arrangement",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1807476",
+    "keys": 103
+  },
+  {
+    "id": "petzold-minuet-g-minor-2",
+    "level": 2,
+    "title": "Minuet in G minor",
+    "composer": "Christian Petzold",
+    "part": "from Bach’s notebook for Anna Magdalena, second half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5907053",
+    "keys": 102
+  },
+  {
+    "id": "leopold-mozart-minuet-f",
+    "level": 2,
+    "title": "Minuet in F",
+    "composer": "Leopold Mozart",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1565066",
+    "keys": 108
+  },
+  {
     "id": "petzold-minuet-g",
     "level": 3,
     "title": "Minuet in G",
@@ -60,6 +365,182 @@
     "part": "first movement, opening",
     "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/443356",
     "keys": 135
+  },
+  {
+    "id": "petzold-minuet-g-2",
+    "level": 3,
+    "title": "Minuet in G",
+    "composer": "Christian Petzold",
+    "part": "from Bach’s notebook for Anna Magdalena, second half",
+    "source": "Public domain transcription from PDMX, musescore.com/score/53447",
+    "keys": 102
+  },
+  {
+    "id": "mozart-minuet-g",
+    "level": 3,
+    "title": "Minuet in G, K. 1",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "minuet",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/309121",
+    "keys": 102
+  },
+  {
+    "id": "mozart-minuet-g-trio",
+    "level": 3,
+    "title": "Minuet in G, K. 1",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "trio",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/309121",
+    "keys": 146
+  },
+  {
+    "id": "leopold-mozart-burlesque",
+    "level": 3,
+    "title": "Burlesque in G",
+    "composer": "Leopold Mozart",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1669456",
+    "keys": 149
+  },
+  {
+    "id": "haydn-german-dance",
+    "level": 3,
+    "title": "German Dance, Hob. IX:22 No. 3",
+    "composer": "Joseph Haydn",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/170130",
+    "keys": 102
+  },
+  {
+    "id": "rameau-minuet",
+    "level": 3,
+    "title": "Minuet",
+    "composer": "Jean-Philippe Rameau",
+    "part": "second half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/261546",
+    "keys": 126
+  },
+  {
+    "id": "canon-in-d-easy",
+    "level": 3,
+    "title": "Canon in D",
+    "composer": "Johann Pachelbel",
+    "part": "opening, easy arrangement",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1376056",
+    "keys": 144
+  },
+  {
+    "id": "swan-lake-easy",
+    "level": 3,
+    "title": "Swan Lake",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "theme, easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5698498",
+    "keys": 172
+  },
+  {
+    "id": "beethoven-sonatina-g",
+    "level": 3,
+    "title": "Sonatina in G, Anh. 5 No. 1",
+    "composer": "Ludwig van Beethoven",
+    "part": "first movement, middle section",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5907036",
+    "keys": 161
+  },
+  {
+    "id": "beethoven-russian-song",
+    "level": 3,
+    "title": "Russian Folk Song, Op. 107 No. 3",
+    "composer": "Ludwig van Beethoven",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5914916",
+    "keys": 86
+  },
+  {
+    "id": "aria-d-minor",
+    "level": 3,
+    "title": "Aria in D minor, BWV 515",
+    "composer": "Johann Sebastian Bach",
+    "part": "from Bach’s notebook for Anna Magdalena, second half",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1041461",
+    "keys": 100
+  },
+  {
+    "id": "cpe-bach-march-d",
+    "level": 3,
+    "title": "March in D",
+    "composer": "Carl Philipp Emanuel Bach",
+    "part": "from Bach’s notebook for Anna Magdalena, second half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5841493",
+    "keys": 130
+  },
+  {
+    "id": "streabbog-violette",
+    "level": 3,
+    "title": "La Violette, Op. 99 No. 1",
+    "composer": "Louis Streabbog",
+    "part": "opening",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1121166",
+    "keys": 109
+  },
+  {
+    "id": "schumann-soldiers-march",
+    "level": 3,
+    "title": "Soldiers’ March, Op. 68 No. 2",
+    "composer": "Robert Schumann",
+    "part": "first half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5860733",
+    "keys": 112
+  },
+  {
+    "id": "papageno",
+    "level": 3,
+    "title": "The Birdcatcher’s Song from The Magic Flute",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "easy arrangement",
+    "source": "Public domain transcription from PDMX, musescore.com/score/825076",
+    "keys": 89
+  },
+  {
+    "id": "mozart-variations-k265",
+    "level": 3,
+    "title": "Variations on Ah, vous dirai-je, maman, K. 265",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/82957",
+    "keys": 106
+  },
+  {
+    "id": "ode-to-joy-both-hands",
+    "level": 3,
+    "title": "Ode to Joy",
+    "composer": "Ludwig van Beethoven",
+    "part": "theme of the Ninth Symphony, arranged with a moving left hand",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5945055",
+    "keys": 189
+  },
+  {
+    "id": "holst-jupiter",
+    "level": 3,
+    "title": "Jupiter from The Planets",
+    "composer": "Gustav Holst",
+    "part": "slow theme, easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6007150",
+    "keys": 193
+  },
+  {
+    "id": "sick-doll",
+    "level": 3,
+    "title": "The Sick Doll, Op. 39 No. 6",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5329984",
+    "keys": 162
+  },
+  {
+    "id": "organ-grinder",
+    "level": 3,
+    "title": "The Organ-Grinder Sings, Op. 39 No. 23",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5329984",
+    "keys": 123
   },
   {
     "id": "fur-elise",
@@ -87,6 +568,182 @@
     "part": "opening",
     "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/719631",
     "keys": 176
+  },
+  {
+    "id": "burgmuller-arabesque-2",
+    "level": 4,
+    "title": "Arabesque, Op. 100 No. 2",
+    "composer": "Friedrich Burgmüller",
+    "part": "ending",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5849868",
+    "keys": 135
+  },
+  {
+    "id": "bach-prelude-c-2",
+    "level": 4,
+    "title": "Prelude in C, BWV 846",
+    "composer": "Johann Sebastian Bach",
+    "part": "ending",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/719631",
+    "keys": 245
+  },
+  {
+    "id": "happy-farmer",
+    "level": 4,
+    "title": "The Happy Farmer, Op. 68 No. 10",
+    "composer": "Robert Schumann",
+    "part": "opening",
+    "source": "Public domain transcription from PDMX, musescore.com/score/948631",
+    "keys": 136
+  },
+  {
+    "id": "wild-horseman",
+    "level": 4,
+    "title": "The Wild Horseman, Op. 68 No. 8",
+    "composer": "Robert Schumann",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6200587",
+    "keys": 207
+  },
+  {
+    "id": "schumann-melody",
+    "level": 4,
+    "title": "Melody, Op. 68 No. 1",
+    "composer": "Robert Schumann",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5837129",
+    "keys": 151
+  },
+  {
+    "id": "old-french-song",
+    "level": 4,
+    "title": "Old French Song, Op. 39 No. 16",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5617247",
+    "keys": 163
+  },
+  {
+    "id": "bach-prelude-939",
+    "level": 4,
+    "title": "Little Prelude in C, BWV 939",
+    "composer": "Johann Sebastian Bach",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/558",
+    "keys": 179
+  },
+  {
+    "id": "swan-lake",
+    "level": 4,
+    "title": "Swan Lake",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5964065",
+    "keys": 112
+  },
+  {
+    "id": "clair-de-lune-easy",
+    "level": 4,
+    "title": "Clair de lune",
+    "composer": "Claude Debussy",
+    "part": "opening, easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5933450",
+    "keys": 146
+  },
+  {
+    "id": "radetzky-march",
+    "level": 4,
+    "title": "Radetzky March",
+    "composer": "Johann Strauss I",
+    "part": "opening, easy arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/45821",
+    "keys": 171
+  },
+  {
+    "id": "kuhlau-sonatina-c",
+    "level": 4,
+    "title": "Sonatina in C, Op. 20 No. 1",
+    "composer": "Friedrich Kuhlau",
+    "part": "first movement, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/167583",
+    "keys": 188
+  },
+  {
+    "id": "diabelli-sonatina-f",
+    "level": 4,
+    "title": "Sonatina in F, Op. 168 No. 1",
+    "composer": "Anton Diabelli",
+    "part": "first movement, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6334153",
+    "keys": 187
+  },
+  {
+    "id": "burgmuller-pastorale",
+    "level": 4,
+    "title": "Pastorale, Op. 100 No. 3",
+    "composer": "Friedrich Burgmüller",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6403205",
+    "keys": 124
+  },
+  {
+    "id": "musette-d",
+    "level": 4,
+    "title": "Musette in D",
+    "composer": "Anonymous",
+    "part": "from Bach’s notebook for Anna Magdalena, second half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5934955",
+    "keys": 171
+  },
+  {
+    "id": "to-a-wild-rose",
+    "level": 4,
+    "title": "To a Wild Rose, Op. 51 No. 1",
+    "composer": "Edward MacDowell",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5876486",
+    "keys": 95
+  },
+  {
+    "id": "barber-of-seville",
+    "level": 4,
+    "title": "The Barber of Seville, overture",
+    "composer": "Gioachino Rossini",
+    "part": "theme, easy arrangement",
+    "source": "Public domain transcription from PDMX, musescore.com/score/2927196",
+    "keys": 163
+  },
+  {
+    "id": "march-of-the-wooden-soldiers",
+    "level": 4,
+    "title": "March of the Wooden Soldiers, Op. 39 No. 5",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/444356",
+    "keys": 111
+  },
+  {
+    "id": "dolls-funeral",
+    "level": 4,
+    "title": "The Doll’s Funeral, Op. 39 No. 7",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5329984",
+    "keys": 88
+  },
+  {
+    "id": "italian-song",
+    "level": 4,
+    "title": "Italian Song, Op. 39 No. 15",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5329984",
+    "keys": 229
+  },
+  {
+    "id": "handel-sarabande",
+    "level": 4,
+    "title": "Sarabande in D minor, HWV 437",
+    "composer": "George Frideric Handel",
+    "part": "theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6400891",
+    "keys": 166
   },
   {
     "id": "gymnopedie-1",
@@ -124,6 +781,175 @@
     "keys": 305
   },
   {
+    "id": "gymnopedie-1-2",
+    "level": 5,
+    "title": "Gymnopédie No. 1",
+    "composer": "Erik Satie",
+    "part": "second section",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5534546",
+    "keys": 118
+  },
+  {
+    "id": "gymnopedie-3",
+    "level": 5,
+    "title": "Gymnopédie No. 3",
+    "composer": "Erik Satie",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6319493",
+    "keys": 152
+  },
+  {
+    "id": "gnossienne-1",
+    "level": 5,
+    "title": "Gnossienne No. 1",
+    "composer": "Erik Satie",
+    "part": "opening, in A minor",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5179301",
+    "keys": 93
+  },
+  {
+    "id": "gnossienne-3",
+    "level": 5,
+    "title": "Gnossienne No. 3",
+    "composer": "Erik Satie",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/3138556",
+    "keys": 167
+  },
+  {
+    "id": "morning-mood",
+    "level": 5,
+    "title": "Morning Mood from Peer Gynt",
+    "composer": "Edvard Grieg",
+    "part": "opening, easy arrangement in C",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4812602",
+    "keys": 168
+  },
+  {
+    "id": "anitras-dance",
+    "level": 5,
+    "title": "Anitra’s Dance from Peer Gynt",
+    "composer": "Edvard Grieg",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/147716",
+    "keys": 208
+  },
+  {
+    "id": "mozart-sonata-c-andante",
+    "level": 5,
+    "title": "Sonata in C, K. 545",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "second movement, opening",
+    "source": "Public domain transcription from PDMX, musescore.com/score/312966",
+    "keys": 123
+  },
+  {
+    "id": "mozart-sonata-a",
+    "level": 5,
+    "title": "Sonata in A, K. 331",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "theme of the first movement, first half",
+    "source": "Public domain transcription from PDMX, musescore.com/score/445346",
+    "keys": 106
+  },
+  {
+    "id": "mozart-sonata-a-2",
+    "level": 5,
+    "title": "Sonata in A, K. 331",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "theme of the first movement, second half",
+    "source": "Public domain transcription from PDMX, musescore.com/score/445346",
+    "keys": 132
+  },
+  {
+    "id": "tchaikovsky-october",
+    "level": 5,
+    "title": "October, Op. 37a No. 10",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5872581",
+    "keys": 120
+  },
+  {
+    "id": "air-on-the-g-string",
+    "level": 5,
+    "title": "Air on the G String",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening, piano arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5833618",
+    "keys": 90
+  },
+  {
+    "id": "rameau-les-sauvages",
+    "level": 5,
+    "title": "Les Sauvages",
+    "composer": "Jean-Philippe Rameau",
+    "part": "theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5641722",
+    "keys": 163
+  },
+  {
+    "id": "o-mio-babbino-caro",
+    "level": 5,
+    "title": "O mio babbino caro from Gianni Schicchi",
+    "composer": "Giacomo Puccini",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4416311",
+    "keys": 166
+  },
+  {
+    "id": "swan-lake-2",
+    "level": 5,
+    "title": "Swan Lake",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "theme, continued",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5964065",
+    "keys": 213
+  },
+  {
+    "id": "foreign-lands",
+    "level": 5,
+    "title": "Of Foreign Lands and Peoples, Op. 15 No. 1",
+    "composer": "Robert Schumann",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4778176",
+    "keys": 224
+  },
+  {
+    "id": "sweet-dreams",
+    "level": 5,
+    "title": "Sweet Dreams, Op. 39 No. 21",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5329984",
+    "keys": 194
+  },
+  {
+    "id": "poet-speaks",
+    "level": 5,
+    "title": "The Poet Speaks, Op. 15 No. 13",
+    "composer": "Robert Schumann",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4778176",
+    "keys": 68
+  },
+  {
+    "id": "bach-prelude-934",
+    "level": 5,
+    "title": "Little Prelude in C minor, BWV 934",
+    "composer": "Johann Sebastian Bach",
+    "part": "first half",
+    "source": "Public domain transcription from PDMX, musescore.com/score/5107963",
+    "keys": 172
+  },
+  {
+    "id": "beethoven-symphony-7",
+    "level": 5,
+    "title": "Symphony No. 7",
+    "composer": "Ludwig van Beethoven",
+    "part": "theme of the Allegretto",
+    "source": "Public domain transcription from PDMX, musescore.com/score/747201",
+    "keys": 158
+  },
+  {
     "id": "mozart-sonata-c",
     "level": 6,
     "title": "Sonata in C, K. 545",
@@ -151,6 +977,203 @@
     "keys": 147
   },
   {
+    "id": "moonlight-sonata-2",
+    "level": 6,
+    "title": "Moonlight Sonata",
+    "composer": "Ludwig van Beethoven",
+    "part": "first movement, continued",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5300478",
+    "keys": 248
+  },
+  {
+    "id": "bach-invention-1-2",
+    "level": 6,
+    "title": "Invention No. 1 in C",
+    "composer": "Johann Sebastian Bach",
+    "part": "second half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5910337",
+    "keys": 285
+  },
+  {
+    "id": "mozart-sonata-c-rondo",
+    "level": 6,
+    "title": "Sonata in C, K. 545",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "finale, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6137406",
+    "keys": 303
+  },
+  {
+    "id": "bach-invention-4",
+    "level": 6,
+    "title": "Invention No. 4 in D minor",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening",
+    "source": "Public domain transcription from PDMX, musescore.com/score/158775",
+    "keys": 153
+  },
+  {
+    "id": "bach-invention-8",
+    "level": 6,
+    "title": "Invention No. 8 in F",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5617569",
+    "keys": 200
+  },
+  {
+    "id": "bach-invention-13",
+    "level": 6,
+    "title": "Invention No. 13 in A minor",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5650629",
+    "keys": 126
+  },
+  {
+    "id": "venetian-gondola-song",
+    "level": 6,
+    "title": "Venetian Gondola Song, Op. 19 No. 6",
+    "composer": "Felix Mendelssohn",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4623141",
+    "keys": 213
+  },
+  {
+    "id": "fur-elise-2",
+    "level": 6,
+    "title": "Für Elise",
+    "composer": "Ludwig van Beethoven",
+    "part": "middle section",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5036717",
+    "keys": 193
+  },
+  {
+    "id": "schubert-moment-musical-3",
+    "level": 6,
+    "title": "Moment musical No. 3, D. 780",
+    "composer": "Franz Schubert",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6089660",
+    "keys": 218
+  },
+  {
+    "id": "chopin-waltz-b-minor",
+    "level": 6,
+    "title": "Waltz in B minor, Op. 69 No. 2",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1652096",
+    "keys": 165
+  },
+  {
+    "id": "entertainer-easy",
+    "level": 6,
+    "title": "The Entertainer",
+    "composer": "Scott Joplin",
+    "part": "main theme, simplified",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/971461",
+    "keys": 208
+  },
+  {
+    "id": "daquin-le-coucou",
+    "level": 6,
+    "title": "Le coucou",
+    "composer": "Louis-Claude Daquin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5909342",
+    "keys": 216
+  },
+  {
+    "id": "chopin-waltz-a-minor-2",
+    "level": 6,
+    "title": "Waltz in A minor, B. 150",
+    "composer": "Frédéric Chopin",
+    "part": "second section",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5551642",
+    "keys": 181
+  },
+  {
+    "id": "debussy-reverie",
+    "level": 6,
+    "title": "Rêverie",
+    "composer": "Claude Debussy",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/2749626",
+    "keys": 183
+  },
+  {
+    "id": "chopin-prelude-c-minor",
+    "level": 6,
+    "title": "Prelude in C minor, Op. 28 No. 20",
+    "composer": "Frédéric Chopin",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6279391",
+    "keys": 286
+  },
+  {
+    "id": "bach-prelude-999",
+    "level": 6,
+    "title": "Prelude in C minor, BWV 999",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4526",
+    "keys": 204
+  },
+  {
+    "id": "schubert-impromptu-a-flat",
+    "level": 6,
+    "title": "Impromptu in A flat, Op. 142 No. 2",
+    "composer": "Franz Schubert",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5641947",
+    "keys": 163
+  },
+  {
+    "id": "bach-gavotte",
+    "level": 6,
+    "title": "Gavotte, BWV 816",
+    "composer": "Johann Sebastian Bach",
+    "part": "from French Suite No. 5, first half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1185496",
+    "keys": 104
+  },
+  {
+    "id": "bach-gavotte-2",
+    "level": 6,
+    "title": "Gavotte, BWV 816",
+    "composer": "Johann Sebastian Bach",
+    "part": "from French Suite No. 5, second half",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1185496",
+    "keys": 225
+  },
+  {
+    "id": "funeral-march",
+    "level": 6,
+    "title": "Funeral March, Op. 35",
+    "composer": "Frédéric Chopin",
+    "part": "from the Sonata in B flat minor, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/283091",
+    "keys": 229
+  },
+  {
+    "id": "neapolitan-song",
+    "level": 6,
+    "title": "Neapolitan Song, Op. 39 No. 18",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5329984",
+    "keys": 290
+  },
+  {
+    "id": "traumerei",
+    "level": 6,
+    "title": "Träumerei, Op. 15 No. 7",
+    "composer": "Robert Schumann",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4778176",
+    "keys": 108
+  },
+  {
     "id": "turkish-march",
     "level": 7,
     "title": "Turkish March",
@@ -176,6 +1199,221 @@
     "part": "opening",
     "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/719626",
     "keys": 256
+  },
+  {
+    "id": "turkish-march-2",
+    "level": 7,
+    "title": "Turkish March",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "from the Sonata in A, K. 331, section in A major",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1050521",
+    "keys": 177
+  },
+  {
+    "id": "mozart-sonata-c-2",
+    "level": 7,
+    "title": "Sonata in C, K. 545",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "first movement, second theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/539",
+    "keys": 295
+  },
+  {
+    "id": "pathetique-adagio",
+    "level": 7,
+    "title": "Pathétique Sonata",
+    "composer": "Ludwig van Beethoven",
+    "part": "slow movement, theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6428530",
+    "keys": 265
+  },
+  {
+    "id": "pleading-child",
+    "level": 7,
+    "title": "Pleading Child, Op. 15 No. 4",
+    "composer": "Robert Schumann",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4778176",
+    "keys": 220
+  },
+  {
+    "id": "promenade",
+    "level": 7,
+    "title": "Promenade from Pictures at an Exhibition",
+    "composer": "Modest Mussorgsky",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5952494",
+    "keys": 253
+  },
+  {
+    "id": "pathetique-rondo",
+    "level": 7,
+    "title": "Pathétique Sonata",
+    "composer": "Ludwig van Beethoven",
+    "part": "finale, theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6428530",
+    "keys": 212
+  },
+  {
+    "id": "chopin-nocturne-c-sharp-minor",
+    "level": 7,
+    "title": "Nocturne in C sharp minor, B. 49",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/3884616",
+    "keys": 228
+  },
+  {
+    "id": "chopin-nocturne-e-minor",
+    "level": 7,
+    "title": "Nocturne in E minor, Op. 72 No. 1",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5037212",
+    "keys": 151
+  },
+  {
+    "id": "raindrop-prelude",
+    "level": 7,
+    "title": "Raindrop Prelude, Op. 28 No. 15",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5911434",
+    "keys": 114
+  },
+  {
+    "id": "raindrop-prelude-2",
+    "level": 7,
+    "title": "Raindrop Prelude, Op. 28 No. 15",
+    "composer": "Frédéric Chopin",
+    "part": "middle section",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5911434",
+    "keys": 307
+  },
+  {
+    "id": "chopin-waltz-c-sharp-minor",
+    "level": 7,
+    "title": "Waltz in C sharp minor, Op. 64 No. 2",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6110150",
+    "keys": 155
+  },
+  {
+    "id": "chopin-waltz-c-sharp-minor-2",
+    "level": 7,
+    "title": "Waltz in C sharp minor, Op. 64 No. 2",
+    "composer": "Frédéric Chopin",
+    "part": "second theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6110150",
+    "keys": 161
+  },
+  {
+    "id": "clair-de-lune-opening",
+    "level": 7,
+    "title": "Clair de lune",
+    "composer": "Claude Debussy",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4833422",
+    "keys": 160
+  },
+  {
+    "id": "girl-with-the-flaxen-hair",
+    "level": 7,
+    "title": "The Girl with the Flaxen Hair",
+    "composer": "Claude Debussy",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5125937",
+    "keys": 121
+  },
+  {
+    "id": "entertainer",
+    "level": 7,
+    "title": "The Entertainer",
+    "composer": "Scott Joplin",
+    "part": "main theme",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1341366",
+    "keys": 293
+  },
+  {
+    "id": "mendelssohn-song-19-1",
+    "level": 7,
+    "title": "Song Without Words, Op. 19 No. 1",
+    "composer": "Felix Mendelssohn",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6128307",
+    "keys": 319
+  },
+  {
+    "id": "haydn-sonata-e-minor",
+    "level": 7,
+    "title": "Sonata in E minor, Hob. XVI:34",
+    "composer": "Joseph Haydn",
+    "part": "first movement, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6112463",
+    "keys": 128
+  },
+  {
+    "id": "bach-prelude-d",
+    "level": 7,
+    "title": "Prelude in D, BWV 850",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/719611",
+    "keys": 184
+  },
+  {
+    "id": "bach-prelude-e-minor",
+    "level": 7,
+    "title": "Prelude in E minor, BWV 855",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/719586",
+    "keys": 233
+  },
+  {
+    "id": "bach-fugue-c-minor",
+    "level": 7,
+    "title": "Fugue in C minor, BWV 847",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/719626",
+    "keys": 212
+  },
+  {
+    "id": "scarlatti-sonata-k27",
+    "level": 7,
+    "title": "Sonata in B minor, K. 27",
+    "composer": "Domenico Scarlatti",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/2180221",
+    "keys": 120
+  },
+  {
+    "id": "joplin-solace",
+    "level": 7,
+    "title": "Solace",
+    "composer": "Scott Joplin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/2039191",
+    "keys": 209
+  },
+  {
+    "id": "tempest-sonata",
+    "level": 7,
+    "title": "Tempest Sonata, Op. 31 No. 2",
+    "composer": "Ludwig van Beethoven",
+    "part": "finale, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6360575",
+    "keys": 227
+  },
+  {
+    "id": "fur-elise-3",
+    "level": 7,
+    "title": "Für Elise",
+    "composer": "Ludwig van Beethoven",
+    "part": "last section",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5036717",
+    "keys": 272
   },
   {
     "id": "chopin-nocturne-e-flat",
@@ -210,8 +1448,198 @@
     "title": "Clair de lune",
     "composer": "Claude Debussy",
     "part": "middle section",
+    "slurs": false,
     "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4833422",
     "keys": 147
+  },
+  {
+    "id": "maple-leaf-rag",
+    "level": 8,
+    "title": "Maple Leaf Rag",
+    "composer": "Scott Joplin",
+    "part": "first strain",
+    "source": "Public domain transcription from PDMX, musescore.com/score/145724",
+    "keys": 275
+  },
+  {
+    "id": "maple-leaf-rag-2",
+    "level": 8,
+    "title": "Maple Leaf Rag",
+    "composer": "Scott Joplin",
+    "part": "second strain",
+    "source": "Public domain transcription from PDMX, musescore.com/score/145724",
+    "keys": 284
+  },
+  {
+    "id": "liebestraum",
+    "level": 8,
+    "title": "Liebestraum No. 3",
+    "composer": "Franz Liszt",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1578986",
+    "keys": 175
+  },
+  {
+    "id": "sugar-plum-fairy",
+    "level": 8,
+    "title": "Dance of the Sugar Plum Fairy",
+    "composer": "Pyotr Ilyich Tchaikovsky",
+    "part": "main theme",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1270291",
+    "keys": 312
+  },
+  {
+    "id": "grande-valse-brillante",
+    "level": 8,
+    "title": "Grande valse brillante, Op. 18",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5833250",
+    "keys": 179
+  },
+  {
+    "id": "chopin-nocturne-b-flat-minor",
+    "level": 8,
+    "title": "Nocturne in B flat minor, Op. 9 No. 1",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/3705461",
+    "keys": 164
+  },
+  {
+    "id": "suite-bergamasque-prelude",
+    "level": 8,
+    "title": "Prélude from Suite bergamasque",
+    "composer": "Claude Debussy",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4794865",
+    "keys": 103
+  },
+  {
+    "id": "suite-bergamasque-passepied",
+    "level": 8,
+    "title": "Passepied from Suite bergamasque",
+    "composer": "Claude Debussy",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1468996",
+    "keys": 210
+  },
+  {
+    "id": "brahms-intermezzo-a",
+    "level": 8,
+    "title": "Intermezzo in A, Op. 118 No. 2",
+    "composer": "Johannes Brahms",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/3378576",
+    "keys": 236
+  },
+  {
+    "id": "ravel-pavane",
+    "level": 8,
+    "title": "Pavane pour une infante défunte",
+    "composer": "Maurice Ravel",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4810274",
+    "keys": 192
+  },
+  {
+    "id": "pineapple-rag",
+    "level": 8,
+    "title": "Pineapple Rag",
+    "composer": "Scott Joplin",
+    "part": "first strain",
+    "source": "Public domain transcription from PDMX, musescore.com/score/332671",
+    "keys": 251
+  },
+  {
+    "id": "easy-winners",
+    "level": 8,
+    "title": "The Easy Winners",
+    "composer": "Scott Joplin",
+    "part": "first strain",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/249321",
+    "keys": 279
+  },
+  {
+    "id": "mozart-sonata-a-minor",
+    "level": 8,
+    "title": "Sonata in A minor, K. 310",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "first movement, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5979450",
+    "keys": 212
+  },
+  {
+    "id": "mozart-sonata-c-330",
+    "level": 8,
+    "title": "Sonata in C, K. 330",
+    "composer": "Wolfgang Amadeus Mozart",
+    "part": "first movement, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5642220",
+    "keys": 268
+  },
+  {
+    "id": "schubert-impromptu-g-flat",
+    "level": 8,
+    "title": "Impromptu in G flat, Op. 90 No. 3",
+    "composer": "Franz Schubert",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5232168",
+    "keys": 231
+  },
+  {
+    "id": "rachmaninoff-elegie",
+    "level": 8,
+    "title": "Élégie, Op. 3 No. 1",
+    "composer": "Sergei Rachmaninoff",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5045949",
+    "keys": 256
+  },
+  {
+    "id": "hungarian-dance-1",
+    "level": 8,
+    "title": "Hungarian Dance No. 1",
+    "composer": "Johannes Brahms",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1386646",
+    "keys": 225
+  },
+  {
+    "id": "hungarian-dance-5",
+    "level": 8,
+    "title": "Hungarian Dance No. 5",
+    "composer": "Johannes Brahms",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6170806",
+    "keys": 151
+  },
+  {
+    "id": "doctor-gradus",
+    "level": 8,
+    "title": "Doctor Gradus ad Parnassum",
+    "composer": "Claude Debussy",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/29514",
+    "keys": 192
+  },
+  {
+    "id": "debussy-arabesque-2",
+    "level": 8,
+    "title": "Arabesque No. 2",
+    "composer": "Claude Debussy",
+    "part": "opening",
+    "source": "Public domain transcription from PDMX, musescore.com/score/4242556",
+    "keys": 322
+  },
+  {
+    "id": "chopin-ballade-1",
+    "level": 8,
+    "title": "Ballade No. 1, Op. 23",
+    "composer": "Frédéric Chopin",
+    "part": "first theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/2182146",
+    "keys": 139
   },
   {
     "id": "fantaisie-impromptu",
@@ -232,6 +1660,195 @@
     "keys": 345
   },
   {
+    "id": "chopin-etude-10-3",
+    "level": 9,
+    "title": "Étude in E, Op. 10 No. 3",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6075555",
+    "keys": 162
+  },
+  {
+    "id": "chopin-etude-25-1",
+    "level": 9,
+    "title": "Étude in A flat, Op. 25 No. 1",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/3884591",
+    "keys": 385
+  },
+  {
+    "id": "chopin-etude-25-2",
+    "level": 9,
+    "title": "Étude in F minor, Op. 25 No. 2",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6197074",
+    "keys": 145
+  },
+  {
+    "id": "chopin-etude-25-7",
+    "level": 9,
+    "title": "Étude in C sharp minor, Op. 25 No. 7",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6064729",
+    "keys": 187
+  },
+  {
+    "id": "chopin-etude-10-6",
+    "level": 9,
+    "title": "Étude in E flat minor, Op. 10 No. 6",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6198821",
+    "keys": 254
+  },
+  {
+    "id": "chopin-nocturne-c-minor",
+    "level": 9,
+    "title": "Nocturne in C minor, Op. 48 No. 1",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1978851",
+    "keys": 278
+  },
+  {
+    "id": "chopin-nocturne-d-flat",
+    "level": 9,
+    "title": "Nocturne in D flat, Op. 27 No. 2",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4910730",
+    "keys": 152
+  },
+  {
+    "id": "toccata-d-minor",
+    "level": 9,
+    "title": "Toccata in D minor, BWV 565",
+    "composer": "Johann Sebastian Bach",
+    "part": "opening, piano arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5522509",
+    "keys": 349
+  },
+  {
+    "id": "toccata-d-minor-2",
+    "level": 9,
+    "title": "Toccata in D minor, BWV 565",
+    "composer": "Johann Sebastian Bach",
+    "part": "Allegro, piano arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5522509",
+    "keys": 300
+  },
+  {
+    "id": "scriabin-etude-2-1",
+    "level": 9,
+    "title": "Étude in C sharp minor, Op. 2 No. 1",
+    "composer": "Alexander Scriabin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6053837",
+    "keys": 209
+  },
+  {
+    "id": "rachmaninoff-prelude-g-minor",
+    "level": 9,
+    "title": "Prelude in G minor, Op. 23 No. 5",
+    "composer": "Sergei Rachmaninoff",
+    "part": "opening",
+    "source": "Public domain transcription from PDMX, musescore.com/score/1052311",
+    "keys": 251
+  },
+  {
+    "id": "rachmaninoff-prelude-d",
+    "level": 9,
+    "title": "Prelude in D, Op. 23 No. 4",
+    "composer": "Sergei Rachmaninoff",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6279104",
+    "keys": 233
+  },
+  {
+    "id": "rachmaninoff-prelude-b-minor",
+    "level": 9,
+    "title": "Prelude in B minor, Op. 32 No. 10",
+    "composer": "Sergei Rachmaninoff",
+    "part": "opening",
+    "source": "Public domain transcription from PDMX, musescore.com/score/2425281",
+    "keys": 202
+  },
+  {
+    "id": "rachmaninoff-moment-musical-3",
+    "level": 9,
+    "title": "Moment musical in B minor, Op. 16 No. 3",
+    "composer": "Sergei Rachmaninoff",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6261344",
+    "keys": 302
+  },
+  {
+    "id": "rachmaninoff-moment-musical-5",
+    "level": 9,
+    "title": "Moment musical in D flat, Op. 16 No. 5",
+    "composer": "Sergei Rachmaninoff",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6210276",
+    "keys": 154
+  },
+  {
+    "id": "flight-of-the-bumblebee",
+    "level": 9,
+    "title": "Flight of the Bumblebee",
+    "composer": "Nikolai Rimsky-Korsakov",
+    "part": "opening, piano arrangement",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/4413561",
+    "keys": 236
+  },
+  {
+    "id": "chopin-prelude-d-minor",
+    "level": 9,
+    "title": "Prelude in D minor, Op. 28 No. 24",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5828624",
+    "keys": 204
+  },
+  {
+    "id": "moonlight-sonata-finale-2",
+    "level": 9,
+    "title": "Moonlight Sonata, finale",
+    "composer": "Ludwig van Beethoven",
+    "part": "second theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5221671",
+    "keys": 282
+  },
+  {
+    "id": "fantaisie-impromptu-2",
+    "level": 9,
+    "title": "Fantaisie-Impromptu, Op. 66",
+    "composer": "Frédéric Chopin",
+    "part": "second theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6219891",
+    "keys": 337
+  },
+  {
+    "id": "liebestraum-2",
+    "level": 9,
+    "title": "Liebestraum No. 3",
+    "composer": "Franz Liszt",
+    "part": "second verse",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6282292",
+    "keys": 257
+  },
+  {
+    "id": "chopin-prelude-g-sharp-minor",
+    "level": 9,
+    "title": "Prelude in G sharp minor, Op. 28 No. 12",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6272693",
+    "keys": 139
+  },
+  {
     "id": "la-campanella",
     "level": 10,
     "title": "La campanella",
@@ -248,5 +1865,212 @@
     "part": "opening",
     "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5807005",
     "keys": 464
+  },
+  {
+    "id": "chopin-etude-10-1",
+    "level": 10,
+    "title": "Étude in C, Op. 10 No. 1",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6040694",
+    "keys": 272
+  },
+  {
+    "id": "chopin-etude-10-4",
+    "level": 10,
+    "title": "Étude in C sharp minor, Op. 10 No. 4",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5820504",
+    "keys": 208
+  },
+  {
+    "id": "chopin-etude-10-5",
+    "level": 10,
+    "title": "Étude in G flat, Op. 10 No. 5",
+    "composer": "Frédéric Chopin",
+    "part": "“Black Keys”, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5815407",
+    "keys": 321
+  },
+  {
+    "id": "chopin-etude-10-8",
+    "level": 10,
+    "title": "Étude in F, Op. 10 No. 8",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6110403",
+    "keys": 307
+  },
+  {
+    "id": "chopin-etude-10-11",
+    "level": 10,
+    "title": "Étude in E flat, Op. 10 No. 11",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6043049",
+    "keys": 286
+  },
+  {
+    "id": "chopin-etude-25-6",
+    "level": 10,
+    "title": "Étude in G sharp minor, Op. 25 No. 6",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6036358",
+    "keys": 312
+  },
+  {
+    "id": "chopin-etude-25-8",
+    "level": 10,
+    "title": "Étude in D flat, Op. 25 No. 8",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6049668",
+    "keys": 184
+  },
+  {
+    "id": "chopin-etude-25-11",
+    "level": 10,
+    "title": "Étude in A minor, Op. 25 No. 11",
+    "composer": "Frédéric Chopin",
+    "part": "“Winter Wind”, main theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6033733",
+    "keys": 261
+  },
+  {
+    "id": "chopin-etude-25-12",
+    "level": 10,
+    "title": "Étude in C minor, Op. 25 No. 12",
+    "composer": "Frédéric Chopin",
+    "part": "“Ocean”, continued",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/3884596",
+    "keys": 320
+  },
+  {
+    "id": "chopin-prelude-b-flat-minor",
+    "level": 10,
+    "title": "Prelude in B flat minor, Op. 28 No. 16",
+    "composer": "Frédéric Chopin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6254698",
+    "keys": 234
+  },
+  {
+    "id": "hungarian-rhapsody-2",
+    "level": 10,
+    "title": "Hungarian Rhapsody No. 2",
+    "composer": "Franz Liszt",
+    "part": "theme of the Friska",
+    "source": "Public domain transcription from PDMX, musescore.com/score/2577171",
+    "keys": 201
+  },
+  {
+    "id": "mazeppa",
+    "level": 10,
+    "title": "Mazeppa",
+    "composer": "Franz Liszt",
+    "part": "main theme",
+    "source": "Public domain transcription from PDMX, musescore.com/score/3630651",
+    "keys": 290
+  },
+  {
+    "id": "gnomenreigen",
+    "level": 10,
+    "title": "Gnomenreigen",
+    "composer": "Franz Liszt",
+    "part": "second theme",
+    "source": "Public domain transcription from PDMX, musescore.com/score/2971521",
+    "keys": 217
+  },
+  {
+    "id": "paganini-etude-6",
+    "level": 10,
+    "title": "Grandes études de Paganini No. 6",
+    "composer": "Franz Liszt",
+    "part": "first variation",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5849889",
+    "keys": 209
+  },
+  {
+    "id": "transcendental-etude-10",
+    "level": 10,
+    "title": "Transcendental Étude No. 10",
+    "composer": "Franz Liszt",
+    "part": "main theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6345138",
+    "keys": 394
+  },
+  {
+    "id": "wilde-jagd",
+    "level": 10,
+    "title": "Transcendental Étude No. 8",
+    "composer": "Franz Liszt",
+    "part": "“Wilde Jagd”, opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6338294",
+    "keys": 420
+  },
+  {
+    "id": "scriabin-etude-8-12",
+    "level": 10,
+    "title": "Étude in D sharp minor, Op. 8 No. 12",
+    "composer": "Alexander Scriabin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6325171",
+    "keys": 235
+  },
+  {
+    "id": "scriabin-etude-42-5",
+    "level": 10,
+    "title": "Étude in C sharp minor, Op. 42 No. 5",
+    "composer": "Alexander Scriabin",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6328186",
+    "keys": 397
+  },
+  {
+    "id": "rachmaninoff-moment-musical-4",
+    "level": 10,
+    "title": "Moment musical in E minor, Op. 16 No. 4",
+    "composer": "Sergei Rachmaninoff",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/6058350",
+    "keys": 246
+  },
+  {
+    "id": "heroic-polonaise",
+    "level": 10,
+    "title": "Heroic Polonaise, Op. 53",
+    "composer": "Frédéric Chopin",
+    "part": "main theme",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1800506",
+    "keys": 238
+  },
+  {
+    "id": "chopin-ballade-1-coda",
+    "level": 10,
+    "title": "Ballade No. 1, Op. 23",
+    "composer": "Frédéric Chopin",
+    "part": "coda",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/2182146",
+    "keys": 175
+  },
+  {
+    "id": "la-campanella-2",
+    "level": 10,
+    "title": "La campanella",
+    "composer": "Franz Liszt",
+    "part": "first variation",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5570847",
+    "keys": 316
+  },
+  {
+    "id": "revolutionary-etude-2",
+    "level": 10,
+    "title": "Revolutionary Étude, Op. 10 No. 12",
+    "composer": "Frédéric Chopin",
+    "part": "continued",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/5807005",
+    "keys": 448
   }
 ]
