@@ -38,6 +38,32 @@ describe('markPerformance', () => {
     expect(mark(groups, heard, () => 0.01).marks[1]).toEqual(['hit', 'missed', 'hit']);
   });
 
+  test('trusts a repeated chord note on less evidence than a new one', () => {
+    const groups = scoreOf([48, 55, 64], [48, 55, 64], [50, 57, 65]);
+    const heard = played([[48, 55, 64], [48, 64], [50, 65]]);
+    const { marks } = mark(groups, heard, () => 0.01);
+    expect(marks[1]).toEqual(['hit', 'hit', 'hit']);
+    expect(marks[2]).toEqual(['hit', 'missed', 'hit']);
+  });
+
+  test('finds a single note that was too faint to be picked out', () => {
+    const heard = played(SCALE).filter((_, i) => i !== 3);
+    const faint: Evidence = (midi, from, to) => (midi === 65 && from < 2.5 && to > 2.5 ? 0.03 : 0.001);
+    expect(mark(scoreOf(...SCALE), heard, faint).marks.flat().every((m) => m === 'hit')).toBe(true);
+    expect(mark(scoreOf(...SCALE), heard, () => 0.001).marks[3]).toEqual(['missed']);
+  });
+
+  test('accepts two hands that are not quite together', () => {
+    const run = [[48], [72], [52], [74], [55], [76]];
+    const heard = played(run, 0.08);
+    // The left hand's E comes just after the right hand's D instead of just before it.
+    heard[2] = { ...heard[2]!, time: heard[3]!.time + 0.03 };
+    heard.sort((a, b) => a.time - b.time);
+    const { marks, wrong } = mark(scoreOf(...run), heard);
+    expect(marks.flat().every((m) => m === 'hit')).toBe(true);
+    expect(wrong).toEqual([]);
+  });
+
   test('does not let the next strike of a key stand in for a missed one', () => {
     const groups = scoreOf([48, 60], [48, 60], [50, 62]);
     const heard = played([[48], [48, 60], [50, 62]], 0.25);

@@ -19,19 +19,28 @@ export interface Marking {
 export interface MarkingRules {
   /** Evidence needed for a missing chord note when the rest of its chord was heard. */
   rescueInChord: number;
+  /** The same, for a note repeated from the chord before. Its string is still ringing, which hides a soft strike. */
+  rescueRepeated: number;
   /** The same, for a note that hides among the overtones of a lower one, such as the top of an octave. */
   rescueOvertone: number;
   /** Evidence needed when nothing else was struck at that moment. */
   rescueAlone: number;
+  /** The same, for a note that could be an overtone of the one before or after. */
+  rescueEcho: number;
   /** Evidence must also reach this share of the key beside it, because striking F sharp sounds a little like a G. */
   rescueBeside: number;
+  /** A printed note may come this many seconds early or, within a chord, late. */
+  early: number;
+  late: number;
+  /** Confidence a note needs to be accepted out of order. */
+  strayFrom: number;
   /** Confidence needed before an unexpected note counts against the player. */
   wrongFrom: number;
   /** The same, for a pitch the piano may still be sounding by itself, or one far from anything printed nearby. */
   doubtfulFrom: number;
 }
 
-export const RULES: MarkingRules = { rescueInChord: 0.04, rescueOvertone: 0.02, rescueAlone: 0.12, rescueBeside: 0.2, wrongFrom: 0.65, doubtfulFrom: 0.85 };
+export const RULES: MarkingRules = { rescueInChord: 0.03, rescueRepeated: 0.008, rescueOvertone: 0.02, rescueAlone: 0.015, rescueEcho: 0.03, rescueBeside: 0.2, early: 0.12, late: 0.35, strayFrom: 0.2, wrongFrom: 0.65, doubtfulFrom: 0.85 };
 
 /** Semitones from a string to the overtones most often mistaken for a separate note. */
 const OVERTONES = [12, 19, 24, 28, 31, 34, 36];
@@ -64,24 +73,53 @@ export function markPerformance(
     strikes.set(p.heard.midi, [...(strikes.get(p.heard.midi) ?? []), p.heard.time]);
   }
 
-  // Look again, with the benefit of the score, for notes that were passed over.
+  const used = new Set(placed.map((p) => p.heard));
+  const strike = (g: number, k: number, midi: number, time: number) => {
+    marks[g]![k] = 'hit';
+    strikes.set(midi, [...(strikes.get(midi) ?? []), time]);
+  };
+
+  // At speed, two hands drift apart by more than the time between their notes. The follower reads strictly in order, so
+  // it skips a note that came early or late. Give those back to the score.
+  const due = groups.map((_, g) => (g <= reached ? expected(groups, times, g) : null));
   for (let g = 0; g <= reached; g++) {
     groups[g]!.keys.forEach((key, k) => {
-      if (marks[g]![k] !== 'missed') return;
+      if (marks[g]![k] !== 'missed' || due[g] == null) return;
+      const [from, to] = [due[g]! - rules.early, due[g]! + (times[g] == null ? rules.early : rules.late)];
+      let best: HeardNote | null = null;
+      for (const h of heard) {
+        if (h.time > to) break;
+        if (h.midi !== key.midi || h.time < from || h.confidence < rules.strayFrom || used.has(h)) continue;
+        if (!best || Math.abs(h.time - due[g]!) < Math.abs(best.time - due[g]!)) best = h;
+      }
+      if (!best) return;
+      used.add(best);
+      strike(g, k, key.midi, best.time);
+    });
+  }
+
+  // Look again, with the benefit of the score, for notes too faint to have been picked out.
+  for (let g = 0; g <= reached; g++) {
+    groups[g]!.keys.forEach((key, k) => {
+      if (marks[g]![k] !== 'missed' || due[g] == null) return;
       const at = times[g];
       let from: number, to: number, needed: number;
       if (at != null) {
         const hidden = groups[g]!.keys.some((o, j) => marks[g]![j] === 'hit' && OVERTONES.includes(key.midi - o.midi));
-        [from, to, needed] = [at - 0.1, at + 0.2, hidden ? rules.rescueOvertone : rules.rescueInChord];
+        const held = groups[g - 1]?.keys.findIndex((o) => o.midi === key.midi) ?? -1;
+        const repeated = held >= 0 && marks[g - 1]![held] === 'hit' && 2 * marks[g]!.filter((m) => m === 'hit').length >= marks[g]!.length - 1;
+        [from, to, needed] = [at - 0.1, at + 0.2, repeated ? rules.rescueRepeated : hidden ? rules.rescueOvertone : rules.rescueInChord];
       } else {
         const before = lastTime(times, g - 1, -1);
         const after = lastTime(times, g + 1, 1);
         if (before == null || after == null) return;
-        [from, to, needed] = [before + 0.05, after - 0.05, rules.rescueAlone];
+        // An overtone of a neighbouring note can pass for this one.
+        const echo = [g - 1, g + 1].some((x) => groups[x]?.keys.some((o) => OVERTONES.includes(key.midi - o.midi)));
+        [from, to, needed] = [Math.min(before + 0.05, due[g]! - 0.05), Math.max(after - 0.05, due[g]! + 0.05), echo ? rules.rescueEcho : rules.rescueAlone];
       }
       // Don't let another strike of the same key stand in for this one.
       for (const t of strikes.get(key.midi) ?? []) {
-        if (at != null ? t > at : t > (from + to) / 2) to = Math.min(to, t - 0.08);
+        if (t > (at ?? (from + to) / 2)) to = Math.min(to, t - 0.08);
         else from = Math.max(from, t + 0.08);
       }
       if (to <= from) return;
@@ -91,7 +129,6 @@ export function markPerformance(
   }
 
   const wrong: WrongNote[] = [];
-  const used = new Set(placed.map((p) => p.heard));
   if (placed.length) {
     const start = placed[0]!.heard.time;
     const end = placed[placed.length - 1]!.heard.time;
@@ -108,6 +145,16 @@ export function markPerformance(
     }
   }
   return { marks, times, wrong };
+}
+
+/** When a group was struck, or would have been going by the groups around it. */
+function expected(groups: readonly ScoreGroup[], times: readonly (number | null)[], g: number): number | null {
+  if (times[g] != null) return times[g]!;
+  const before = times.findLastIndex((t, i) => i < g && t != null);
+  const after = times.findIndex((t, i) => i > g && t != null);
+  if (before < 0 || after < 0) return null;
+  const share = (groups[g]!.onset - groups[before]!.onset) / (groups[after]!.onset - groups[before]!.onset);
+  return times[before]! + share * (times[after]! - times[before]!);
 }
 
 /** Whether this could be a string already sounding: the same note as before, or an overtone of one just played. */
