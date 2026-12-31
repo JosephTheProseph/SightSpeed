@@ -15,7 +15,7 @@ import { levels, library } from './library.ts';
 import { saveTake } from './save.ts';
 import { nextSheet, openSheet, type Sheet } from './stand.ts';
 import { addResult, addSteps, loadSettings, markSeen, pastResults, pastSteps, saveSettings } from './store.ts';
-import { liftCurtain } from './ui/curtain.ts';
+import { curtainUp, liftCurtain } from './ui/curtain.ts';
 import { byId, el } from './ui/dom.ts';
 import { explain } from './ui/explain.ts';
 import { spinOnClick } from './ui/logo.ts';
@@ -134,9 +134,9 @@ async function turnTo(coming: Promise<Sheet>, message = LISTENING): Promise<void
     enter('off');
     say(INVITATION);
   }
-  // Have the next one drawn before it is wanted.
+  // Have the next one drawn before it is wanted, but not while the curtain is going up. Drawing holds up everything else.
   upNext = nextSheet(settings.mode, settings.level, sheet);
-  upNext.then((s) => (turn === turns ? view.prepare(s.mei) : undefined)).catch(() => {});
+  Promise.all([upNext, curtainUp]).then(([s]) => (turn === turns ? view.prepare(s.mei) : undefined)).catch(() => {});
 }
 
 function describe({ mode, level, title, about, credit, excerpt }: Sheet): void {

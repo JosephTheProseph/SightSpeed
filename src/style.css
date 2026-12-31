@@ -89,13 +89,13 @@ body[data-page='stats'] .sheet {
   --large: clamp(220px, 48vh, 480px);
 }
 
-.loading .home {
-  --height: var(--large);
+/* Its place in the header stays free, so that the rest of the page is laid out once and for all. */
+.loading .logo {
   position: fixed;
   top: 50%;
   left: 50%;
   z-index: 11;
-  padding: 0;
+  height: var(--large);
   transform: translate(-50%, -50%);
 }
 
@@ -168,7 +168,7 @@ body:not(.loading, .lifting) .curtain {
   --space: calc(var(--height) * 165 / 1205);
   position: relative;
   grid-row: 1 / span 4;
-  width: fit-content;
+  width: calc(var(--height) * 505 / 1205 + 1.25rem + var(--gutter));
   height: var(--height);
   padding: 0 1.25rem 0 var(--gutter);
 }
@@ -201,9 +201,12 @@ body:not(.loading, .lifting) .curtain {
   transform: rotate(var(--turn, 0deg));
 }
 
-/* The whole of the watch can be clicked, not only its hands. See logo.ts. */
+/* The whole of the watch can be clicked, not only its hands, but not before it has settled in its place. See logo.ts. */
 .watch {
   fill: none;
+}
+
+body:not(.loading, .lifting) .watch {
   pointer-events: all;
 }
 
