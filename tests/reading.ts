@@ -32,7 +32,7 @@ export function readPage(mei: string): Map<string, number> {
             const id = n.getAttribute('xml:id')!;
             notes.push({ id, bar, staff: at, at: now, step: n.getAttribute('pname')!, octave: Number(n.getAttribute('oct')), sign, held: held.has(id), key: keys[at]! });
           } else for (const c of elements(n)) visit(c, at, inside || grace || n.nodeName === 'chord');
-          if (!inside && !grace && ['note', 'chord', 'rest', 'space'].includes(n.nodeName)) now += Number(n.getAttribute('dur.ppq'));
+          if (!inside && !grace && ['note', 'chord', 'rest', 'space'].includes(n.nodeName)) now += Number(n.getAttribute('dur.ppq') ?? 4 / Number(n.getAttribute('dur')));
         };
         visit(layer, staff.getAttribute('n')!, false);
         barEnd = Math.max(barEnd, now);

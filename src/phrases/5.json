@@ -1,0 +1,140 @@
+[
+ {
+  "title": "Gymnopédie No. 1",
+  "composer": "Erik Satie",
+  "key": 2,
+  "steps": "/G2 /B3+D4+F#4 /D2 /A3+C#4+F#4 /G2 /B3+D4+F#4 /D2 /A3+C#4+F#4 /G2 F#5/B3+D4+F#4 A5/ G5/D2 F#5/A3+C#4+F#4 C#5/ B4/G2 C#5/B3+D4+F#4 D5/ A4/D2 /A3+C#4+F#4 F#4/G2 /B3+D4+F#4 /D2 /A3+C#4+F#4 /G2 /B3+D4+F#4 /D2 /A3+C#4+F#4 /G2 F#5/B3+D4+F#4 A5/ G5/D2 F#5/A3+C#4+F#4 C#5/ B4/G2 C#5/B3+D4+F#4 D5/ A4/D2 /A3+C#4+F#4 C#5/F#2 /A3+C#4+F#4 F#5/B1 /B3+D4+F#4 E4/E2 /G3+B3 /E2 /B3+D4+G4 /D2 /F3+A3+D4"
+ },
+ {
+  "title": "Gymnopédie No. 1",
+  "composer": "Erik Satie",
+  "key": 2,
+  "steps": "A4/A1 B4/A3+C4+E4 C5/ E5/D2 D5/G3+B3+E4 B4/ D5/D2 E4+C5/D3+G3+B3 B4/ D5/D2 /C3+E3+A3 /D2 /C3+F#3+A3 D5/ E5/D2 F5/A3+C4+F4 G5/ A5/D2 C5/A3+C4+E4 D5/ E5/D2 E4+D5/D3+G3+B3 B4/ D5/D2 /C3+E3+A3 /D2 /C3+F#3+A3 D5/ G5/E2 /B3+E4+G4 F#5/F#2 /A3+C#4+F#4 B4/B1 A4/B3+D4+F#4 B4/ C#5/E2 D5/C#4+E4+A4 E5/ C#5/E2 D5/A3+C#4+F#4+A4 E5/ F#4/E2 /B2+A3+D4 /E3+B3+D4+G4 C4+E4+A4+C5/A2+G3 D4+F#4+A4+D5/D2+A2+D3"
+ },
+ {
+  "title": "Waltz in A minor, B. 150",
+  "composer": "Frédéric Chopin",
+  "key": 0,
+  "steps": "E4/ A4/A1,B4/ C5/A3+C4+E4 C5/A3+C4+E4 D5/D2,E5/ F5/A3+D4+F4 /A3+D4+F4 B4/G2,C5/ D5/G3+B3+F4,A5/ G5/G3+B3+F4,F5/ E5/C3,D#5/ E5/G3+C4+E4 /G3+C4+E4 A4/A2,B4/ C5/A3+C4+E4 C5/A3+C4+E4 D5/D2,E5/ F5/A3+D4+F4 /A3+D4+F4 B4/G2,C5/ D5/G3+B3+F4,A5/ G5/G3+B3+F4,B4/ C5/C3 /G3+C4+E4 E4/ A4/A1,B4/ C5/A3+C4+E4 C5/A3+C4+E4 D5/D2,E5/ F5/A3+D4+F4 /A3+D4+F4 B4/G2,C5/ D5/G3+B3+F4,A5/ G5/G3+B3+F4,F5/ E5/C3,D#5/ E5/G3+C4+E4 /G3+C4+E4 C5/A2,D5/ E5/A3+C4+E4 E5/A3+C4+E4 F5/D2,G5/ A5/A3+D4+F4 /A3+D4+F4 G5/G2 F#5/G3+B3+F4,G5/ D6/G3+B3+F4,F5/ E5/C3 /G3+C4+E4 /G3+C4+E4"
+ },
+ {
+  "title": "Prelude in A, Op. 28 No. 7",
+  "composer": "Frédéric Chopin",
+  "key": 3,
+  "steps": "E4/ C#5/E2,D5/ D4+G#4+B4/E3+E4 D4+G#4+B4/E3+E4 D4+G#4+B4/E3+E4 D5+F#5/ B#4+D#5/A2,C#5+E5/ C#5+A5/A3+E4 C#5+A5/A3+E4 C#5+A5/A3+E4 E4+C#5/ C#4+A#4/E2,D4+B4/ F#4+D5/E3+B3 F#4+D5/E3+B3 F#4+D5/E3+B3 D4+G#4/ D4+G#4/A1,C#4+A4/ C#4+C#5/E3+A3+E4 C#4+C#5/E3+A3+E4 C#4+C#5/E3+A3+E4 E4/ G#4+C#5/E2,D5/ D4+G#4+B4/E3+E4 D4+G#4+B4/E3+E4 D4+G#4+B4/E3+E4 D5+F#5/ B#4+D#5/A2,C#5+E5/ A5+C#6/A3+E4+A4 C#5+E5+A5+C#6/A3+E4+A4 A#4+C#5+E5+A#5+C#6/F#3+C#4+E4+F#4 A#4+C#5/ A#4+C#5/B1,B4+D5/ B4+F#5/F#3+D4 A4+F#5/F#3+B3+D4 G#4+F#5/E3+B3+D4 D4+G#4/ D4+B4/A1,C#4+A4/ A4+C#5+A5/E3+A3+E4 C#5+A5/A3+E4 C#5+A5/A3+E4"
+ },
+ {
+  "title": "Prelude in E minor, Op. 28 No. 4",
+  "composer": "Frédéric Chopin",
+  "key": 1,
+  "steps": "B3/,B4/ B4/G3+B3+E4,/G3+B3+E4 /G3+B3+E4,/G3+B3+E4 /G3+B3+E4,/G3+B3+E4 C5/G3+B3+E4,/G3+B3+E4 B4/F#3+A3+E4,/F#3+A3+E4 /F#3+A3+E4,/F#3+A3+E4 /F#3+A3+D#4,/F#3+A3+D#4 C5/F#3+A3+D#4,/F#3+A3+D#4 B4/F3+A3+D#4,/F3+A3+D#4 /F3+A3+D#4,/F3+A3+D#4 /F3+A3+D4,/F3+A3+D4 C5/F3+G#3+D4,/F3+G#3+D4 B4/E3+G#3+D4,/E3+G#3+D4 /E3+G#3+D4,/E3+G#3+D4 /E3+G3+D4,/E3+G3+D4 Bb4/E3+G3+C#4,/E3+G3+C#4 A4/E3+G3+C4,/E3+G3+C4 /E3+G3+C4,/E3+G3+C4 /E3+F#3+C4,/E3+F#3+C4 B4/E3+F#3+C4,/E3+F#3+C4 A4/E3+F#3+C4,/E3+F#3+C4 /E3+F#3+C4,/E3+F#3+C4 /D#3+F#3+C4,/D#3+F#3+C4 B4/D#3+F#3+C4,/D#3+F#3+C4 A4/D3+F#3+C4,/D3+F#3+C4 /D3+F#3+C4,/D3+F#3+C4 /D3+F#3+C4,/D3+F#3+C4 B4/D3+F#3+C4,/D3+F#3+C4,A4/ A4/D3+F3+C4,/D3+F3+C4 /D3+F3+C4,/D3+F3+C4 /D3+F3+B3,/D3+F3+B3 G#4/D3+F3+B3,/D3+F3+B3 /C3+E3+B3,/C3+E3+B3 A4/C3+E3+A3,B4/C3+E3+A3 D5/C3+E3+A3,C5/C3+E3+A3 E4/C3+E3+A3,A4/C3+E3+A3 F#4/B2+E3+A3,/B2+E3+A3 /B2+D#3+A3,/B2+D#3+A3 /C3+E3+A3,/C3+E3+A3 A4/C3+E3+A3,/C3+E3+A3 F#4/B2+D#3+A3,/B2+D#3+A3 /B2+D#3+A3,/B2+D#3+A3 /C3+E3+A3,/C3+E3+A3 A4/C3+E3+A3,/C3+E3+A3 G4/B2+D#3+A3,F#4/ C4/,B3/ D#4/,F#4/ D5/,C5/ B4/"
+ },
+ {
+  "title": "Gymnopédie No. 3",
+  "composer": "Erik Satie",
+  "key": 0,
+  "steps": "/A2 C4+E4+A4/ /D2 B3+E4+G4/ /A2 C4+E4+A4/ /D2 B3+E4+G4/ A5/A2 C4+E4+A4/ G5/C3 C4+E4+A4+F5/ E5/ D5/G2 Bb3+D4+G4+E5/ F5/ E5/D2 A3+D4+F4+D5/ C5/ E5/A2 A3+C4+E4/ G5/E2 G3+B3+E4/ G5/ D5/G2 F4+A4/D3+G3+B3 /D2 A3+C4+F4/ D5/G2 F4+A4/D3+G3+B3 /D2 A3+C4+F4+C5/ F5/ G5/G1 B3+E4+G4/ A5/ D5/G1 A3+C4+F4+E5/ F5/ B4/G1 A3+C4+E4+A4/ G4/ A4/D2 A3+C4+F4/ D4/G1 A3+C4+F4/ /G1 B3+E4+G4/ E5/C2 C4+E4+A4/ F5/E2 B3+E4+G4+G5/ F5/ E5/C2 C4+E4+A4+D5/ E5/ /E2 B3+E4+G4/ /C2 C4+E4+A4+D5/ C5/ B4/E2 B3+E4+G4+C5/ B4/ A4/A2 A3+C4+F4/"
+ },
+ {
+  "title": "Gnossienne No. 1",
+  "composer": "Erik Satie",
+  "key": 0,
+  "steps": "/A3 E5/C4+E4,G5/ F#5/ E5/C4+E4 D#5/A3 /C4+E4 D#5/ /C4+E4 /A3 E5/C4+E4,G5/ F#5/ E5/C4+E4 A5/A3 /C4+E4 A5/ /C4+E4 /A3 E5/C4+E4,G5/ F#5/ E5/C4+E4 D#5/A3 /C4+E4 B4/ /C4+E4 B4/E3 B4/G3+B3 /G3+B3 B4/A3 A4/C4+E4 /C4+E4 /A3 /C4+E4 /C4+E4 D5/D3 /F3+A3 B4/ /F3+A3 D5/D3 /F3+A3 B4/ /F3+A3 B4/A2 A4/E3+A3 /E3+A3 /A2 /E3+A3 /E3+A3"
+ },
+ {
+  "title": "Gnossienne No. 3",
+  "composer": "Erik Satie",
+  "key": 0,
+  "steps": "A5/A2,A5/ D#5/C4+E4+A4,D#5/ F#5/,F#5/ /C4+E4+A4 /A2 E5/C4+E4+A4,E5/ D#5/,D#5/ C5/C4+E4+A4,C5/ B4/E2,B4/ /G3+B3+E4 /G3+B3+E4 /E2 /G3+B3+E4 /G3+B3+E4 A5/A2,A5/ D#5/C4+E4+A4,D#5/ F#5/,F#5/ /C4+E4+A4 /A2 E5/C4+E4+A4,E5/ D#5/,D#5/ C5/C4+E4+A4,C5/ B4/E2,B4/ /G3+B3+E4 /G3+B3+E4 D5/D2 B4/A3+D4+F4,B4/ C5/,C5/ /A3+D4+F4 B4/E2,B4/ /G#3+B3+E4 /G#3+B3+E4 D5/D2 /A3+D4+F4 /A3+D4+F4 /D2 B4/A3+D4+F4,B4/ D5/,D5/ B4/A3+D4+F4,B4/ G#4/D2,A4/ B4/A3+D4+F4,D5/ B4/,A4/ G#4/A3+D4+F4,A4/ B4/D2,D5/ B4/A3+D4+F4,A4/ G#4/,A4/ B4/A3+D4+F4,D5/ F5/A1,F5/ A4/A3+C4+E4,A4/ /A3+C4+E4 /A2 /A3+C4+E4 /A3+C4+E4"
+ },
+ {
+  "title": "Morning Mood from Peer Gynt",
+  "composer": "Edvard Grieg",
+  "key": 0,
+  "steps": "G4/C3+E3+G3,E4/,D4/ C4/,D4/,E4/ G4/C3+E3+G3,E4/,D4/ C4/,D4/,E4/,D4/,E4/ G4/C3+E3+G3,E4/,G4/ A4/A2+C3+E3,E4/,A4/ G4/C3+E3+G3,E4/,D4/ C4/G3,/E3,/D3 G4/C3+E3+G3,E4/,D4/ C4/,D4/,E4/ G4/C3+E3+G3,E4/,D4/ C4/,D4/,E4/,D4/,E4/ G4/C3+E3+G3,E4/,G4/ A4/C3+E3+A3,E4/,A4/ B4/E3+G#3+B3,G#4/,F#4/ E4/B3,/G#3,/F#3 B4/E3+G#3+B3,G#4/,F#4/ E4/,F#4/,G#4/ B4/E3+G#3+B3,G#4/,F#4/ E4/,F#4/,G#4/,F#4/,G#4/ B4/E3+G#3+B3,G#4/,B4/ C5/E3+G#3+C4,G#4/,C5/ B4/E3+G#3+B3,G#4/,F#4/ E4/B3,/G#3,/F#3 B4/E3+G#3+B3,G#4/,F#4/ E4/,F#4/,G#4/ B4/E3+G#3+B3,G#4/,F#4/ E4/,F#4/,G#4/,F#4/,G#4/ B4/E3+G#3+B3,G#4/,B4/ C5/A3+C4+E4,A4/,C5/ D5/G3+B3+D4,B4/,A4/ G4/D4,/B3,/A3"
+ },
+ {
+  "title": "Anitra’s Dance from Peer Gynt",
+  "composer": "Edvard Grieg",
+  "key": 0,
+  "steps": "E5+G#5+B5+E6/E4+B4 /A2 A3+C4/E3 B3+D4/E3,/E3 /A2 C4+E4/E3 D4+F4/E3,/E3 /A2 C4+E4/E3 B3+D4/E3,/E3 /A2 A3+C4/E3 G#3+B3+E4/E3,/E3 A4/A2,G#4/ A4/E3+A3+C4,B4/ C5/E3+B3+D4,D5/ E5/A2,A5/ E5/E3+C4+E4 D5/E3+D4+F4 C5/A2,A5/ C5/E3+C4+E4 B4/E3+B3+D4 A4/A2 /E3+A3+C4 /A3+C4+E4 A4/A2,C5/ A4/A3+C4+F4 G4/G3+C4+E4 F#4/A2,C5/ F#4/F#3+C4+D#4 /F#3+C4+D#4 F4/A2,C5/ F4/A3+C4 E4/G3+C4 D#4/B2,B4/ D#4/F#3+B3 /F#3+B3 B4/B3,A#4/A#3 F#4/F#3,B4/B3 A4/A3,F4/F3 B4/B3,G#4/G#3 E4/E3,B4/B3 G4/G3,D#4/D#3 B4/B3,F#4/F#3 D4/D3,B4/B3 F4/F3,C#4/C#3 B4/B3,E4/E3 C4/C3,B4/B3 D#4/D#3,B3/B2 E4/E3,D#4/D#3 E4/E3,F#4/F#3 G4/G3,A4/A3 B4/B3,E5/E4 B4/B3,A4/A3 G4/G3,F#4/F#3 E4/E3,F#4/F#3 G4/G3,A4/A3 B3+B4/B1+B2 E4+E5/E2+E3"
+ },
+ {
+  "title": "Sonata in C, K. 545",
+  "composer": "Wolfgang Amadeus Mozart",
+  "key": 1,
+  "steps": "B4/G3,/D4,/B3,/D4 /G3,/D4,/B3,/D4 D5/A3,C5/D4,B4/C4,C5/D4 D5/G3,/D4,/B3,B4/D4 G4/G3,/D4,/B3,/D4 /G3,/D4,/B3,/D4 G5/G3,/E4,/C4,/E4 /G3,/E4,A5/C4,G5/E4 F#5/G3,E5/C#4,D5/A#3,C#5/C#4 D5/G3,/D4,/B3,B4/D4 G4/G3,/D4,/B3,/D4 /G3,/D4,/B3,/D4 C5/A3,/D4,/C4,A4/D4 F#4/A3,/D4,A4/C4,/D4 B4/A3,/D4,C5/C4,/D4 D5/G3,/D4,/B3,B4/D4 G5/E3,/B3,/G3,/B3 /B2,/G3,/D3,/G3 A5/C3+E3,G5/,F#5/,G5/ F#5/G3,E5/,D#5/,E5/ D5/E3,C5/,B4/,C5/ B4/D3+G3,C5/,B4/ A4/F#3,D5/"
+ },
+ {
+  "title": "Sonata in A, K. 331",
+  "composer": "Wolfgang Amadeus Mozart",
+  "key": 3,
+  "steps": "C#5/A3+E4,D5/B3,C#5/A3+E4 E5/C#4+E4,E5/C#4+E4 B4/G#3+E4,C#5/A3,B4/G#3+E4 D5/B3+E4,D5/B3+E4 A4/F#3+E4,A4/F#3+E4 B4/G#3+E4,B4/G#3+E4 C#5/A3+E4,B4+E5/D3,D5/ A4+C#5/E3,G#4+B4/ C#5/A3+E4,D5/B3,C#5/A3+E4 E5/C#4+E4,E5/C#4+E4 B4/G#3+E4,C#5/A3,B4/G#3+E4 D5/B3+E4,D5/B3+E4 A4/F#3+E4,B4/G#3+E4 C#5/A3+E4,F#4+B4+D5/D3 E4+A4+C#5/E3,D4+E4+G#4+B4/E2 C#4+E4+A4/A2"
+ },
+ {
+  "title": "Sonata in A, K. 331",
+  "composer": "Wolfgang Amadeus Mozart",
+  "key": 3,
+  "steps": "E5/A3,/C#4,F#5/,E5/E4 F#5/A3,/D4,F#5/F#4 A5/A3,/D4,G#5/,F#5/F#4 F#5/A3,E5/C#4,E5/E4 E5/A3+C#4,C#5/,A4/ E5/G#3+D4,D5/,B4/ E5/A3+C#4,C#5/,A4/F#3+D#4 A4+C#5/E3+E4,G#4+B4/ C#5/A3+E4,D5/B3,C#5/A3+E4 E5/C#4+E4,E5/C#4+E4 B4/G#3+E4,C#5/A3,B4/G#3+E4 D5/B3+E4,D5/B3+E4 A4/F#3+E4,B4/G#3+E4 C#5/A3+E4,F#4+B4+D5/D3 E4+A4+C#5/E3,E4+G#4+B4/E2 E4+G#4+B4/A2,A4+C#5/ E4+A4+C#5/A2+A3,E4+G#4+D5/B2+B3 E4+A4+E5/C#3+C#4,F#5/D3+D4,G#5/,A5/ A4/E3+C#4,G#4+C#5/E3+D4,B4/ A4/A3+C#4"
+ },
+ {
+  "title": "October, Op. 37a No. 10",
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "key": -1,
+  "steps": "F4+A4/D3+A3+D4 F5/ G4+A4/D3+A3+C#4 E5/ F4+A4/D3+A3+D4,D5/ G#4/,A4/ D4+A4+D5/F3+A3 /F#3,C5/ G4+Bb4/G3 Bb4/ C4+D4/A2+D3 F#4/ Bb3+D4/Bb2+D3,G4/ E4+G4+E5/Bb3,D5/ E4+G4+D5/A2+E3+A3 C#5/ /G3,A4/,B4/ C#5/A3+C#4+E4,D5/,E5/ A5/F3 /A3+D4+F4 /E3,A4/,B4/ C#5/A3+C#4+G4,D5/,E5/ A5/D3 /A3+C4+F#4,D5/ G5/G2,F5/,E5/ D5/G3+Bb3+D4+G4,C#5/,D5/ F5/G#2 /G#3+B3+D4+F4,E5/,D5/ /A2,C#5/,C5/ /A3+D4+F4,B4/,Bb4/ /A2,A4/,F4/ /G3+A3+C#4,E4/ D4/D3+F3+A3"
+ },
+ {
+  "title": "Air on the G String",
+  "composer": "Johann Sebastian Bach",
+  "key": 0,
+  "steps": "E5/C3,/C4 /B3,/B2 /A2,/A3 /G3,/G2 /F2,A5/F3,F5/ D5/F#3,C5/,B4/F#2,C5/ B4/G2,/G3 G4/F3,/F2 G5/E2,/E3 /D3,/D2 /C#2,E5/,Bb4/C#3,A4/ D5/A2,C#5/,G5/A3,F5/ F5/D2,/D3 /C3,/C2 /B1,D5/,A4/B2,G4/ C5/G2,B4/,F5/G3,E5/ E5/C3,/C4 /B3,F#5/B2,G5/ C5/A2,C5/A3,D5/,E5/ E5/F#3,D5/,D5/D3,C5/ B4/G3,A4/,A4/C3,B4/,C5/ C5/D3,B4/D2,A4/ G4/G2"
+ },
+ {
+  "title": "Les Sauvages",
+  "composer": "Jean-Philippe Rameau",
+  "key": -2,
+  "steps": "Bb4/G2 D4/G3,G4/,Bb4/G2,C5/ A4/D3,D4/ F#4/F#3,/A3,A4/C4,Eb4/ C5/F#2,/A2 D4/D3,A4/,C5/D2,D5/ Bb4/G2,D4/ G4/Bb2,/D3,Bb4/G3,/Bb3 D5/Bb1,/G2 G4/Bb2,Bb4/,D5/D3,G5/ Eb5/C3+C4,Eb5/,D5/D3+Bb3,D5/ C5/Eb3+A3,C5/,Bb4/D3+G3,Bb4/ A4/C3+C4,A4/,G4/D3+Bb3,G4/ F#4/Eb3+A3,G4/,G4/G3 A4/D3+F#3,G4/,F#4/,E4/ D4/,/C4,/Bb3,/A3 Bb4/G3 D4/G2,G4/,Bb4/G3,C5/ A4/D3,D4/ F#4/F#3,/A3,A4/C4,Eb4/ C5/F#2,/A2 D4/D3,A4/,C5/D2,D5/ Bb4/G2,D4/ G4/Bb2,/D3,Bb4/G3,/Bb3 D5/Bb1,/G2 G4/Bb2,Bb4/,D5/D3,G5/ Eb5/C3+C4,Eb5/,D5/D3+Bb3,D5/ C5/Eb3+A3,C5/,Bb4/D3+G3,Bb4/ A4/C3,D5/,C5/Eb4,Bb4/ A4/D3,G4/,A4/D4,F#4/ D4+G4/G2+G3+Bb3,/D2 /G1"
+ },
+ {
+  "title": "O mio babbino caro from Gianni Schicchi",
+  "composer": "Giacomo Puccini",
+  "key": 1,
+  "steps": "B3+G4/G2,/D3 B3+G4/G3,/D3 B3+G4/G3,/D3 D4+B4/G2,/D3 /G3,/D3 B3+F#4/B2,/D3 G3+B3+E4/B1+B2,/E3 /G3,/E3 /G3,/E3 G3+B3+D4/B2,/D3 /G3,/D3 /G3,/D3 B3+G4/G2,/D3 D4+A4/G3,/D3 F#4+B4/F#3,/D3 E4+G4/G2+E3,/G3 /B3,/E4 G5/ G4+D5/G2+B3,/D3 /B3,/D4 G4/,/D4 D5/B3,/D4 /G3,/B3 B4/D3,/B3 F#4+D5/D2,/A2 /F#3,/A3 A4/D3,/A3 E4+C5/A2,/E3 /C4,/E4 B4/,C4/ B3+G4/E2,/B2 /G3,/B3 /E4,/B3 G4/G3,/B3 /E3,/G3 /B2+B3,/E4 B3+C#4+E4+G4/A2+E3+G3,/E3 C#4+F#4+A4/G3,/E3 E4+G4+B4/G3,/E3 C#4+E4+G4/A2+G3,/E3 /G3,/E3 C#4+F#4/G3,/E3 D4+A4/D2,/A2 /F#3,/A3 /D4,/A3 C4+A4/F#3,/A3 /D3,/A3 D4/C3,/A3 B3+G4/G2,/D3 /G3,/A3 /B3,/D4"
+ },
+ {
+  "title": "Swan Lake",
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "key": 2,
+  "steps": "C#5/A3,/C#4 D5/E4,/C#4 E5/G3,/C#4 F#5/E4,G5/C#4 A5/F#3,/A3 /C#4,G5/A3 F#5/F#3,/A3 G5/C#4,A5/A3 B5/E3,/G3 /B3,A5/G3 G5/E3,/G3 A5/B3,B5/G3 C#6/C#3,/F3 /G#3,B5/F3 F#5/F#3,D5/A#3 C#5/C#4,B4/A#3 C#5/A3,/C#4 D5/E4,/C#4 E5/G3,/C#4 F#5/E4,G5/C#4 A5/F#3,/A3 /C#4,G5/A3 F#5/F#3,/A3 G5/C#4,A5/A3 B5/E3,/G3 /B3,A5/G3 G5/E3,/G3 A5/B3,B5/G3 C6/C3,/E3 /G3,G5/E3 E5/C3,/E3 G5/G3,C6/E3 C#6/C#3,/F3 /G#3,G#5/F3 C#6/F#3,/A#3 /C#4,F#5/A#3 F#5/B3,/D4 /F#4,/D4 B4/B3,C#5/E4 D5/G4,E5/E4 F#5/B3,/D4 /F#4,D5/D4 F#5/B3,/D4 /F#4,D5/D4 F#5/B3,/D4 /F#4,B4/D4 D5/G3,B4/B3 F#4/F#3,D5/A#3 B4/B3,/D4 /F#4,/D4 /B3,E5/E4 D5/G4,C#5/E4 F#5/B3,/D4 /F#4,/D4 B4/B3,C#5/E4 D5/G4,E5/E4 F#5/B3,/D4 /F#4,D5/D4 F#5/B3,/D4 /F#4,D5/D4 F#5/B3,/D4 /F#4,B4/D4 D5/G3,B4/B3 F#4/F#3,D5/A#3 B4/B3,/D4 /F#4,/D4 /B3"
+ },
+ {
+  "title": "Of Foreign Lands and Peoples, Op. 15 No. 1",
+  "composer": "Robert Schumann",
+  "key": 1,
+  "steps": "B4/G3+B3,/D4,G4/ G5/C#3+Bb3,/E4,G4/ F#5/D3+A3,/D4,F#4/,E5/ D5/F#3+C4,/D4,A4/ B4/G3+B3,/D4,G4/ G5/C#3+Bb3,/E4,G4/ F#5/D3+A3,/D4,F#4/,E5/ D5/F#3+C4,/D4,A4/ B4/G3+B3,/D4,G4/ G5/B2+G3,/D4,G4/ E5/C3+G3,/E4,G4/,D5/ C5/E3+G3,/C4,G4/ A4/D3+G3,/C4,G4/ D5/D3+F#3,/C4,F#4/ B4/G2+D3,/B3,G4/ /G3,/B3,G4/ G4+B4/E3,/B3,E4/ A4+C5/A2,/A3,E4/ F#4+A4/D3,/A3,D4/,/C3 G4+B4/B2,/G3,D4/ E4+G4/C3,/G3,C4/ E4+A4/F#2,/F#3,C4/ D#4+F#4/B2,/F#3,B3/,/A2 D4+G4/G2,/G3,B3/ E4/C3,/G3,C4/ F#4/C3+D3,/A3,D4/ G4/B2+D3,/G3,D4/,A4/A2 B4/G2,/A3,D4/,C5/ D5/G3+B3,/D4,G4/ G5/C#3+Bb3,/E4,G4/ F#5/D3+A3,/D4,F#4/,E5/ D5/F#3+C4,/D4,A4/ B4/G3+B3,/D4,G4/ G5/C#3+Bb3,/E4,G4/ F#5/D3+A3,/D4,F#4/,E5/ D5/F#3+C4,/D4,A4/ B4/G3+B3,/D4,G4/ G5/B2+G3,/D4,G4/ E5/C3+G3,/E4,G4/,D5/ C5/E3+G3,/C4,G4/ A4/D3+G3,/C4,G4/ D5/D3+F#3,/C4,F#4/ B4/G2+D3,/B3,G4/,/B3,G4/"
+ },
+ {
+  "title": "Sweet Dreams, Op. 39 No. 21",
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "key": 0,
+  "steps": "C5/C4,/E4+G4 D5/B3,/D4+G4 E5/Bb3,/D4+G4 E5/A3,/C#4+G4,A4/ A4/,/C#4+G4,/C#4+G4 D5/D4,/F4+A4 E5/,/F4+A4 F5/C4,/D4+F4+Ab4 F5/B3,/D4+F4+G4,B4/ B4/A3,/D4+F4+G4 /G3,/D4+F4+G4 A4/C4,/D4+F4 G5/,/D4+F4 F5/,/D4+F4 E5/B3,/D4+G4,D5/ D5/,/D4+G4,/D4+G4 F#4/A3,/C4+D4 E5/,/C4+D4 D5/,/C4+D4 F4+C5/G3,/B3+D4,B4/ B4/,/B3+D4 D4+A4/G3+C4,G4/B3 C5/C4,/E4+G4 D5/B3,/D4+G4 E5/Bb3,/D4+G4 E5/A3,/C#4+G4,A4/ A4/,/C#4+G4,/C#4+G4 D5/D4,/F4+A4 E5/,/F4+A4 F5/C4,/D4+F4+Ab4 F5/B3,/D4+F4+G4,B4/ B4/A3,/D4+F4+G4 /G3,/D4+F4+G4 F5/C4,/D4+F4+A4 G5/,/D4+F4+A4 A5/,/D4+F4+A4 A5/B3,/D4+F4+G4 G5/,D5/D4+F4+G4 E5/C4,/E4+G4 F5/F3,/A3+D4 E5/,D5/A3+D4 A4/G3,B4/D4+F4 C5/C3,/G3+C4+E4,/G3+C4+E4,/G3+C4+E4"
+ },
+ {
+  "title": "The Poet Speaks, Op. 15 No. 13",
+  "composer": "Robert Schumann",
+  "key": 1,
+  "steps": "D4+F#4/C3+A3 D4+G4/B2+G3 D4+C5/A2+F#3 D4+B4/B2+G3 E4+A4/C3+G3,B4/,A4/,G4/,A4/ E4+B4/C#3+G3,G4/ D4+B4/D3+G3 A4/F#3 F4+G#4/D3+B3 E4+A4/C3+A3 F4+D5/B2+G#3,/A3 /G#3,/G#3,E4/ C5/C3 D4+F4+B4/D3,B3+E4+G#4/E3 B3+E4+G#4/E3 C4+A4/A2"
+ },
+ {
+  "title": "Little Prelude in C minor, BWV 934",
+  "composer": "Johann Sebastian Bach",
+  "key": -3,
+  "steps": "C5/C3,D5/ Eb5/C4,G4/ D5/G3,F4/ Eb4/Ab3,D4/ C4/Ab2,Eb4/ G4/,C5/ F4/Ab3,Eb5/ D5/F3,F5/ Ab5/D3,C5/ B4/G3,A4/ G4/G2,B4/ D5/,F5/ Eb5/C3,C5/ G4/C4,C5/ E5/Bb3,C5/ F5/Ab3,C5/ G5/G3,C5/ Ab5/F3,C5/ D5/Bb2,Bb4/ F4/Bb3,Bb4/ D5/Ab3,Bb4/ Eb5/G3,Bb4/ F5/F3,Bb4/ G5/Eb3,Bb4/ C5/Ab3,Ab4/ G4/C4,Ab4/ C5/F3,Eb5/ Bb4/G3,G4/ F4/Bb3,G4/ Bb4/Eb3,Eb5/ Ab4/F3,G4/ F4/Ab3,G4/ Ab4/F3,Eb4/ D4/Bb3,Eb4/ F4/Bb2,D4/ Bb3/D3,Ab3/ G3/Eb3,Bb3/ Eb4/Eb2,Bb3/ G3/Db3,Bb3/ Ab3/C3,Eb4/ Bb3/Bb2,Eb4/ C4/Ab2,Eb4/ Bb3/G2,Eb4/ C4/F2,Eb4/ Db4/Eb2,Eb4/ C4/Ab2,/Eb3 Eb4/Ab3,/G3 Ab4/F3,/Eb3 /D3,/F3 F4/Bb3,/Ab3 D5/G3,/F3 /G3,/Bb3 Bb4/Eb4,/Db4 G5/C4,/Bb3 /Ab3,F5/ Eb5/Bb3,D5/ C5/Bb2,D5/ Eb5/Eb3,Bb4/ G4/,/Bb3 /Eb4"
+ },
+ {
+  "title": "Symphony No. 7",
+  "composer": "Ludwig van Beethoven",
+  "key": 0,
+  "steps": "C4+E4/A2,/E3 E4/A3,E4/ B3+E4/G#2,/E3 E4/G#3,/E3 E4/E2,/B2 E4/E3,E4/ C4+E4/A2,/E3 E4/A3,/E3 C4+E4/A2,/E3 E4/A3,F#4/ C4+E4+G4/G2,/E3 G4/,/G3 B3+G4/G2,/D3 G4/G3,G4/ C4+E4+G4/C2,/G2 /E3 C4+E4+G4/C2,/G2 C4+E4+G4/E3,A4/ D#4+F#4+B4/B2,/F#3 B4/,/B3 D4+F#4/B2,/F#3 D4+F#4/B3,G#4/ C#4+A4/A2,/E3 C4+A4/ C4+E4/A2,/E3 E4/A3,E4/ E4/G#2,/E3 E4/A2,/E3 E4/E2 F#4/,G#4/ C4+A4/A2,/E3 /A3,/E3 C4/A2,/E3 /A3,/E3 B3/G#2,/E3 /G#3,/E3 B3/G#2,C4/,D4/,C4/E3,B3/ B3/A2,C4/E3 C4/,/A3 C4/A2,/E3 /A3,C4/,D4/ D#4/G2,E4/E3 E4/G3,E4/ D4/G2,E4/,F4/D3 /G3,E4/,D4/ G3+E4/E2,/G2 /E3,/G2"
+ }
+]

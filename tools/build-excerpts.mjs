@@ -1,9 +1,12 @@
 // Turns public domain MusicXML files into the excerpts the app ships.
 //
-//   node tools/build-excerpts.mjs <folder of scores> [--list tools/excerpts.json] [--out src/excerpts]
+//   node tools/build-excerpts.mjs <folder of scores> [--list tools/excerpts.json] [--out src/excerpts] [--phrases src/phrases]
 //
-// The list says which bars to take from which file. Everything that a speed test doesn't ask for (dynamics, fingering,
-// pedalling, pauses, tempo and other text) is stripped, so the page shows notes, rhythm, slurs and articulation only.
+// The list says which bars to take from which file, and which tempo and dynamics to print. Whatever else a player isn't
+// marked on (fingering, pedalling, pauses, other text) is stripped, and so are the tempo and dynamics of the file itself:
+// few files have both, and those that do don't agree on how to write them.
+//
+// It also writes down, for each level, what the hands strike one moment after another. Speed mode cuts its phrases from that.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
@@ -25,6 +28,15 @@ export function readScore(path) {
   return strFromU8(files[name]);
 }
 
+/** The bars that "1-8, 10-23" stands for, one by one. */
+function barsOf(bars) {
+  return String(bars).split(',').flatMap((range) => {
+    const [from, to = from] = range.split('-').map(Number);
+    if (!(from >= 1 && to >= from)) throw new Error(`Bars must look like "1-8, 10-23", not "${bars}"`);
+    return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  });
+}
+
 /**
  * Keep only `bars`, such as "1-8, 10-23", counted from 1 with any pickup bar as the first. They come out in the order
  * listed, so a passage can close with its second ending.
@@ -36,11 +48,7 @@ export function readScore(path) {
  * into bar 16. "2@7/2 rest -" takes out a rest that would sit on top of another voice's notes.
  */
 export function crop(xml, bars, { lastBeats, time, fix = [] } = {}) {
-  const wanted = String(bars).split(',').flatMap((range) => {
-    const [from, to = from] = range.split('-').map(Number);
-    if (!(from >= 1 && to >= from)) throw new Error(`Bars must look like "1-8, 10-23", not "${bars}"`);
-    return Array.from({ length: to - from + 1 }, (_, i) => from + i);
-  });
+  const wanted = barsOf(bars);
   const doc = new DOMParser({ onError: () => {} }).parseFromString(xml, 'text/xml');
   for (const tag of REMOVE) {
     for (const n of all(doc, tag)) {
@@ -494,8 +502,138 @@ function joinStaves(doc) {
   for (const staff of staves) group.appendChild(staff);
 }
 
-/** Engrave once to give every note a lasting id, then list what has to be played and when. */
-export function convert(toolkit, xml) {
+/** Length in quarter notes, and the sign that goes in front of the metronome number. */
+const BEATS = { w: [4, '\uECA2'], h: [2, '\uECA3'], q: [1, '\uECA5'], e: [1 / 2, '\uECA7'], s: [1 / 4, '\uECA9'] };
+const DOT = '\uECB7';
+const DYNAMICS = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff'];
+
+/**
+ * Reads the tempo and dynamics of an excerpt. Bars are numbered as in the file, like everywhere in the list, and "16@3/2"
+ * is one and a half quarter notes into bar 16.
+ *
+ * `tempo` is "Allegro q=132", with w, h, q, e or s for the beat and a dot after it if it is dotted. If it changes on the
+ * way, "1 Adagio q=60; 4 Presto h.=80". In `dynamics`, "1 p; 5 < 7; 7 f" is p from bar 1, a crescendo from the start of
+ * bar 5 to the start of bar 7, and f from there.
+ */
+export function readMarks(bars, tempo, dynamics) {
+  const wanted = barsOf(bars);
+  const place = (text) => {
+    const [bar, at = '0'] = text.split('@');
+    const [up, down = 1] = at.split('/').map(Number);
+    if (!wanted.includes(Number(bar)) || !(up / down >= 0)) throw new Error(`There is no place "${text}" in bars ${bars}`);
+    return { bar: wanted.indexOf(Number(bar)), beats: up / down };
+  };
+  return {
+    tempo: tempo.split('; ').map((mark) => {
+      const [, at, words, unit, dot, bpm] = /^(?:(\d\S*) )?(\D.*) ([whqes])(\.?)=(\d+)$/.exec(mark) ?? [];
+      if (!words) throw new Error(`A tempo looks like "Allegro q=132", not "${mark}"`);
+      const [length, sign] = BEATS[unit];
+      return { ...place(at ?? String(wanted[0])), words, sign: sign + (dot && DOT), beat: length * (dot ? 1.5 : 1), bpm: Number(bpm) };
+    }),
+    dynamics: dynamics.split('; ').map((mark) => {
+      const [, at, grows, to, name] = /^(\S+) (?:([<>]) (\S+)|([pmf]+))$/.exec(mark) ?? [];
+      if (!at || (name && !DYNAMICS.includes(name))) throw new Error(`Dynamics look like "1 p; 5 < 7", not "${mark}"`);
+      return name ? { ...place(at), name, level: DYNAMICS.indexOf(name) } : { ...place(at), grows: grows === '<' ? 1 : -1, to: place(to) };
+    }),
+  };
+}
+
+/**
+ * Prints tempo and dynamics. Returns what they ask for: each tempo with the moment from which it holds, and the loudness
+ * as a line through the points returned, in steps from ppp at 0 to fff at 7. `starts` says when each bar begins.
+ */
+function print(doc, { tempo, dynamics }, starts, end) {
+  const measures = all(doc, 'measure');
+  const units = [];
+  let unit = 4;
+  for (const n of all(doc, '*')) {
+    unit = Number(n.getAttribute(n.nodeName === 'meterSig' ? 'unit' : 'meter.unit')) || unit;
+    if (n.nodeName === 'measure') units.push(unit);
+  }
+  const onset = ({ bar, beats }) => starts[bar] + beats;
+  const count = ({ bar, beats }) => String(1 + (beats * units[bar]) / 4);
+  const add = (name, at, attributes, text = '') => {
+    const mark = measures[at.bar].appendChild(doc.createElement(name));
+    for (const [k, v] of Object.entries({ staff: '1', tstamp: count(at), ...attributes })) mark.setAttribute(k, v);
+    if (text) mark.appendChild(doc.createTextNode(text));
+    return mark;
+  };
+
+  for (const { words, sign, bpm, ...at } of tempo) {
+    const mark = add('tempo', at, { place: 'above' }, `${words} `);
+    const number = mark.appendChild(doc.createElement('rend'));
+    number.setAttribute('fontweight', 'normal');
+    const note = number.appendChild(doc.createElement('rend'));
+    note.setAttribute('glyph.auth', 'smufl');
+    note.setAttribute('fontfam', 'smufl');
+    note.appendChild(doc.createTextNode(sign));
+    number.appendChild(doc.createTextNode(` = ${bpm}`));
+  }
+
+  const staves = all(doc, 'staffDef').length > 1 ? { staff: '1 2', place: 'between' } : { place: 'below' };
+  const line = [];
+  let level = dynamics[0].level;
+  for (const mark of dynamics) {
+    line.push([onset(mark), level]);
+    if (mark.name) {
+      add('dynam', mark, staves, mark.name);
+      line.push([onset(mark), (level = mark.level)]);
+      continue;
+    }
+    // One that lasts until a bar line stops there, and not at the first note after it, which may be on the next line.
+    const { bar, beats } = mark.to;
+    const to = beats ? mark.to : { bar: bar - 1, beats: starts[bar] - starts[bar - 1] };
+    add('hairpin', mark, { ...staves, form: mark.grows > 0 ? 'cres' : 'dim', tstamp2: `${to.bar - mark.bar}m+${count(to)}` });
+    const goal = dynamics.find((d) => d.name && d.bar === bar && d.beats === beats)?.level;
+    level = Math.sign(goal - level) === mark.grows ? goal : level + mark.grows;
+    line.push([Math.min(end, onset(mark.to)), level]);
+  }
+  return { tempo: tempo.map(({ beat, bpm, ...at }) => ({ onset: onset(at), beat, bpm })), dynamics: line.filter(([x, y], i) => i === 0 || x !== line[i - 1][0] || y !== line[i - 1][1]) };
+}
+
+/** The key signature as a count of sharps, or of flats below zero. Null if it changes on the way. */
+function keyOf(doc) {
+  const signs = new Set(all(doc, 'keySig').map((k) => k.getAttribute('sig')));
+  const [, count, kind] = /^(\d)([sf]?)$/.exec([...signs][0]) ?? [];
+  return signs.size === 1 ? Number(count) * (kind === 'f' ? -1 : 1) : null;
+}
+
+/**
+ * What each hand strikes, moment by moment, for Speed mode to cut its phrases from. "C5/C3+E3,D5/ E5/G3" is a C over a C
+ * and an E, then a D alone, and on the next beat an E over a G. Notes are named as they are spelled, and as they sound.
+ */
+function stepsOf(doc, notes, bars) {
+  const [meter] = all(doc, 'meterSig');
+  const [count, unit] = ['count', 'unit'].map((a) => Number(meter?.getAttribute(a)) || 4);
+  const beat = (4 / unit) * (unit === 8 && count % 3 === 0 ? 3 : 1);
+  const about = new Map(all(doc, 'note').map((n) => {
+    const chord = n.parentNode.nodeName === 'chord' ? n.parentNode : n;
+    let staff = chord;
+    while (staff.nodeName !== 'staff') staff = staff.parentNode;
+    return [id(n), { letter: n.getAttribute('pname').toUpperCase(), upper: (n.getAttribute('staff') || chord.getAttribute('staff') || staff.getAttribute('n')) === '1' }];
+  }));
+  const spell = ({ id, midi }) => {
+    const { letter } = about.get(id);
+    const from = midi - { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[letter];
+    const octave = Math.round(from / 12);
+    return letter + Object.keys(ALTER).find((sign) => ALTER[sign] === from - 12 * octave) + (octave - 1);
+  };
+  let out = '';
+  for (const [onset, struck] of Map.groupBy(notes, (n) => n.onset)) {
+    const bar = bars.findLastIndex((at) => at <= onset + 0.01);
+    // A pickup bar is the end of a whole one.
+    const into = (bar === 0 ? bars[1] - Math.ceil((bars[1] - onset) / beat) * beat : bars[bar]) - onset;
+    const hands = [true, false].map((upper) => [...new Set(struck.filter((n) => about.get(n.id).upper === upper).map(spell))].join('+'));
+    out += (out && (Math.abs(into / beat - Math.round(into / beat)) < 0.01 ? ' ' : ',')) + hands.join('/');
+  }
+  return out;
+}
+
+/**
+ * Engrave once to give every note a lasting id, then list what has to be played and when. Times count in quarter notes
+ * from the first note. `bars` holds those of the bar lines, up to the one at the end.
+ */
+export function convert(toolkit, xml, marks) {
   toolkit.resetOptions();
   toolkit.setOptions({ breaks: 'none', header: 'none', footer: 'none', xmlIdSeed: 1 });
   if (!toolkit.loadData(xml)) throw new Error('Verovio could not read the score');
@@ -506,7 +644,9 @@ export function convert(toolkit, xml) {
   if (!toolkit.loadData(new XMLSerializer().serializeToString(plain))) throw new Error('Verovio could not read the score without its grace notes');
   const onsets = new Map();
   const ends = new Map();
-  for (const step of toolkit.renderToTimemap()) {
+  const starts = [];
+  for (const step of toolkit.renderToTimemap({ includeMeasures: true })) {
+    if (step.measureOn) starts.push(step.qstamp);
     for (const n of step.on ?? []) onsets.set(n, step.qstamp);
     for (const n of step.off ?? []) ends.set(n, step.qstamp);
   }
@@ -517,6 +657,8 @@ export function convert(toolkit, xml) {
   thinRests(doc);
   joinStaves(doc);
   for (const tag of ['trill', 'mordent', 'turn']) for (const sign of all(doc, tag)) sign.setAttribute('place', 'above');
+  const end = Math.max(...ends.values());
+  const asked = print(doc, marks, starts, end);
   // The page needs no header, no loudness for playback, and ids only on notes and on what a slur or a beam points to.
   const head = all(doc, 'meiHead')[0];
   for (const c of Array.from(head.childNodes)) head.removeChild(c);
@@ -573,26 +715,33 @@ export function convert(toolkit, xml) {
     ornaments.push({ from: onset - shift, to: onset - shift, midi: [pitchOf(grace)] });
   }
   ornaments.sort((a, b) => a.from - b.from || a.midi[0] - b.midi[0]);
-  return { mei, notes: notes.map((n) => ({ ...n, onset: n.onset - shift })), ornaments };
+  const bars = [...starts, end].map((at) => at - shift);
+  const tempo = asked.tempo.map((t) => ({ ...t, onset: Math.max(0, t.onset - shift) }));
+  const dynamics = asked.dynamics.map(([at, level]) => [Math.max(0, at - shift), level]);
+  for (const n of notes) n.onset -= shift;
+  return { mei, bars, tempo, dynamics, notes, ornaments, steps: stepsOf(doc, notes, bars), key: keyOf(doc) };
 }
 
 if (process.argv[1]?.endsWith('build-excerpts.mjs')) {
   const option = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);
   const folder = process.argv[2];
   const list = JSON.parse(readFileSync(option('--list', 'tools/excerpts.json'), 'utf8'));
-  const out = option('--out', 'src/excerpts');
+  const [out, phrases] = [option('--out', 'src/excerpts'), option('--phrases', 'src/phrases')];
   const toolkit = new VerovioToolkit(await createVerovioModule());
-  mkdirSync(out, { recursive: true });
+  for (const folder of [out, phrases]) mkdirSync(folder, { recursive: true });
   const index = [];
-  for (const { file, bars, lastBeats, time, fix, ...about } of list) {
-    const { mei, notes, ornaments } = convert(toolkit, crop(readScore(join(folder, file)), bars, { lastBeats, time, fix }));
+  const hands = [];
+  for (const { file, bars, lastBeats, time, fix, tempo, dynamics, ...about } of list) {
+    const { mei, notes, steps, key, ...rest } = convert(toolkit, crop(readScore(join(folder, file)), bars, { lastBeats, time, fix }), readMarks(bars, tempo, dynamics));
     // Two voices sharing a key at the same moment are one key press.
     const keys = new Set(notes.map((n) => `${n.onset} ${n.midi}`)).size;
     const info = { ...about, keys };
     index.push(info);
-    writeFileSync(join(out, `${about.id}.json`), JSON.stringify({ ...info, notes, ornaments, mei }));
+    if (key != null) (hands[about.level] ??= []).push({ title: about.title, composer: about.composer, key, steps });
+    writeFileSync(join(out, `${about.id}.json`), JSON.stringify({ ...info, ...rest, notes, mei }));
     const onsets = new Set(notes.map((n) => n.onset)).size;
     console.log(`${about.id.padEnd(28)} level ${String(about.level).padStart(2)} ${String(keys).padStart(4)} keys ${String(onsets).padStart(4)} onsets  ${basename(file)} bars ${bars}`);
   }
   writeFileSync(join(out, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
+  hands.forEach((pieces, level) => writeFileSync(join(phrases, `${level}.json`), JSON.stringify(pieces, null, 1)));
 }

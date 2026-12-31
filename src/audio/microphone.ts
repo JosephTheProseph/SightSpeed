@@ -24,7 +24,8 @@ export class Microphone {
   private listening: Listening | null = null;
   private take = 0;
   private ready: Promise<void>;
-  private gotRecording: ((r: Recording) => void) | null = null;
+  /** Who is waiting for a recording, first come first served. */
+  private readonly waiting: ((r: Recording) => void)[] = [];
 
   constructor() {
     this.worker = new ListenerWorker();
@@ -47,8 +48,7 @@ export class Microphone {
           if (data.take === this.take) this.onPitch(data.cents);
           return;
         case 'recording':
-          this.gotRecording?.(data);
-          this.gotRecording = null;
+          this.waiting.shift()?.(data);
       }
     };
     this.worker.onerror = () => {
@@ -129,10 +129,10 @@ export class Microphone {
     this.send({ type: 'forget', before });
   }
 
-  /** Stop the current take and return its recording, if one was asked for. */
+  /** Stop the current take and return its recording, which is empty if none was asked for. */
   finish(): Promise<Recording> {
     this.listening = null;
-    const got = new Promise<Recording>((resolve) => (this.gotRecording = resolve));
+    const got = new Promise<Recording>((resolve) => this.waiting.push(resolve));
     this.send({ type: 'finish' });
     return got;
   }

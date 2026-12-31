@@ -16,6 +16,8 @@ export interface Marking {
   marks: Mark[][];
   /** When each group was struck, in seconds, or null if none of it was heard. */
   times: (number | null)[];
+  /** When each printed note was struck, laid out like `marks`, or null if that isn't known. */
+  struck: (number | null)[][];
   wrong: WrongNote[];
 }
 
@@ -71,16 +73,19 @@ export function markPerformance(
   const reached = Math.max(-1, ...placed.map((p) => p.group));
   const marks: Mark[][] = groups.map((g, i) => g.keys.map(() => (i <= reached ? 'missed' : 'unreached')));
   const times: (number | null)[] = groups.map(() => null);
+  const struck: (number | null)[][] = groups.map((g) => g.keys.map(() => null));
   const strikes = new Map<number, number[]>();
   for (const p of placed) {
     marks[p.group]![p.key] = 'hit';
     times[p.group] ??= p.heard.time;
+    struck[p.group]![p.key] ??= p.heard.time;
     strikes.set(p.heard.midi, [...(strikes.get(p.heard.midi) ?? []), p.heard.time]);
   }
 
   const used = new Set(placed.map((p) => p.heard));
   const strike = (g: number, k: number, midi: number, time: number) => {
     marks[g]![k] = 'hit';
+    struck[g]![k] = time;
     strikes.set(midi, [...(strikes.get(midi) ?? []), time]);
   };
 
@@ -152,7 +157,7 @@ export function markPerformance(
   }
 
   settle(groups, wrong, marks, times, due);
-  return { marks, times, wrong };
+  return { marks, times, struck, wrong };
 }
 
 /** Puts each wrong note with the missed one it was most likely played for, or else with what was struck at the time. */

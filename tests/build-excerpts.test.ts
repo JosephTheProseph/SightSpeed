@@ -1,15 +1,21 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import createVerovioModule from 'verovio/wasm';
 import { VerovioToolkit } from 'verovio/esm';
+import type { Dynamics, Tempo } from '../src/core/expression.ts';
 import type { ScoreNote } from '../src/core/score.ts';
 // @ts-expect-error A plain script without types.
-import { convert, crop } from '../tools/build-excerpts.mjs';
+import { convert, crop, readMarks } from '../tools/build-excerpts.mjs';
 import { readPage } from './reading.ts';
 
 interface Converted {
   mei: string;
   notes: ScoreNote[];
   ornaments: { from: number; to: number; midi: number[] }[];
+  bars: number[];
+  tempo: Tempo[];
+  dynamics: Dynamics;
+  steps: string;
+  key: number | null;
 }
 
 const note = (step: string, octave: number, duration: number, more: { staff?: number; alter?: number; before?: string; after?: string; chord?: boolean } = {}) =>
@@ -44,8 +50,9 @@ let toolkit: VerovioToolkit;
 beforeAll(async () => {
   toolkit = new VerovioToolkit(await createVerovioModule());
 });
-type Options = { lastBeats?: number; time?: string; fix?: string[] };
-const make = (xml: string, bars: string, more?: Options): Converted => convert(toolkit, crop(xml, bars, more));
+type Options = { lastBeats?: number; time?: string; fix?: string[]; tempo?: string; dynamics?: string };
+const make = (xml: string, bars: string, { tempo = 'Lento q=60', dynamics = `${parseInt(bars)} mf`, ...more }: Options = {}): Converted =>
+  convert(toolkit, crop(xml, bars, more), readMarks(bars, tempo, dynamics));
 const build = (bars: string, more?: Options) => make(TIED, bars, more);
 const played = (c: Converted) => c.notes.map((n) => [n.onset, n.midi]);
 /** What someone reading the page would press, which has to be what the test asks for. */
@@ -127,7 +134,7 @@ describe('build-excerpts', () => {
   test('keeps the beat through rolled chords and runs of grace notes', () => {
     const plain = played(build('1-4'));
     const rolled = TIED.replaceAll('<staff>2</staff>', '<staff>2</staff><notations><arpeggiate/></notations>').replace(/<note><grace\/>.*?<\/note>/, '$&$&');
-    expect(played(convert(toolkit, crop(rolled, '1-4')))).toEqual(plain);
+    expect(played(make(rolled, '1-4'))).toEqual(plain);
   });
 
   test('allows for the extra notes of trills and grace notes', () => {
@@ -290,4 +297,64 @@ test('grace notes at the end of a bar go with the first notes of the next', () =
     { from: 4, to: 4, midi: [72] },
     { from: 4, to: 4, midi: [74] },
   ]);
+});
+
+describe('tempo and dynamics', () => {
+  test('are printed, and listed with the moment from which they hold', () => {
+    const c = build('1-4', { tempo: '1 Adagio q=60; 3 Presto h.=80', dynamics: '1 p; 4 ff' });
+    expect(c.tempo).toEqual([{ onset: 0, beat: 1, bpm: 60 }, { onset: 8, beat: 3, bpm: 80 }]);
+    expect([...c.mei.matchAll(/<tempo.*?<\/tempo>/g)].map(([t]) => t.replace(/<.*?>/g, ''))).toEqual(['Adagio \uECA5 = 60', 'Presto \uECA3\uECB7 = 80']);
+    expect(c.dynamics).toEqual([[0, 2], [12, 2], [12, 6]]);
+    expect([...c.mei.matchAll(/<dynam [^>]*>(\w+)</g)].map((m) => m[1])).toEqual(['p', 'ff']);
+  });
+
+  test('grow from one level to the next along a hairpin', () => {
+    expect(build('1-4', { dynamics: '1 p; 2 < 3; 3 f' }).dynamics).toEqual([[0, 2], [4, 2], [8, 5]]);
+    // One that leads to no other mark is worth a single level.
+    expect(build('1-4', { dynamics: '1 mf; 2@2 > 3' }).dynamics).toEqual([[0, 4], [6, 4], [8, 3]]);
+  });
+
+  test('end a hairpin at the bar line, not at the first note after it', () => {
+    expect(build('1-4', { dynamics: '1 p; 2 < 3; 3 f' }).mei).toMatch(/<hairpin [^>]*tstamp="1"[^>]*tstamp2="0m\+5"/);
+  });
+
+  test('stand between the staves of two hands and under a single one', () => {
+    expect(build('1').mei).toMatch(/<dynam staff="1 2" [^>]*place="between"/);
+    expect(make(stave(note('C', 5, 8)), '1').mei).toMatch(/<dynam staff="1" [^>]*place="below"/);
+  });
+
+  test('that look wrong are refused', () => {
+    expect(() => build('1-4', { tempo: 'Allegro' })).toThrow('A tempo looks like "Allegro q=132", not "Allegro"');
+    expect(() => build('1-4', { dynamics: '1 loud' })).toThrow('Dynamics look like "1 p; 5 < 7", not "1 loud"');
+    expect(() => build('2-4', { dynamics: '1 p' })).toThrow('There is no place "1" in bars 2-4');
+  });
+});
+
+test('bar lines count from the first note, also when that comes after a rest', () => {
+  expect(build('1-4').bars).toEqual([0, 4, 8, 12, 16]);
+  const late = make(stave(rest(2) + note('E', 5, 2) + note('F', 5, 4), note('G', 5, 8)), '1-2', { dynamics: '1 p; 2 f' });
+  expect(late.bars).toEqual([-1, 3, 7]);
+  expect(late.tempo[0]!.onset).toBe(0);
+  expect(late.dynamics).toEqual([[0, 2], [3, 2], [3, 5]]);
+});
+
+describe('what each hand strikes', () => {
+  test('is listed beat by beat, without what is only held', () => {
+    const { key, steps } = build('1-4');
+    expect(key).toBe(2);
+    expect(steps).toBe('D5/D3 F#5/D3+F#3 A5/A2 /E3 G5/ D5/ D6/D2');
+  });
+
+  test('has a comma between notes in the same beat', () => {
+    expect(make(stave(note('C', 5, 1) + note('D', 5, 1) + note('E', 5, 2) + rest(4)), '1').steps).toBe('C5/,D5/ E5/');
+  });
+
+  test('names notes as they are spelled', () => {
+    expect(make(stave(note('C', 5, 4, { alter: -1 }) + note('B', 4, 4, { alter: 1 })), '1').steps).toBe('Cb5/ B#4/');
+  });
+
+  test('has no key when that changes on the way', () => {
+    const change = '<attributes><key><fifths>-3</fifths></key></attributes>';
+    expect(make(stave(note('C', 5, 8), change + note('C', 5, 8)), '1-2').key).toBeNull();
+  });
 });

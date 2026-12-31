@@ -5,7 +5,7 @@ import { beforeAll, expect, test } from 'vitest';
 import { OnsetModel } from '../src/audio/onset-model.ts';
 import { Pipeline } from '../src/audio/pipeline.ts';
 import { Resampler } from '../src/audio/resampler.ts';
-import { KEYS, LOWEST_MIDI } from '../src/core/picker.ts';
+import { KEYS, LOWEST_MIDI, NotePicker } from '../src/core/picker.ts';
 import { noteName } from '../src/core/score.ts';
 import { Take, type Result } from '../src/core/take.ts';
 
@@ -56,6 +56,23 @@ test('hears the difference between a string being struck and one still ringing',
   const struck = perform(phrase.cents).result.times[0]!;
   expect(rise(struck - 0.05, struck + 0.05)).toBeGreaterThan(10);
   expect(rise(struck + 0.15, struck + 0.3)).toBeLessThan(5);
+});
+
+test('does not take strings that are still ringing when a take begins for new notes', () => {
+  const heard = (from: number, before: Float32Array) => {
+    const pipeline = new Pipeline(model, 16000, phrase.cents, before);
+    const { onsets } = pipeline.process(sound.subarray(from * 16000));
+    const picker = new NotePicker(pipeline.secondsPerFrame);
+    const frames = Array.from({ length: onsets.length / KEYS }, (_, i) => onsets.subarray(i * KEYS, (i + 1) * KEYS));
+    return frames.flatMap((f) => picker.push(f)).filter((h) => h.confidence > 0.35).map((h) => ({ midi: h.midi, time: from + h.time }));
+  };
+  const all = heard(0, new Float32Array(0));
+  for (const from of [1.7, 2.3, 3.1]) {
+    const rest = heard(from, sound.slice((from - 1) * 16000, from * 16000));
+    const expected = all.filter((h) => h.time > from);
+    expect(rest.length).toBe(expected.length);
+    expect(expected.every((h) => rest.some((r) => r.midi === h.midi && Math.abs(r.time - h.time) < 0.05))).toBe(true);
+  }
 });
 
 test('resamples without changing pitch or level', () => {

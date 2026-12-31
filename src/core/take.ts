@@ -45,39 +45,48 @@ export interface Result extends Marking {
   total: number;
   /** False if the player stopped before the end. */
   complete: boolean;
+  /** How loud each right note was, in dB, laid out like `marks`. Null where that isn't known. */
+  levels: (number | null)[][];
 }
 
-/** One attempt at an excerpt, from the first sound to the final marks. */
+/** One attempt at a score, from the first sound to the final marks. */
 export class Take {
   readonly heard: HeardNote[] = [];
   /** Seconds of sound processed so far. */
   now = 0;
   private readonly groups: readonly ScoreGroup[];
   private readonly secondsPerFrame: number;
+  private readonly back: readonly number[];
   private readonly follower: Follower;
   private readonly picker: NotePicker;
   private readonly history: Float32Array[] = [];
   private readonly rises: Float32Array[] = [];
+  private readonly levels: Float32Array[] = [];
   private lastSure = -Infinity;
   private endReached: number | null = null;
   private underWay = false;
+  /** The furthest group that has been shown as the one to play next. */
+  private furthest = 0;
 
-  constructor(groups: readonly ScoreGroup[], secondsPerFrame: number) {
+  /** `back` says how far a player may go back from each group. By default that is all the way. */
+  constructor(groups: readonly ScoreGroup[], secondsPerFrame: number, back: readonly number[] = groups.map(() => 0)) {
     this.groups = groups;
     this.secondsPerFrame = secondsPerFrame;
-    this.follower = new Follower(groups);
+    this.back = back;
+    this.follower = new Follower(groups, back);
     this.picker = new NotePicker(secondsPerFrame);
   }
 
   /**
    * Feed any number of frames of 88 probabilities. `rises`, if known, says how many dB louder each key's overtones
-   * became at each frame.
+   * became at each frame, and `levels` how loud they were.
    */
-  push(frames: Float32Array, rises?: Float32Array): void {
+  push(frames: Float32Array, rises?: Float32Array, levels?: Float32Array): void {
     for (let i = 0; i + KEYS <= frames.length; i += KEYS) {
       const frame = frames.subarray(i, i + KEYS);
       this.history.push(frame);
       if (rises) this.rises.push(rises.subarray(i, i + KEYS));
+      if (levels) this.levels.push(levels.subarray(i, i + KEYS));
       this.now = this.history.length * this.secondsPerFrame;
       // Clearest first, so that a chord's strong notes place it before its faint ones are weighed up.
       for (const h of this.picker.push(frame).map(this.doubted).sort((a, b) => b.confidence - a.confidence)) {
@@ -88,6 +97,7 @@ export class Take {
       if (this.follower.position === this.groups.length - 1) this.endReached ??= this.now;
       else this.endReached = null;
     }
+    this.furthest = this.startedAt == null ? 0 : Math.max(this.furthest, this.next);
   }
 
   private readonly doubted = (h: HeardNote): HeardNote => {
@@ -154,9 +164,14 @@ export class Take {
   }
 
   /** The group to play next. */
-  get next(): number {
+  private get next(): number {
     const at = this.follower.position;
     return Math.min(this.groups.length - 1, at < 0 || this.follower.groupComplete ? at + 1 : at);
+  }
+
+  /** Where to show the player. The best reading of what was heard can change, but this never goes back too far. */
+  get marker(): number {
+    return this.startedAt == null ? 0 : Math.max(this.next, this.back[this.furthest]!);
   }
 
   /**
@@ -179,7 +194,12 @@ export class Take {
     const marking = markPerformance(this.groups, this.heard, placed, this.evidence);
     if (marking.times[0] != null) marking.times[0] = beginning(placed);
     if (this.nearlyThere) marking.marks = marking.marks.map((g) => g.map((m) => (m === 'unreached' ? 'missed' : m)));
-    return summarise(this.groups, marking);
+    return summarise(this.groups, marking, marking.marks.map((g, i) => g.map((m, k) => (m === 'hit' ? this.levelOf(i, k, marking) : null))));
+  }
+
+  private levelOf(group: number, key: number, { struck, times }: Marking): number | null {
+    const at = struck[group]![key] ?? times[group];
+    return at == null ? null : (this.levels[Math.round(at / this.secondsPerFrame)]?.[this.groups[group]!.keys[key]!.midi - LOWEST_MIDI] ?? null);
   }
 
   /** The highest peak for a key between two times. A key struck just before then is still dying away, which is no peak. */
@@ -204,7 +224,7 @@ function beginning(placed: readonly Placement[]): number {
   return start;
 }
 
-export function summarise(groups: readonly ScoreGroup[], marking: Marking): Result {
+export function summarise(groups: readonly ScoreGroup[], marking: Marking, levels: Result['levels'] = marking.marks.map((g) => g.map(() => null))): Result {
   const flat = marking.marks.flat();
   const correct = flat.filter((m) => m === 'hit').length;
   const missed = flat.filter((m) => m === 'missed').length;
@@ -223,5 +243,6 @@ export function summarise(groups: readonly ScoreGroup[], marking: Marking): Resu
     missed,
     total: flat.length,
     complete: reached === groups.length - 1,
+    levels,
   };
 }

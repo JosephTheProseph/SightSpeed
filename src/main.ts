@@ -219,7 +219,7 @@ function hear({ onsets, rises }: Frames, secondsPerFrame: number): void {
     showTime(0);
   }
   view.follow(take.live());
-  view.setMarker(started ? take.next : 0);
+  view.setMarker(take.marker);
   if (started) {
     if (take.done || take.silence > GIVE_UP_SECONDS) void finish();
   } else if (take.now > IDLE_SECONDS) {

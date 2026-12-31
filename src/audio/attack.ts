@@ -7,22 +7,23 @@ const PARTIALS = 4;
 /** Piano strings are stiff, which stretches their overtones a little. */
 const STIFFNESS = 3e-4;
 
+/** The mel bands in which the first overtones of each key sound. */
+export function keyBands(): number[][] {
+  return Array.from({ length: KEYS }, (_, k) => {
+    const hz = 440 * 2 ** ((k + LOWEST_MIDI - 69) / 12);
+    const at = Array.from({ length: PARTIALS }, (_, i) => bandAt((i + 1) * hz * Math.sqrt(1 + STIFFNESS * (i + 1) ** 2)));
+    return at.filter((b) => b >= 0 && b < MELS);
+  });
+}
+
 /**
  * Measures how much louder each key's own overtones have just become, in dB. A hammer makes them jump. A string that is
  * still ringing, or a chair scraping somewhere in the room, can look like a new note to the model but rarely does that.
  */
 export class Attack {
-  private readonly bands: number[][] = [];
+  private readonly bands = keyBands();
   /** The latest frames, each blurred across neighbouring bands so that the exact tuning doesn't matter. */
   private readonly recent: Float32Array[] = [];
-
-  constructor() {
-    for (let k = 0; k < KEYS; k++) {
-      const hz = 440 * 2 ** ((k + LOWEST_MIDI - 69) / 12);
-      const at = Array.from({ length: PARTIALS }, (_, i) => bandAt((i + 1) * hz * Math.sqrt(1 + STIFFNESS * (i + 1) ** 2)));
-      this.bands.push(at.filter((b) => b >= 0 && b < MELS));
-    }
-  }
 
   /** Takes mel frames and returns 88 rises for each frame that the model answers for at the same time. */
   process(mel: Float32Array): Float32Array {

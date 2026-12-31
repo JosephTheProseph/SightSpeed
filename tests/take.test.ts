@@ -100,7 +100,7 @@ describe('Take', () => {
     const take = new Take(scoreOf([60], [48, 64], [62]), FRAME);
     take.push(framesOf(played([[60], [48]]), 1.8));
     expect(take.live().marks).toEqual([['hit'], ['hit', 'unreached'], ['unreached']]);
-    expect(take.next).toBe(1);
+    expect(take.marker).toBe(1);
   });
 
   test('says that a note was missed once the player has moved on from it', () => {
@@ -118,7 +118,7 @@ describe('Take', () => {
     const { marks, wrong } = take.live();
     expect(wrong).toMatchObject([{ midi: 66, group: 2, key: 0 }]);
     expect(marks.flat().slice(0, 4)).toEqual(['hit', 'hit', 'wrong', 'unreached']);
-    expect(take.next).toBe(2);
+    expect(take.marker).toBe(2);
     // The player puts it right.
     take.push(framesOf([{ time: 0.4, midi: 64, confidence: 0.95 }], 0.6));
     expect(take.live().marks.flat().slice(0, 4)).toEqual(['hit', 'hit', 'hit', 'unreached']);
@@ -169,7 +169,7 @@ describe('Take', () => {
 
 describe('summarise', () => {
   const groups = scoreOf([60], [62], [64], [65]);
-  const marking = (over: Partial<Marking>): Marking => ({ marks: [['hit'], ['hit'], ['hit'], ['hit']], times: [1, 2, 3, 4], wrong: [], ...over });
+  const marking = (over: Partial<Marking>): Marking => ({ marks: [['hit'], ['hit'], ['hit'], ['hit']], times: [1, 2, 3, 4], struck: [[1], [2], [3], [4]], wrong: [], ...over });
 
   test('counts a wrong note played for a right one as one mistake', () => {
     const r = summarise(groups, marking({ marks: [['hit'], ['wrong'], ['hit'], ['hit']], times: [1, null, 3, 4], wrong: [{ time: 2, midi: 63, confidence: 1, group: 1, key: 0 }] }));

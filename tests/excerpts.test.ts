@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { groupsOf, type Excerpt, type ExcerptInfo } from '../src/core/excerpt.ts';
+import { aBarBack, groupsOf, type Excerpt, type ExcerptInfo } from '../src/core/excerpt.ts';
+import { tempoScore } from '../src/core/expression.ts';
 import { KEYS } from '../src/core/picker.ts';
 import { Take } from '../src/core/take.ts';
 import { FRAME, framesOf } from './helpers.ts';
@@ -49,6 +50,32 @@ describe.each(index)('$title ($id)', (info) => {
   test('asks for the notes that are printed', () => {
     const read = readPage(excerpt.mei);
     expect(excerpt.notes.filter((n) => read.get(n.id) !== n.midi).map((n) => `bar ${n.bar}: reads ${read.get(n.id)}, asks for ${n.midi}`)).toEqual([]);
+  });
+
+  test('has bar lines, a tempo and dynamics from the first note to the end', () => {
+    const { mei, bars, tempo, dynamics } = excerpt;
+    const last = groups.at(-1)!.onset;
+    const inOrder = (at: number[]) => at.every((x, i) => i === 0 || x >= at[i - 1]!);
+    expect(bars.length).toBe(mei.match(/<measure /g)!.length + 1);
+    expect(inOrder(bars) && bars[0]! <= 0 && bars.at(-1)! > last).toBe(true);
+    expect(mei.match(/<tempo /g)!.length).toBe(tempo.length);
+    expect(tempo[0]!.onset === 0 && tempo.every((t) => t.onset < last && t.bpm >= 20 && t.bpm <= 200)).toBe(true);
+    expect(mei).toContain('<dynam ');
+    expect(dynamics[0]![0]).toBe(0);
+    expect(inOrder(dynamics.map(([at]) => at)) && dynamics.every(([at, level]) => at <= bars.at(-1)! && level >= 0 && level <= 7)).toBe(true);
+    // Playing it exactly as marked is worth full marks.
+    let time = 0;
+    const times = groups.map((g, i) => {
+      const { beat, bpm } = tempo.findLast((t) => t.onset < g.onset || i === 0)!;
+      return (time += ((g.onset - (groups[i - 1]?.onset ?? 0)) / beat) * (60 / bpm));
+    });
+    expect(tempoScore(groups, times, bars, tempo)!.accuracy).toBeCloseTo(1);
+  });
+
+  test('never lets the player go back more than a bar', () => {
+    const back = aBarBack(groups, excerpt.bars);
+    const longest = Math.max(...excerpt.bars.slice(1).map((b, i) => b - excerpt.bars[i]!));
+    expect(back.every((b, i) => b <= i && groups[i]!.onset - groups[b]!.onset <= longest + 0.01)).toBe(true);
   });
 
   test('gives full marks to someone who plays every note', () => {

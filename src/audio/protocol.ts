@@ -17,6 +17,7 @@ export type ToWorker =
   | { type: 'restart'; cents: number; record: boolean }
   /** Drop what was recorded before this time in the take. */
   | { type: 'forget'; before: number }
+  /** Answered with whatever was recorded. */
   | { type: 'finish' };
 
 /** Messages from the listening worker to the page. */

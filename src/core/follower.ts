@@ -76,6 +76,8 @@ export const TUNING: Tuning = {
 interface State {
   /** Group being played, or -1 before the first note. */
   group: number;
+  /** The furthest group reached so far. */
+  furthest: number;
   /** Bit per key of the group already heard. */
   mask: number;
   cost: number;
@@ -112,6 +114,9 @@ const ramp = (x: number, from: number, full: number) => Math.min(1, Math.max(0, 
  * back to try again), or not in the score.
  * All plausible readings are kept side by side and the cheapest one wins, so an early mistake can still be put right
  * by what is played next.
+ *
+ * Music repeats itself, so a few slips in one passage can make an earlier one look like a better fit. `back` rules that
+ * out: it says, for each group, which is the first one that a player who has come that far may go back to.
  */
 export class Follower {
   private states: State[];
@@ -122,14 +127,16 @@ export class Follower {
   /** Groups that contain each key. */
   private readonly where = new Map<number, number[]>();
   private readonly groups: readonly ScoreGroup[];
+  private readonly back: readonly number[];
   private readonly t: Tuning;
   /** Notes heard in the last moment. */
   private just: HeardNote[] = [];
 
-  constructor(groups: readonly ScoreGroup[], tuning: Tuning = TUNING) {
+  constructor(groups: readonly ScoreGroup[], back: readonly number[] = groups.map(() => 0), tuning: Tuning = TUNING) {
     this.groups = groups;
+    this.back = back;
     this.t = tuning;
-    this.states = [{ group: -1, mask: 0, cost: 0, since: -Infinity, strays: 0, strayAt: -Infinity, last: null }];
+    this.states = [{ group: -1, furthest: -1, mask: 0, cost: 0, since: -Infinity, strays: 0, strayAt: -Infinity, last: null }];
     this.missCost = groups.map((g) => g.keys.length * tuning.miss);
     this.allNotes = groups.reduce((sum, g) => sum + g.keys.length, 0);
     let left = this.allNotes;
@@ -182,13 +189,14 @@ export class Follower {
           // A stray note at the same moment may belong to this group instead.
           const strays = h.time - s.strayAt < TOGETHER ? Math.min(1, s.strays - instead) : 0;
           const cost = s.cost + passed - t.instead * instead + rushed - reward;
-          offer({ group: g, mask: 1 << k, cost, since: h.time, strays, strayAt: s.strayAt, last: { heard: h, group: g, key: k, prev: s.last } });
+          offer({ group: g, furthest: Math.max(s.furthest, g), mask: 1 << k, cost, since: h.time, strays, strayAt: s.strayAt, last: { heard: h, group: g, key: k, prev: s.last } });
         }
         passed += this.missCost[g]!;
       }
       // Players who stumble often go back a little and try again.
       for (const g of this.where.get(h.midi) ?? []) {
         if (g > s.group) break;
+        if (g < this.back[s.furthest]!) continue;
         const k = groups[g]!.keys.findIndex((x) => x.midi === h.midi);
         const afresh = s.group === 0;
         if (g === s.group && !(s.mask & (1 << k)) && !(afresh && gap > FINDING_SECONDS)) continue;
@@ -196,7 +204,7 @@ export class Follower {
         if (g === s.group && groups[g]!.ornaments?.includes(h.midi)) continue;
         // Striking the very first notes again simply means starting again.
         const cost = s.cost + (afresh ? t.afresh : t.again + t.againFar * (s.group - g)) - reward;
-        offer({ group: g, mask: 1 << k, cost, since: h.time, strays: 0, strayAt: -Infinity, last: { heard: h, group: g, key: k, again: true, prev: s.last } });
+        offer({ group: g, furthest: s.furthest, mask: 1 << k, cost, since: h.time, strays: 0, strayAt: -Infinity, last: { heard: h, group: g, key: k, again: true, prev: s.last } });
       }
     }
     this.states = [...next.values()].sort((a, b) => a.cost - b.cost).slice(0, t.beam);

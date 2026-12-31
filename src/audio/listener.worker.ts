@@ -7,6 +7,8 @@ import type { FromWorker, ToWorker } from './protocol.ts';
 /** Audio handed to the model at a time. Shorter means marks appear sooner; longer means less work. */
 const CHUNK_SECONDS = 0.064;
 const LONGEST_RECORDING_SECONDS = 600;
+/** Sound from before a take that the model gets to hear first. */
+const LEAD_IN_SECONDS = 1;
 
 const page = self as unknown as { postMessage(m: FromWorker, transfer?: Transferable[]): void; onmessage: ((e: MessageEvent<ToWorker>) => void) | null };
 
@@ -20,6 +22,9 @@ let recorded = 0;
 let dropped = 0;
 let waiting: Float32Array[] = [];
 let waitingLength = 0;
+/** The latest sound, whether or not a take is going on. */
+let recent: Float32Array[] = [];
+let recentLength = 0;
 let sinceLevel = 0;
 let peak = 0;
 
@@ -32,6 +37,8 @@ page.onmessage = async ({ data }) => {
         break;
       case 'connect':
         rate = data.rate;
+        recent = [];
+        recentLength = 0;
         data.port.onmessage = (e: MessageEvent<Float32Array>) => receive(e.data);
         break;
       case 'restart':
@@ -41,7 +48,7 @@ page.onmessage = async ({ data }) => {
         recorded = 0;
         dropped = 0;
         recording = data.record ? [] : null;
-        pipeline = new Pipeline(model!, rate, data.cents);
+        pipeline = new Pipeline(model!, rate, data.cents, join(recent, recentLength));
         break;
       case 'forget':
         while (recording?.length && dropped + recording[0]!.length < data.before * rate) {
@@ -77,6 +84,9 @@ function receive(samples: Float32Array): void {
     peak = 0;
     sinceLevel = 0;
   }
+  recent.push(samples);
+  recentLength += samples.length;
+  while (recentLength - recent[0]!.length > LEAD_IN_SECONDS * rate) recentLength -= recent.shift()!.length;
   if (!pipeline) return;
   if (recording && recorded < LONGEST_RECORDING_SECONDS * rate) {
     recording.push(samples);
@@ -89,14 +99,13 @@ function receive(samples: Float32Array): void {
   waiting = [];
   waitingLength = 0;
   const frames = pipeline.process(block);
-  if (frames.onsets.length) page.postMessage({ type: 'frames', take, secondsPerFrame: pipeline.secondsPerFrame, ...frames }, [frames.onsets.buffer, frames.rises.buffer]);
+  if (frames.onsets.length) page.postMessage({ type: 'frames', take, secondsPerFrame: pipeline.secondsPerFrame, ...frames }, [frames.onsets.buffer, frames.rises.buffer, frames.levels.buffer]);
   page.postMessage({ type: 'pitch', take, cents: pipeline.cents });
 }
 
 function finish(): void {
   pipeline = null;
-  if (!recording) return;
-  const samples = join(recording, recorded);
+  const samples = join(recording ?? [], recording ? recorded : 0);
   recording = null;
   page.postMessage({ type: 'recording', take, rate, samples, from: dropped / rate }, [samples.buffer]);
 }
