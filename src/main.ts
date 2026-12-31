@@ -43,6 +43,12 @@ const NEW_PHRASES = 'Not finished, so it doesn’t count. Here are some new phra
  */
 type State = 'off' | 'turning' | 'ready' | 'playing' | 'review' | 'replaying';
 
+/** What each kind of test is for. */
+const AIMS: Record<Mode, string> = {
+  speed: 'Speed mode is for pure technique and building muscle memory, measured in notes per minute.',
+  read: 'Read mode is for musicality and adhering to all directions from the score.',
+};
+
 /** What the tabs at the top lead to. The address of the page says which one is open. */
 type Page = 'test' | 'stats';
 
@@ -61,7 +67,7 @@ interface Attempt {
 const settings = loadSettings();
 const view = new ScoreView(byId('score'));
 const playback = new Playback();
-const stats = new StatsPage();
+const stats = new StatsPage(settings);
 const level = byId<HTMLInputElement>('level');
 
 let page: Page = 'test';
@@ -160,6 +166,7 @@ function choose(mode: Mode, difficulty: number): void {
 
 function showChoice(): void {
   byId<HTMLInputElement>(`mode-${settings.mode}`).checked = true;
+  byId('aim').textContent = AIMS[settings.mode];
   level.value = String(levels.indexOf(settings.level));
   level.setAttribute('aria-valuetext', `Level ${settings.level}, ${levelName(settings.level)}`);
   byId('level-name').textContent = `${settings.level} of 10, ${levelName(settings.level)}`;
@@ -401,7 +408,10 @@ async function saveRecording(): Promise<void> {
 level.max = String(levels.length - 1);
 level.min = '0';
 level.addEventListener('input', () => choose(settings.mode, levels[Number(level.value)]!));
-for (const mode of ['speed', 'read'] as const) byId(`mode-${mode}`).addEventListener('change', () => choose(mode, settings.level));
+for (const mode of ['speed', 'read'] as const) {
+  byId(`mode-${mode}`).addEventListener('change', () => choose(mode, settings.level));
+  byId(`mode-${mode}`).parentElement!.title = AIMS[mode];
+}
 byId('start').addEventListener('click', () => void start());
 byId('restart').addEventListener('click', () => listen());
 byId('another').addEventListener('click', () => another());
@@ -489,6 +499,18 @@ function attend(here: boolean): void {
     void start();
   }
 }
+
+stats.onStartOver = () => {
+  last = null;
+  if (state === 'review' || state === 'replaying') {
+    // There is nothing left to look back at, so the Test page goes back to what is on the stand.
+    resume = mic?.isOpen === true;
+    pause(INVITATION);
+    onward();
+  } else enter(state);
+  showBoard(settings.mode, settings.level);
+  remind();
+};
 
 addEventListener('hashchange', turnToPage);
 

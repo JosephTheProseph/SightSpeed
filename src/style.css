@@ -328,6 +328,14 @@ body:not([data-state='playing'], [data-state='replaying']) .home .long {
   font-size: 1.0625rem;
 }
 
+/* What the chosen kind of test is for */
+.piece .aim {
+  margin-top: 0.1875rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
 .difficulty label {
   display: block;
   font-weight: 600;
@@ -423,6 +431,15 @@ button {
   background: var(--rule);
   color: var(--ink-soft);
   cursor: default;
+}
+
+.danger {
+  background: var(--worse);
+  color: #fff;
+}
+
+.danger:hover {
+  background: #a81f13;
 }
 
 .quiet {

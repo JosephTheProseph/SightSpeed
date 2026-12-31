@@ -31,9 +31,13 @@ export interface Settings {
   microphone: string | null;
   /** Whether to highlight the slowest notes in the score. */
   highlight: boolean;
+  /** Whether the charts show the line of best fit, and a line from each test to the next. */
+  bestFit: boolean;
+  joined: boolean;
 }
 
 const RESULTS = 'sightspeed.results.v2';
+const RESULTS_BEFORE = 'sightspeed.results.v1';
 const STEPS = 'sightspeed.steps.v1';
 const SETTINGS = 'sightspeed.settings.v2';
 const SETTINGS_BEFORE = 'sightspeed.settings.v1';
@@ -50,6 +54,8 @@ const DEFAULTS: Settings = {
   loudness: null,
   microphone: null,
   highlight: true,
+  bestFit: true,
+  joined: true,
 };
 
 function read<T>(key: string, fallback: T): T {
@@ -90,3 +96,14 @@ export const addSteps = (at: string, steps: Step[]): void => write(STEPS, [...re
 /** Ids of the excerpts shown so far, the latest at the end. */
 export const seenExcerpts = (): string[] => read<string[]>(SEEN, []);
 export const markSeen = (id: string): void => write(SEEN, [...seenExcerpts().filter((x) => x !== id), id].slice(-1000));
+
+/** Deletes everything about a player's progress, so that they can start over. Settings are not progress, so those stay. */
+export function deleteProgress(): void {
+  for (const key of [RESULTS, RESULTS_BEFORE, STEPS, SEEN]) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Where nothing can be deleted, nothing was kept in the first place.
+    }
+  }
+}

@@ -4,12 +4,13 @@ import { noteName } from '../core/score.ts';
 import { figure, METRICS, type Mode } from '../core/scores.ts';
 import { ENOUGH_TESTS, keySpeeds, LATEST_TESTS, slowest, type KeySpeed } from '../core/slow-keys.ts';
 import { library } from '../library.ts';
-import { allResults, pastSteps, type PastResult } from '../store.ts';
+import { allResults, deleteProgress, pastSteps, saveSettings, type PastResult, type Settings } from '../store.ts';
 import { byId, el, svg } from './dom.ts';
 import { engrave } from './engraver.ts';
 import { heatKeyboard, inWords } from './heat-keyboard.ts';
 import { when } from './look-back.ts';
 import { progressChart } from './progress-chart.ts';
+import { sureToDelete } from './start-over.ts';
 import { styleCalled } from './styles.ts';
 
 /** Rows of the table before it asks to show the rest. */
@@ -25,10 +26,14 @@ export class StatsPage {
   private mode: Mode = 'speed';
   /** Null for all levels. */
   private level: number | null = null;
+  private readonly settings: Settings;
   private readonly main = byId('stats-main');
   private readonly levels = byId<HTMLSelectElement>('stats-level');
+  /** Called once a player's progress has been deleted. */
+  onStartOver: () => void = () => {};
 
-  constructor() {
+  constructor(settings: Settings) {
+    this.settings = settings;
     for (const mode of ['speed', 'read'] as const) {
       byId(`stats-${mode}`).addEventListener('change', () => {
         this.mode = mode;
@@ -39,6 +44,16 @@ export class StatsPage {
       this.level = Number(this.levels.value) || null;
       this.draw();
     });
+    byId('start-over').addEventListener('click', () => void this.startOver());
+  }
+
+  private async startOver(): Promise<void> {
+    const { length } = allResults();
+    if (!(await sureToDelete(byId<HTMLDialogElement>('sure'), length === 1 ? 'Your test' : `All ${tests(length)}`))) return;
+    deleteProgress();
+    this.onStartOver();
+    this.draw();
+    this.main.querySelector('a')?.focus();
   }
 
   /** Reads the log again and shows the tests of a mode, or of the other one if there are none. */
@@ -63,6 +78,7 @@ export class StatsPage {
     );
     this.levels.disabled = !all.length;
     byId('stats-about').textContent = log.length ? totals(log) : 'Every test you finish is kept here.';
+    byId('start-over').hidden = !log.length;
     this.main.replaceChildren(...(chosen.length ? this.charts(chosen, counts.map(([level]) => level)) : [this.nothingYet()]), keys(), ...(chosen.length ? [table(this.mode, chosen)] : []));
   }
 
@@ -74,7 +90,7 @@ export class StatsPage {
       el(
         'section',
         { class: 'progress-of', 'aria-label': `${MODES[mode]} tests` },
-        legend(runs.length),
+        legend(runs.length, this.settings),
         ...(mixed ? [el('p', { class: 'note' }, `Levels ${and(levels.map(String))} are mixed here. Scores drop as the music gets harder, so pick one level above for a fair comparison.`)] : []),
         el('div', { class: 'charts' }, ...METRICS[mode].map((metric) => progressChart(metric, runs, about))),
       ),
@@ -102,19 +118,30 @@ function totals(log: readonly PastResult[]): string {
   return `${tests(log.length)} ${since}, ${time} of playing`;
 }
 
-/** What the marks in the charts stand for. The forecast is only explained once there is one. */
-function legend(count: number): HTMLElement {
+/** What the marks in the charts stand for, with a switch for each of the lines. The forecast is only explained once there is one. */
+function legend(count: number, settings: Settings): HTMLElement {
   const sample = (width: number, ...marks: SVGElement[]) => svg('svg', { viewBox: `0 0 ${width} 16`, width, height: 16, 'aria-hidden': 'true' }, ...marks);
+  const lines = (which: 'joined' | 'bestFit', name: string, mark: SVGElement) => {
+    const lever = el('input', { type: 'checkbox', role: 'switch', checked: settings[which] });
+    lever.addEventListener('change', () => {
+      settings[which] = lever.checked;
+      saveSettings(settings);
+      list.classList.toggle(`no-${which}`, !lever.checked);
+    });
+    return el('li', {}, el('label', { class: 'switch' }, lever, sample(34, mark), name));
+  };
   const missing = FORECAST_FROM - count;
-  return el(
+  const list = el(
     'ul',
-    { class: 'legend' },
+    { class: ['legend', !settings.joined && 'no-joined', !settings.bestFit && 'no-bestFit'].filter(Boolean).join(' ') },
     el('li', {}, sample(12, svg('circle', { class: 'dot', cx: 6, cy: 8, r: 5 })), 'One test'),
-    el('li', {}, sample(34, svg('line', { class: 'fit', x1: 2, x2: 32, y1: 8, y2: 8 })), count > LATEST ? `Line of best fit through the last ${LATEST}` : 'Line of best fit'),
+    lines('joined', 'Line from test to test', svg('polyline', { class: 'joined', points: '1,12 9,5 17,10 25,3 33,7' })),
+    lines('bestFit', 'Line of best fit', svg('line', { class: 'fit', x1: 2, x2: 32, y1: 8, y2: 8 })),
     missing > 0
       ? el('li', { class: 'later' }, `A forecast of the next ${FORECAST_AHEAD} starts after ${tests(missing, 'more')}`)
-      : el('li', {}, sample(34, svg('rect', { class: 'range', x: 0, y: 1, width: 34, height: 14, rx: 2 }), svg('line', { class: 'ahead', x1: 2, x2: 32, y1: 8, y2: 8 })), 'Predicted improvement based on current progress. Four out of five tests should come out in the shaded range.'),
+      : el('li', {}, sample(34, svg('rect', { class: 'range', x: 0, y: 1, width: 34, height: 14, rx: 2 }), svg('line', { class: 'ahead', x1: 2, x2: 32, y1: 8, y2: 8 })), `Predicted improvement based on current progress${count > LATEST ? ` (your last ${LATEST} tests)` : ''}. Four out of five tests should come out in the shaded range.`),
   );
+  return list;
 }
 
 // --- Slow keys -------------------------------------------------------------------------------------------------------

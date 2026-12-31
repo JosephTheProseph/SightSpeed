@@ -70,6 +70,17 @@
   flex: none;
 }
 
+.legend .switch {
+  min-height: 32px;
+  font-weight: inherit;
+}
+
+/* The two lines can be switched off, one by one. */
+.no-joined ~ .charts .joined,
+.no-bestFit ~ .charts .fit {
+  display: none;
+}
+
 .legend .later {
   color: var(--ink-soft);
 }
@@ -148,6 +159,15 @@
 .stats .dot.on {
   stroke: var(--ink);
   stroke-width: 5;
+}
+
+/* A thread to follow from test to test, too faint to take the eye off the line of best fit */
+.stats .joined {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  opacity: 0.28;
 }
 
 .stats .fit {
