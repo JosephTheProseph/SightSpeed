@@ -31,9 +31,10 @@ export interface Settings {
   microphone: string | null;
   /** Whether to highlight the slowest notes in the score. */
   highlight: boolean;
-  /** Whether the charts show the line of best fit, and a line from each test to the next. */
-  bestFit: boolean;
+  /** What the charts show besides the tests: a line from each to the next, the line of best fit, and the forecast. */
   joined: boolean;
+  bestFit: boolean;
+  forecast: boolean;
 }
 
 const RESULTS = 'sightspeed.results.v2';
@@ -54,8 +55,9 @@ const DEFAULTS: Settings = {
   loudness: null,
   microphone: null,
   highlight: true,
-  bestFit: true,
   joined: true,
+  bestFit: true,
+  forecast: true,
 };
 
 function read<T>(key: string, fallback: T): T {

@@ -12,18 +12,18 @@ export interface Fit {
   margin: (attempt: number) => number;
 }
 
+/** Players get better quickly at first and then more slowly, so only this many of the latest attempts say how it is going now. */
+export const LATEST = 50;
 /** A forecast takes at least this many attempts, and looks this many ahead. */
 export const FORECAST_FROM = 20;
 export const FORECAST_AHEAD = 10;
-/** Players get better quickly at first and then more slowly, so a forecast goes by no more than this many of the latest attempts. */
-export const LATEST = 50;
 
 /** Four out of five results of a bell curve are within this many standard deviations. */
 const FOUR_IN_FIVE = 1.2816;
 
-/** The line of best fit through all the figures, or only the `latest` few, by least squares. Attempts without a figure are left out. Null if there are fewer than two. */
-export function lineOfBestFit(figures: readonly (number | null)[], latest = Infinity): Fit | null {
-  const from = Math.max(0, figures.length - latest);
+/** The line of best fit, by least squares. Attempts without a figure are left out. Null if there are fewer than two. */
+export function lineOfBestFit(figures: readonly (number | null)[]): Fit | null {
+  const from = Math.max(0, figures.length - LATEST);
   const points = figures.flatMap((y, x) => (y == null || x < from ? [] : [{ x, y }]));
   const n = points.length;
   if (n < 2) return null;
@@ -48,7 +48,7 @@ export interface Prediction {
 
 /** What to expect of the next attempts if things go on as they have so far. None until there is enough to go by. */
 export function forecast(figures: readonly (number | null)[], most = Infinity): Prediction[] {
-  const fit = lineOfBestFit(figures, LATEST);
+  const fit = lineOfBestFit(figures);
   if (!fit || figures.filter((y) => y != null).length < FORECAST_FROM) return [];
   const within = (y: number) => Math.min(most, Math.max(0, y));
   return Array.from({ length: FORECAST_AHEAD }, (_, i) => {

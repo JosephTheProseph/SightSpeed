@@ -66,23 +66,26 @@ of it goes down with every note that is wrong:
 Everything on it comes from a log that stays in the browser.
 
 - **Every score of every finished test**, for all levels together or one at a time. A faint line runs from each test to
-  the next, and the line of best fit, an ordinary least squares line, goes through all of them. Each line has a switch.
-- **A forecast** of the next ten tests, once there are 20. The shaded range is where four out of five tests should end up
-  if things go on as they are. It goes by the last 50 tests rather than all of them, because progress is quick at first and
-  then slows down. In simulated players like that, 78 to 80% of the next ten tests came out in the range once there were
-  100 tests or more. Going by every test it was 64 to 79%, and the forecast was 5 to 10 notes per minute too high. With 30
-  to 60 tests it is still a little too hopeful, at 70 to 74%.
+  the next. The line of best fit, an ordinary least squares line, goes by the last 50 tests, because progress is quick at
+  first and then slows down.
+- **A forecast** of the next ten tests, once there are 20. It carries the line of best fit on. The shaded range is where
+  four out of five tests should end up if things go on as they are. In simulated players whose progress slows down, 78 to
+  80% of the next ten tests came out in the range once there were 100 tests or more. With a line through every test it was
+  64 to 79%, and the forecast was 5 to 10 notes per minute too high. With 30 to 60 tests it is still a little too hopeful,
+  at 70 to 74%.
 - **How much each key slows you down**, in your last 30 Speed tests. The time from one beat to the next is compared with
   your usual one in the same test, and with other beats of the same kind, since the first note of a phrase and the notes of
   a chord take everyone longer. A key that was missed or played wrong costs a whole beat. Each key starts out with ten
   uneventful notes, so that one slip on a rare one doesn't put it at the top.
 
+Both lines and the forecast can be switched off.
+
 The three keys that cost the most are named once there are five Speed tests, and are then highlighted in the score in both
 modes. In simulated players who take half a beat longer over three keys, 74% of the keys it names after 5 tests are among
 those three, 88% after 10 tests and 96% after 20.
 
-"Delete data and start over" deletes the scores, the streaks, the times per key and which pieces came up. It asks first, and
-it leaves the settings alone.
+"Delete" deletes the scores, the streaks, the times per key and which pieces came up. It asks first, and it leaves the
+settings alone.
 
 ## How it works
 

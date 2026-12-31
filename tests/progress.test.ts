@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { axis, forecast, FORECAST_AHEAD, FORECAST_FROM, LATEST, lineOfBestFit } from '../src/core/progress.ts';
 
-const upTo = <T extends number | null>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
-/** Quick progress at first, and then none. */
-const levellingOff = upTo(3 * LATEST, (i) => Math.min(100, 50 + i));
+const upTo = (n: number, f: (i: number) => number | null) => Array.from({ length: n }, (_, i) => f(i));
 
 describe('the line of best fit', () => {
   test('goes through figures that are on a line', () => {
@@ -27,16 +25,12 @@ describe('the line of best fit', () => {
     expect(fit.at(1)).toBeCloseTo(12);
   });
 
-  test('goes through every attempt, however many there are, unless only the latest are wanted', () => {
-    const all = lineOfBestFit(levellingOff)!;
-    expect(all.from).toBe(0);
-    expect(all.slope).toBeGreaterThan(0.1);
-    // The same as the textbook has it: it goes through the average attempt.
-    expect(all.at((levellingOff.length - 1) / 2)).toBeCloseTo(levellingOff.reduce((a, b) => a + b, 0) / levellingOff.length);
-
-    const lately = lineOfBestFit(levellingOff, LATEST)!;
-    expect(lately.from).toBe(2 * LATEST);
-    expect(lately.slope).toBeCloseTo(0);
+  test('goes by the latest attempts once there are many', () => {
+    // Quick progress at first, and then none.
+    const fit = lineOfBestFit(upTo(3 * LATEST, (i) => Math.min(100, 50 + i)))!;
+    expect(fit.from).toBe(2 * LATEST);
+    expect(fit.slope).toBeCloseTo(0);
+    expect(fit.at(3 * LATEST + 9)).toBeCloseTo(100);
   });
 
   test('takes two figures', () => {
@@ -54,10 +48,6 @@ describe('the forecast', () => {
     expect(ahead[0]).toMatchObject({ attempt: 20 });
     expect(ahead[0]!.likely).toBeCloseTo(100);
     expect(ahead.at(-1)!.likely).toBeCloseTo(118);
-  });
-
-  test('goes by the latest attempts, since nobody gets better at the same pace for ever', () => {
-    for (const { likely } of forecast(levellingOff)) expect(likely).toBeCloseTo(100);
   });
 
   test('counts only attempts that have the figure', () => {

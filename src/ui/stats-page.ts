@@ -9,7 +9,7 @@ import { byId, el, svg } from './dom.ts';
 import { engrave } from './engraver.ts';
 import { heatKeyboard, inWords } from './heat-keyboard.ts';
 import { when } from './look-back.ts';
-import { progressChart } from './progress-chart.ts';
+import { progressChart, type Extras } from './progress-chart.ts';
 import { sureToDelete } from './start-over.ts';
 import { styleCalled } from './styles.ts';
 
@@ -86,13 +86,16 @@ export class StatsPage {
     const { mode } = this;
     const about = (r: PastResult) => [mode === 'read' && titles.get(r.excerpt ?? ''), `level ${r.level}`, when(r.at)].filter(Boolean).join(', ');
     const mixed = this.level == null && levels.length > 1;
+    const charts = el('div', { class: 'charts' });
+    const draw = () => charts.replaceChildren(...METRICS[mode].map((metric) => progressChart(metric, runs, about, this.settings)));
+    draw();
     return [
       el(
         'section',
         { class: 'progress-of', 'aria-label': `${MODES[mode]} tests` },
-        legend(runs.length, this.settings),
+        legend(runs.length, this.settings, draw),
         ...(mixed ? [el('p', { class: 'note' }, `Levels ${and(levels.map(String))} are mixed here. Scores drop as the music gets harder, so pick one level above for a fair comparison.`)] : []),
-        el('div', { class: 'charts' }, ...METRICS[mode].map((metric) => progressChart(metric, runs, about))),
+        charts,
       ),
     ];
   }
@@ -118,30 +121,34 @@ function totals(log: readonly PastResult[]): string {
   return `${tests(log.length)} ${since}, ${time} of playing`;
 }
 
-/** What the marks in the charts stand for, with a switch for each of the lines. The forecast is only explained once there is one. */
-function legend(count: number, settings: Settings): HTMLElement {
+/** What the marks in the charts stand for, with a switch for everything but the dots. There is none for the forecast until there is one. */
+function legend(count: number, settings: Settings, changed: () => void): HTMLElement {
   const sample = (width: number, ...marks: SVGElement[]) => svg('svg', { viewBox: `0 0 ${width} 16`, width, height: 16, 'aria-hidden': 'true' }, ...marks);
-  const lines = (which: 'joined' | 'bestFit', name: string, mark: SVGElement) => {
-    const lever = el('input', { type: 'checkbox', role: 'switch', checked: settings[which] });
-    lever.addEventListener('change', () => {
-      settings[which] = lever.checked;
+  const lever = (which: keyof Extras, name: string, ...marks: SVGElement[]) => {
+    const input = el('input', { type: 'checkbox', role: 'switch', checked: settings[which] });
+    input.addEventListener('change', () => {
+      settings[which] = input.checked;
       saveSettings(settings);
-      list.classList.toggle(`no-${which}`, !lever.checked);
+      changed();
     });
-    return el('li', {}, el('label', { class: 'switch' }, lever, sample(34, mark), name));
+    return el('label', { class: 'switch' }, input, sample(34, ...marks), name);
   };
   const missing = FORECAST_FROM - count;
-  const list = el(
+  return el(
     'ul',
-    { class: ['legend', !settings.joined && 'no-joined', !settings.bestFit && 'no-bestFit'].filter(Boolean).join(' ') },
+    { class: 'legend' },
     el('li', {}, sample(12, svg('circle', { class: 'dot', cx: 6, cy: 8, r: 5 })), 'One test'),
-    lines('joined', 'Line from test to test', svg('polyline', { class: 'joined', points: '1,12 9,5 17,10 25,3 33,7' })),
-    lines('bestFit', 'Line of best fit', svg('line', { class: 'fit', x1: 2, x2: 32, y1: 8, y2: 8 })),
+    el('li', {}, lever('joined', 'Line from test to test', svg('polyline', { class: 'joined', points: '1,12 9,5 17,10 25,3 33,7' }))),
+    el('li', {}, lever('bestFit', count > LATEST ? `Line of best fit through the last ${LATEST}` : 'Line of best fit', svg('line', { class: 'fit', x1: 2, x2: 32, y1: 8, y2: 8 }))),
     missing > 0
       ? el('li', { class: 'later' }, `A forecast of the next ${FORECAST_AHEAD} starts after ${tests(missing, 'more')}`)
-      : el('li', {}, sample(34, svg('rect', { class: 'range', x: 0, y: 1, width: 34, height: 14, rx: 2 }), svg('line', { class: 'ahead', x1: 2, x2: 32, y1: 8, y2: 8 })), `Predicted improvement based on current progress${count > LATEST ? ` (your last ${LATEST} tests)` : ''}. Four out of five tests should come out in the shaded range.`),
+      : el(
+          'li',
+          {},
+          lever('forecast', 'Predicted improvement based on current progress.', svg('rect', { class: 'range', x: 0, y: 1, width: 34, height: 14, rx: 2 }), svg('line', { class: 'ahead', x1: 2, x2: 32, y1: 8, y2: 8 })),
+          el('span', { class: 'later' }, 'Four out of five tests should come out in the shaded range.'),
+        ),
   );
-  return list;
 }
 
 // --- Slow keys -------------------------------------------------------------------------------------------------------

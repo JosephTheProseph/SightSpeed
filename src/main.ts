@@ -17,6 +17,7 @@ import { nextSheet, openSheet, type Sheet } from './stand.ts';
 import { addResult, addSteps, loadSettings, markSeen, pastResults, pastSteps, saveSettings } from './store.ts';
 import { liftCurtain } from './ui/curtain.ts';
 import { byId, el } from './ui/dom.ts';
+import { explain } from './ui/explain.ts';
 import { clock, lookBack } from './ui/look-back.ts';
 import { ScoreView } from './ui/score-view.ts';
 import { flash, showScores } from './ui/scoreboard.ts';
@@ -43,12 +44,6 @@ const NEW_PHRASES = 'Not finished, so it doesn’t count. Here are some new phra
  */
 type State = 'off' | 'turning' | 'ready' | 'playing' | 'review' | 'replaying';
 
-/** What each kind of test is for. */
-const AIMS: Record<Mode, string> = {
-  speed: 'Speed mode is for pure technique and building muscle memory, measured in notes per minute.',
-  read: 'Read mode is for musicality and adhering to all directions from the score.',
-};
-
 /** What the tabs at the top lead to. The address of the page says which one is open. */
 type Page = 'test' | 'stats';
 
@@ -69,6 +64,7 @@ const view = new ScoreView(byId('score'));
 const playback = new Playback();
 const stats = new StatsPage(settings);
 const level = byId<HTMLInputElement>('level');
+const closePopUp = explain(byId('info'), byId('aims'));
 
 let page: Page = 'test';
 let state: State = 'off';
@@ -92,6 +88,7 @@ function enter(next: State): void {
   document.body.dataset.state = next;
   for (const b of document.querySelectorAll<HTMLElement>('[data-for]')) b.hidden = !b.dataset.for!.split(' ').includes(next);
   if (!last) byId('look-back').hidden = true;
+  if (next === 'playing') closePopUp();
 }
 
 function say(text: string): void {
@@ -166,7 +163,6 @@ function choose(mode: Mode, difficulty: number): void {
 
 function showChoice(): void {
   byId<HTMLInputElement>(`mode-${settings.mode}`).checked = true;
-  byId('aim').textContent = AIMS[settings.mode];
   level.value = String(levels.indexOf(settings.level));
   level.setAttribute('aria-valuetext', `Level ${settings.level}, ${levelName(settings.level)}`);
   byId('level-name').textContent = `${settings.level} of 10, ${levelName(settings.level)}`;
@@ -408,10 +404,7 @@ async function saveRecording(): Promise<void> {
 level.max = String(levels.length - 1);
 level.min = '0';
 level.addEventListener('input', () => choose(settings.mode, levels[Number(level.value)]!));
-for (const mode of ['speed', 'read'] as const) {
-  byId(`mode-${mode}`).addEventListener('change', () => choose(mode, settings.level));
-  byId(`mode-${mode}`).parentElement!.title = AIMS[mode];
-}
+for (const mode of ['speed', 'read'] as const) byId(`mode-${mode}`).addEventListener('change', () => choose(mode, settings.level));
 byId('start').addEventListener('click', () => void start());
 byId('restart').addEventListener('click', () => listen());
 byId('another').addEventListener('click', () => another());

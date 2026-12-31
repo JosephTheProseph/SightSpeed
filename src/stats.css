@@ -62,7 +62,8 @@
 
 .legend li {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
   align-items: center;
 }
 
@@ -71,14 +72,9 @@
 }
 
 .legend .switch {
+  flex: initial;
   min-height: 32px;
   font-weight: inherit;
-}
-
-/* The two lines can be switched off, one by one. */
-.no-joined ~ .charts .joined,
-.no-bestFit ~ .charts .fit {
-  display: none;
 }
 
 .legend .later {

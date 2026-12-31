@@ -241,7 +241,7 @@ body:not([data-state='playing'], [data-state='replaying']) .home .long {
   text-decoration: none;
 }
 
-.tabs svg {
+:is(.tabs, .info, .symbol) svg {
   width: 1.375rem;
   fill: none;
   stroke: currentColor;
@@ -269,10 +269,74 @@ body:not([data-state='playing'], [data-state='replaying']) .home .long {
   transform: none;
 }
 
-/* The two kinds of test */
+/* The two kinds of test, and a symbol that says what they are for */
+.kind {
+  display: flex;
+  align-items: center;
+  margin-left: 0.75rem;
+}
+
+.info {
+  position: relative;
+  /* The symbol is easier to hit than it looks, but it takes up no more room than it needs. */
+  margin: 0 -0.625rem 0 -0.125rem;
+}
+
+.info button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.info [aria-expanded='true'] circle {
+  fill: var(--ink);
+}
+
+.info [aria-expanded='true'] path {
+  stroke: var(--cover);
+}
+
+.pop-up {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  gap: 0.625rem;
+  width: 21.5rem;
+  max-width: calc(100vw - 2 * var(--gutter));
+  padding: 0.875rem 1.125rem 1rem;
+  transform: translateX(calc(-50% + var(--shift, 0px)));
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 0.5rem 1.75rem rgb(27 23 17 / 0.3);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  /* It holds back for a moment, so that it doesn't flash up when the pointer only passes by. */
+  animation: pop-up 140ms 90ms ease-out both;
+}
+
+/* The tip of it stays under the symbol. */
+.pop-up::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: calc(50% - var(--shift, 0px) - 9px);
+  border: solid transparent;
+  border-width: 0 9px 9px;
+  border-bottom-color: var(--paper);
+}
+
+@keyframes pop-up {
+  from {
+    opacity: 0;
+  }
+}
+
 .modes {
   display: flex;
-  margin: 0 0 0 0.75rem;
+  margin: 0;
   padding: 3px;
   border: 0;
   border-radius: 999px;
@@ -326,14 +390,6 @@ body:not([data-state='playing'], [data-state='replaying']) .home .long {
 .piece p {
   margin-top: 0.375rem;
   font-size: 1.0625rem;
-}
-
-/* What the chosen kind of test is for */
-.piece .aim {
-  margin-top: 0.1875rem;
-  font-size: 0.875rem;
-  line-height: 1.35;
-  text-wrap: pretty;
 }
 
 .difficulty label {
@@ -451,6 +507,12 @@ button {
 
 .quiet:hover {
   text-decoration-thickness: 2px;
+}
+
+.symbol {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 :focus-visible {
@@ -911,6 +973,7 @@ body[data-state='playing'] .board {
 .switch input {
   appearance: none;
   position: relative;
+  flex: none;
   width: 38px;
   height: 22px;
   margin: 0;
@@ -1361,11 +1424,11 @@ select {
     padding-top: 0.5rem;
   }
 
-  .modes {
+  .kind {
     justify-self: start;
   }
 
-  .modes,
+  .kind,
   .tools,
   .styles,
   .choose,

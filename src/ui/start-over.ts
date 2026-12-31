@@ -1,10 +1,10 @@
 import { el } from './dom.ts';
 
-/** Asks whether a player's whole progress should go. `tests` is how much of it there is, in words. True only if they are sure. */
+/** Says what deleting a player's progress means, and asks if they are sure. `tests` is how much there is, in words. */
 export function sureToDelete(dialog: HTMLDialogElement, tests: string): Promise<boolean> {
   dialog.replaceChildren(
     el('h2', { id: 'start-over-title' }, 'Are you sure you want to delete all your progress data?'),
-    el('p', {}, `${tests}, your streaks and what is known about your slow keys will be gone for good.`),
+    el('p', {}, `This lets you start over. ${tests}, your streaks and what is known about your slow keys will be gone for good.`),
     el('p', { class: 'note' }, 'Your microphone, score style and other settings stay as they are.'),
     el(
       'div',
