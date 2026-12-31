@@ -52,17 +52,25 @@ describe('Take', () => {
     expect(take.finish()).toMatchObject({ correct: 8, complete: true });
   });
 
-  test('finishes by itself when the last note is wrong, and counts it as missed', () => {
-    const take = new Take(scoreOf(...SCALE), FRAME);
+  test('finishes soon after a wrong last note, and counts it as a mistake', () => {
     const heard = played(SCALE);
     heard[7] = { ...heard[7]!, midi: 74 };
-    take.push(framesOf(heard, 6));
-    expect(take.done).toBe(false);
-    take.push(framesOf([], 4));
+    const take = new Take(scoreOf(...SCALE), FRAME);
+    const frames = framesOf(heard, 9);
+    for (let i = 0; i < frames.length && !take.done; i += KEYS) take.push(frames.subarray(i, i + KEYS));
+    expect(take.now - heard[7]!.time).toBeGreaterThan(1);
+    expect(take.now - heard[7]!.time).toBeLessThan(2);
+    expect(take.finish()).toMatchObject({ correct: 7, accuracy: 7 / 8, complete: true });
+  });
+
+  test('gives a player time to find the last note, and finishes without it if it never comes', () => {
+    const heard = played(SCALE.slice(0, 7));
+    const take = new Take(scoreOf(...SCALE), FRAME);
+    const frames = framesOf(heard, 9);
+    for (let i = 0; i < frames.length && !take.done; i += KEYS) take.push(frames.subarray(i, i + KEYS));
+    expect(take.now - heard[6]!.time).toBeGreaterThan(4);
     expect(take.done).toBe(true);
-    const r = take.finish();
-    expect(r).toMatchObject({ correct: 7, missed: 1, complete: true });
-    expect(r.accuracy).toBeCloseTo(7 / 8);
+    expect(take.finish()).toMatchObject({ correct: 7, missed: 1, complete: true });
   });
 
   test('does not mistake a note dying away for the same note played again', () => {

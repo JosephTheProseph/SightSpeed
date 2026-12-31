@@ -13,6 +13,8 @@ function dice(seed: number): () => number {
   };
 }
 const piece = (steps: string, key = 0): Material => ({ title: 'Study', composer: 'Somebody', key, steps });
+/** Whether a bar has more than one moment to it. */
+const isPhrase = (bar: string) => bar.split('</staff>').some((staff) => staff.split('dur=').length > 2);
 const barsOf = (mei: string) => mei.match(/<measure.*?<\/measure>/gs)!;
 
 test('writes down what it asks for, with the signs that are needed in each bar', () => {
@@ -57,9 +59,15 @@ describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('a test at level %i', (level) => 
   test('changes from one time to the next, and does not repeat a phrase', () => {
     expect(new Set(tests.map((t) => t.mei)).size).toBe(tests.length);
     for (const { mei } of tests) {
-      const bars = barsOf(mei).map((b) => b.replace(/ (xml:id|n|right)="[^"]*"/g, '')).filter((b) => b.split('dur=').length > 2);
+      const bars = barsOf(mei).map((b) => b.replace(/ (xml:id|n|right)="[^"]*"/g, '')).filter(isPhrase);
       expect(new Set(bars).size).toBe(bars.length);
     }
+  });
+
+  test('asks for as many notes a beat as any other, so that speeds can be compared', () => {
+    const presses = tests.map(({ keys, groups }) => keys / groups.length);
+    const usual = presses.reduce((a, b) => a + b) / presses.length;
+    expect(Math.max(...presses.map((p) => Math.abs(p / usual - 1)))).toBeLessThan(0.1);
   });
 
   test('uses both staves', () => {

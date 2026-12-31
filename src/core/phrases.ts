@@ -32,6 +32,11 @@ type Step = [Pitch[], Pitch[]];
 /** Notes in a test, not counting those struck with others: this many at level 1, and more with each level. */
 const STEPS = 28;
 const MORE = 4;
+/** Key presses for each of those. Every test at a level has the same, or else the figures would go up and down by luck. */
+const PRESSES = 1.2;
+const DENSER = 0.07;
+/** Phrases to choose from each time to keep to that. */
+const CHOICE = 6;
 /** How often a phrase is one note long, two notes and so on. */
 const LENGTHS = [0.1, 0.15, 0.25, 0.3, 0.2];
 /** Tests in a key need this many pieces to choose from. */
@@ -67,6 +72,7 @@ function handful(notes: readonly Pitch[]): boolean {
   const keys = notes.map((n) => n.midi);
   return notes.length <= 5 && Math.max(...keys) - Math.min(...keys) <= STRETCH && new Set(notes.map((n) => n.place)).size === notes.length;
 }
+const pressesIn = (phrase: readonly Step[]) => phrase.flat(2).length;
 const same = (a: Step | undefined, b: Step | undefined) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Every phrase of this many notes that begins on a beat, for one hand (0 is the upper) or for both. */
@@ -113,17 +119,29 @@ export function speedTest(pieces: readonly Material[], level: number, random: ()
   const bars: Step[][] = [];
   const from: SpeedTest['from'] = [];
   const used = new Set<string>();
-  for (let left = STEPS + MORE * (level - 1), tries = 0; left > 0 && tries < 2000; tries++) {
-    const piece = pick(pool, random)!;
-    const hands = pick([0, 1, 'both'] as const, random)!;
-    const phrase = pick(phrasesIn(piece.beats, hands, Math.min(left, length()), most), random);
-    const name = JSON.stringify(phrase);
-    // Single notes are bound to come round again. Nothing else should, and nothing should be struck twice running.
-    if (!phrase || used.has(name) || same(bars.at(-1)?.at(-1), phrase[0])) continue;
-    if (phrase.length > 1) used.add(name);
+  const steps = STEPS + MORE * (level - 1);
+  const presses = PRESSES + DENSER * (level - 1);
+  let [done, pressed] = [0, 0];
+  for (let tries = 0; done < steps && tries < 500; tries++) {
+    const count = Math.min(steps - done, length());
+    const due = presses * (done + count) - pressed;
+    const off = (phrase: Step[]) => Math.abs(pressesIn(phrase) - due);
+    let best: { phrase: Step[]; piece: Material } | null = null;
+    for (let i = 0; i < CHOICE; i++) {
+      const piece = pick(pool, random)!;
+      const hands = pick([0, 1, 'both'] as const, random)!;
+      const phrase = pick(phrasesIn(piece.beats, hands, count, most), random);
+      // Single notes are bound to come round again. Nothing else should, and nothing should be struck twice running.
+      if (!phrase || used.has(JSON.stringify(phrase)) || same(bars.at(-1)?.at(-1), phrase[0])) continue;
+      if (!best || off(phrase) < off(best.phrase)) best = { phrase, piece };
+    }
+    if (!best) continue;
+    const { phrase, piece } = best;
+    if (count > 1) used.add(JSON.stringify(phrase));
     bars.push(phrase);
     from.push({ title: piece.title, composer: piece.composer });
-    left -= phrase.length;
+    done += count;
+    pressed += pressesIn(phrase);
   }
   const { mei, notes } = print(bars, key);
   const groups = groupNotes(notes);

@@ -25,19 +25,19 @@ const font = (url: string, metadata: () => Promise<{ default: object }>) => asyn
   return { data: await response.arrayBuffer(), metadata: about.default };
 };
 
-/** Colours for paper and ink are in style.css, under the style's id. */
+/** The first one is the default. Colours for paper and ink are in style.css, under the style's id. */
 export const STYLES: readonly ScoreStyle[] = [
-  {
-    id: 'urtext',
-    name: 'Urtext',
-    about: 'Slim lines, like a scholarly edition',
-    options: { font: 'Leipzig' },
-  },
   {
     id: 'modern',
     name: 'Modern',
     about: 'Firm lines and bold signs',
     options: { font: 'Bravura', staffLineWidth: 0.26, stemWidth: 0.24, barLineWidth: 0.32, ledgerLineThickness: 0.32, ledgerLineExtension: 0.8, slurMidpointThickness: 0.5 },
+  },
+  {
+    id: 'urtext',
+    name: 'Urtext',
+    about: 'Slim lines, like a scholarly edition',
+    options: { font: 'Leipzig' },
   },
   {
     id: 'concert',

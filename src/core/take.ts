@@ -19,8 +19,14 @@ const LAST_CHORD_SECONDS = 1.2;
  */
 const NEARLY_THERE_GROUPS = 2;
 const NEARLY_THERE_SECONDS = 4;
+/** With something else struck in place of the last notes, there is less doubt. */
+const WRONG_END_SECONDS = 1;
+/** Notes this close to each other were struck together. */
+const TOGETHER_SECONDS = 0.15;
 /** A start counts only if this share of the clear notes since then, or just before, belong in the piece. */
 const MUST_FIT = 0.5;
+/** Once a start counts, one or two wrong notes are not enough to doubt it. */
+const TAKE_BACK = 2;
 const AROUND_START = 0.3;
 /** How long after a mistake it is shown while playing. */
 const MISSED_AFTER_SECONDS = 0.3;
@@ -64,6 +70,8 @@ export class Take {
   private readonly levels: Float32Array[] = [];
   private lastSure = -Infinity;
   private endReached: number | null = null;
+  /** Whether there was a start the last time anyone asked. */
+  private begun = false;
   private underWay = false;
   /** The furthest group that has been shown as the one to play next. */
   private furthest = 0;
@@ -112,6 +120,12 @@ export class Take {
    * can be taken back, because talking or trying out a few notes also hits on the right one now and then.
    */
   get startedAt(): number | null {
+    const at = this.beginning();
+    this.begun = at != null;
+    return at;
+  }
+
+  private beginning(): number | null {
     const clear = this.placed().filter((p) => p.heard.confidence >= SURE);
     if (!clear.length) return null;
     const from = beginning(clear);
@@ -119,7 +133,7 @@ export class Take {
     const groups = new Set(clear.map((p) => p.group)).size;
     const fits = clear.reduce((sum, p) => sum + p.heard.confidence, 0);
     const all = this.heard.reduce((sum, h) => (h.confidence >= SURE && h.time > from - AROUND_START ? sum + h.confidence : sum), 0);
-    if (fits < all * MUST_FIT) return null;
+    if (fits < all * MUST_FIT && !(this.begun && all - fits < TAKE_BACK)) return null;
     if (groups < UNDER_WAY_GROUPS) return groups === 1 && this.silence > FALSE_START_SECONDS ? null : from;
     this.underWay = true;
     return from;
@@ -149,7 +163,19 @@ export class Take {
   /** True once the last chord has been played and has had time to be heard in full. */
   get done(): boolean {
     if (this.endReached != null) return this.now - this.endReached > (this.follower.finished ? SETTLE_SECONDS : LAST_CHORD_SECONDS);
-    return this.nearlyThere && this.silence > NEARLY_THERE_SECONDS + this.toCome;
+    return this.nearlyThere && this.silence > (this.wrongEnd ? WRONG_END_SECONDS : NEARLY_THERE_SECONDS) + this.toCome;
+  }
+
+  /** Whether something that doesn't belong was struck at least as many times as there are groups left. */
+  private get wrongEnd(): boolean {
+    let at = this.follower.placed().at(-1)?.heard.time ?? 0;
+    let times = 0;
+    for (const h of this.heard) {
+      if (h.confidence < SURE || h.time <= at + TOGETHER_SECONDS) continue;
+      at = h.time;
+      times++;
+    }
+    return times >= this.groups.length - 1 - this.position;
   }
 
   /** Seconds from the last note played to the end of the piece, at the player's pace so far. */

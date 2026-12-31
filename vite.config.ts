@@ -12,13 +12,14 @@ export default defineConfig({
     target: 'es2023',
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 10000,
-    // The excerpts of a level travel together, so the next piece is there at once.
+    // The excerpts of a level travel together, so the next piece is there at once. So do the phrases of all levels.
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
             {
               name: (module) => {
+                if (/\/src\/phrases\//.test(module)) return 'phrases';
                 const level = levels.get(/\/src\/excerpts\/(.+)\.json$/.exec(module)?.[1] ?? '');
                 return level ? `level-${level}` : null;
               },

@@ -1,20 +1,21 @@
+import type { Mode, Scores } from './core/scores.ts';
+
 /** What the browser remembers between visits. Everything here stays on this computer. */
 
-export interface PastResult {
-  excerpt: string;
+export interface PastResult extends Scores {
+  mode: Mode;
   level: number;
+  /** Null for random phrases. */
+  excerpt: string | null;
   /** ISO date and time. */
   at: string;
-  npm: number;
-  accuracy: number;
   seconds: number;
-  /** False if the player stopped before the end. */
-  complete: boolean;
 }
 
 export interface Settings {
+  mode: Mode;
   level: number;
-  /** Id of the excerpt last shown. */
+  /** Id of the excerpt last shown in Read mode. */
   excerpt: string | null;
   /** Staff height in pixels. */
   staff: number;
@@ -24,14 +25,27 @@ export interface Settings {
   listen: boolean;
   /** The piano's pitch in cents from A440, once it has been measured. */
   cents: number | null;
+  /** How loud the player sounds through this microphone. See dynamicScore. */
+  loudness: number | null;
   microphone: string | null;
 }
 
-const RESULTS = 'sightspeed.results.v1';
-const SETTINGS = 'sightspeed.settings.v1';
+const RESULTS = 'sightspeed.results.v2';
+const SETTINGS = 'sightspeed.settings.v2';
+const SETTINGS_BEFORE = 'sightspeed.settings.v1';
 const SEEN = 'sightspeed.seen.v1';
-// A phone has to show smaller music to fit a bar or two on a line.
-const DEFAULTS: Settings = { level: 1, excerpt: null, staff: innerWidth < 600 ? 32 : 44, style: 'urtext', listen: true, cents: null, microphone: null };
+const DEFAULTS: Settings = {
+  mode: 'speed',
+  level: 1,
+  excerpt: null,
+  // A phone has to show smaller music to fit a bar or two on a line.
+  staff: innerWidth < 600 ? 32 : 44,
+  style: 'modern',
+  listen: true,
+  cents: null,
+  loudness: null,
+  microphone: null,
+};
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -50,13 +64,18 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export const loadSettings = (): Settings => ({ ...DEFAULTS, ...read<Partial<Settings>>(SETTINGS, {}) });
-export const saveSettings = (s: Settings): void => write(SETTINGS, s);
-export const pastResults = (): PastResult[] => read<PastResult[]>(RESULTS, []);
-
-export function addResult(r: PastResult): void {
-  write(RESULTS, [...pastResults(), r].slice(-2000));
+export function loadSettings(): Settings {
+  const { style, ...before } = read<Partial<Settings>>(SETTINGS_BEFORE, {});
+  // Everyone had Urtext at first, so only another style was a choice.
+  const chosen = style && style !== 'urtext' ? { style } : {};
+  return { ...DEFAULTS, ...before, ...chosen, ...read<Partial<Settings>>(SETTINGS, {}) };
 }
+export const saveSettings = (s: Settings): void => write(SETTINGS, s);
+
+const allResults = () => read<PastResult[]>(RESULTS, []);
+/** Finished attempts in this mode and at this level, the latest at the end. */
+export const pastResults = (mode: Mode, level: number): PastResult[] => allResults().filter((r) => r.mode === mode && r.level === level);
+export const addResult = (r: PastResult): void => write(RESULTS, [...allResults(), r].slice(-4000));
 
 /** Ids of the excerpts shown so far, the latest at the end. */
 export const seenExcerpts = (): string[] => read<string[]>(SEEN, []);
