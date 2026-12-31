@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { Metronome, tick } from '../src/audio/metronome.ts';
 import { Resampler } from '../src/audio/resampler.ts';
 
@@ -28,6 +28,7 @@ describe('Metronome', () => {
       createBufferSource() {
         const name = String.fromCharCode(97 + names++);
         return {
+          context,
           buffer: null as { duration: number } | null,
           loop: false,
           connect() {},
@@ -62,8 +63,18 @@ describe('Metronome', () => {
     expect(log.slice(2)).toEqual(['a until 13.00', 'b from 13.00, every 0.40', 'swings every 0.4 from 0.50']);
   });
 
-  test('is silent while there is nowhere to play', () => {
+  test('makes a place of its own if there is none yet, and stays there until it stops', () => {
+    const [own, given] = [room(), room()];
+    vi.stubGlobal('AudioContext', function () {
+      return own.context;
+    });
     const metronome = new Metronome();
-    expect(() => metronome.keep(0.5, null)).not.toThrow();
+    metronome.keep(0.5, null);
+    metronome.keep(1, given.context as unknown as AudioContext);
+    expect([own.log.length, given.log]).toEqual([3, []]);
+    metronome.keep(null, null);
+    metronome.keep(1, given.context as unknown as AudioContext);
+    expect(given.log).toEqual(['a from 10.60, every 1.00']);
+    vi.unstubAllGlobals();
   });
 });

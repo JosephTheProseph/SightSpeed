@@ -90,6 +90,8 @@ let cents: number | null = null;
 let framesAt = 0;
 let forgotten = 0;
 let awake: WakeLockSentinel | null = null;
+/** Set by switching the metronome on, so that it can be heard even before the page is listening. A pause ends that. */
+let ticking = false;
 /** Set while nobody can see the score, if it was listening until then. */
 let resume = false;
 
@@ -112,11 +114,17 @@ function showTime(seconds: number): void {
   byId('home').style.setProperty('--turn', `${Math.max(0, seconds) * 6}deg`);
 }
 
-/** The metronome ticks while the page is listening in Read mode, at the tempo that is marked where the player is. */
+/** In Read mode the metronome ticks while the page is listening, at the tempo that is marked where the player is. */
 function keepTime(): void {
-  const on = settings.metronome && !document.hidden && (state === 'ready' || state === 'playing');
+  const on = settings.metronome && page === 'test' && !document.hidden && (state === 'ready' || state === 'playing' || (state === 'off' && ticking));
   const { beat, bpm } = (on && sheet?.excerpt && tempoAt(sheet.excerpt.tempo, sheet.groups[take?.marker ?? 0]!.onset)) || {};
   metronome.keep(bpm ? 60 / bpm : null, mic?.output ?? null);
+}
+
+/** The metronome has been switched on or off. */
+function wind(): void {
+  ticking = settings.metronome;
+  keepTime();
 }
 
 // --- What to play ----------------------------------------------------------------------------------------------------
@@ -209,6 +217,8 @@ function showBoard(mode: Mode, level: number): void {
 async function checkMicrophone(): Promise<boolean> {
   const wasListening = state === 'ready' || state === 'playing';
   if (wasListening) pause(INVITATION);
+  ticking = false;
+  keepTime();
   mic ??= new Microphone();
   // Allowing the microphone for the first time can reload the page. Remember to come back here if it does.
   sessionStorage.setItem('checking', '1');
@@ -268,6 +278,7 @@ function pause(why: string): void {
   void awake?.release();
   awake = null;
   take = null;
+  ticking = false;
   view.clear();
   view.setMarker(null);
   byId('play-level').style.width = '0';
@@ -433,7 +444,7 @@ byId('onward').addEventListener('click', () => onward());
 byId('hear').addEventListener('click', () => void listenFrom(0));
 byId('hush').addEventListener('click', () => playback.stop());
 byId('check-microphone').addEventListener('click', () => void checkMicrophone());
-for (const [name, change] of [['highlight', remind], ['metronome', keepTime]] as const) {
+for (const [name, change] of [['highlight', remind], ['metronome', wind]] as const) {
   const lever = byId<HTMLInputElement>(name);
   lever.checked = settings[name];
   lever.addEventListener('change', () => {
@@ -498,6 +509,7 @@ function turnToPage(): void {
     stats.open(settings.mode);
   }
   attend(page === 'test');
+  keepTime();
 }
 
 /** Stops listening while nobody can see the score, and goes on when they are back. */

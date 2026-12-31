@@ -27,16 +27,22 @@ export class Metronome {
   private ticks: AudioBufferSourceNode | null = null;
   private beat: number | null = null;
   private began = 0;
+  private own: AudioContext | null = null;
 
-  /** Tick every `beat` seconds, or not at all. A new tempo takes over with the next tick, and the same again changes nothing. */
-  keep(beat: number | null, context: AudioContext | null): void {
+  /**
+   * Tick every `beat` seconds, or not at all. A new tempo takes over with the next tick, and the same again changes nothing.
+   * `output` is where to play, if there is a place already. Otherwise it makes one of its own, for which browsers want a click.
+   */
+  keep(beat: number | null, output: AudioContext | null): void {
     if (beat === this.beat) return;
-    if (beat == null || !context) {
+    if (beat == null) {
       this.ticks?.stop();
       this.ticks = null;
       this.beat = null;
       return this.onChange(null, 0);
     }
+    // Once it ticks it stays in its place, because each has a clock of its own.
+    const context = this.ticks?.context ?? output ?? (this.own ??= new AudioContext());
     const now = context.currentTime;
     const at = this.beat == null ? now + PAUSE : this.began + this.beat * Math.ceil((now + SECONDS - this.began) / this.beat);
     this.ticks?.stop(at);

@@ -6,9 +6,10 @@ The first part is a **test in two modes**, each with a difficulty slider from be
 
 - **Speed** strings together random phrases of one to five notes from well-known classical pieces, much like the random
   words of a typing test. Everything is a crotchet, set in full bars with a key and a time signature, and what counts is
-  notes per minute (NPM) and accuracy.
+  notes per minute (NPM) and accuracy. Every other phrase has an interval in it that you often get wrong.
 - **Read** puts up an excerpt from one of those pieces as it is printed, with its tempo and dynamics. You get marks for the
-  right notes, at the marked speed, as loud or soft as it says.
+  right notes, at the marked speed, as loud or soft as it says. A message tells you when you are far off, and there is a
+  metronome.
 
 Play on any piano: a test starts by itself on your first note. The microphone follows you through the score, and each note
 lights up as it is heard, green for right, red with the name of the note for wrong, grey for missed. After the last note
@@ -64,6 +65,31 @@ In **Read** mode, the **total accuracy** is the plain average of three scores: a
 - If you stumble you can go back as far as a bar and try again. The clock keeps running, but notes you put right count as
   right.
 - Trills and grace notes are optional. They never count for or against you.
+
+## While you play in Read mode
+
+**Too fast!**, **Too slow!**, **Too loud!** or **Too quiet!** comes up in the bar at the top, so that there is something to
+go by before the scores are in. This is rare on purpose:
+
+- The tempo has to be 40% off, and the loudness nearly two steps, such as *p* played as *mf*, for two seconds running. The
+  tempo goes by the last eight seconds without the longest stop in them, and the loudness by the last eight notes or so.
+- If nothing changes, the same is said again after 20 seconds, then after 40, and so on. There are never two messages within
+  eight seconds.
+- In your first Read test nobody knows yet how loud you sound through the microphone. So only differences between the
+  passages count then.
+
+In 120 simulated Read tests, 30 players who followed the tempo and the dynamics got one message in all. All 30 at 60% of
+the tempo were told that they were too slow, after 7 to 11 seconds, and most got two messages in a test. Of the 12 tests
+that earned less than half marks for dynamics, 10 had a message about them, and of the 73 that earned over 85%, none.
+
+The **metronome** starts to tick at the marked tempo as soon as you switch it on. From then on it ticks whenever the page is
+listening, from the moment a score is up until you have finished. It doesn't wait for you or follow you.
+
+Its tick is a very high one, at about 9 kHz, because everything from 8 kHz up is filtered out before the note detection. An
+ordinary click from the speakers would come through the microphone as a struck key. In 12 simulated tests with 2,015 notes, a
+woodblock as loud as the piano or somewhat softer led to 87 and 113 wrong notes, where there were 17 without a metronome.
+With the high tick there were 18, and 16 with one three times as loud as the piano. Some wireless headphones can't play a
+sound that high while their own microphone is in use.
 
 ## What the Stats page shows
 
@@ -126,6 +152,8 @@ and it leaves the settings alone.
 | Deciding which notes were right, missed or wrong | `src/core/marking.ts` |
 | One attempt from first note to result, including when it starts and ends | `src/core/take.ts` |
 | Comparing it with the marked tempo and dynamics | `src/core/expression.ts` |
+| Saying during a test when either is far off | `src/core/coach.ts` |
+| The metronome | `src/audio/metronome.ts` |
 | The scores of each mode, and streaks | `src/core/scores.ts` |
 | Making up a test for Speed mode | `src/core/speed-test.ts` |
 | Cutting phrases from the pieces, and setting them in bars | `src/core/phrases.ts`, `bars.ts` |
@@ -197,6 +225,11 @@ Speed mode cuts its phrases from the pieces of a level and sets them in full bar
   are in C. There, phrases are moved to G and F as well.
 - A test takes 28 beats at level 1 and four more with each level, not counting the rests. The number of notes per beat goes
   up from 1.2 to 1.8.
+- Every other phrase is there to practise an interval that you get wrong. That goes for the three melodic and the three
+  harmonic ones that need it most by your last 30 tests in both modes, as far as the pieces of the level have them. A test
+  brings up each of them at most twice for that. Every interval starts out with ten right ones, so that one slip on a rare
+  one counts for little. In simulated players who miss five intervals 35% of the time and all others 4%, those five came up
+  1.5 to 2.5 times as often as by chance, and the accuracy was 2 to 4 points lower.
 
 ## Excerpts
 
