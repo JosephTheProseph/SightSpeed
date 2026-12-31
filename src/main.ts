@@ -2,7 +2,7 @@ import '@fontsource-variable/besley/wght.css';
 import '@fontsource-variable/libre-franklin/wght.css';
 import './style.css';
 import './stats.css';
-import { Metronome } from './audio/metronome.ts';
+import { Metronome, tickFor } from './audio/metronome.ts';
 import { Microphone, MicrophoneError } from './audio/microphone.ts';
 import type { Frames } from './audio/pipeline.ts';
 import { Playback } from './audio/playback.ts';
@@ -62,6 +62,8 @@ interface Attempt {
   pace: number | null;
   /** The pitch correction it was heard with. */
   cents: number;
+  /** Whether there was a metronome, whose pitch would then have been left out. */
+  metronome: boolean;
   recording: Promise<Recording>;
 }
 
@@ -117,8 +119,14 @@ function showTime(seconds: number): void {
 /** In Read mode the metronome ticks while the page is listening, at the tempo that is marked where the player is. */
 function keepTime(): void {
   const on = settings.metronome && page === 'test' && !document.hidden && (state === 'ready' || state === 'playing' || (state === 'off' && ticking));
-  const { beat, bpm } = (on && sheet?.excerpt && tempoAt(sheet.excerpt.tempo, sheet.groups[take?.marker ?? 0]!.onset)) || {};
-  metronome.keep(bpm ? 60 / bpm : null, mic?.output ?? null);
+  if (!on || !sheet?.excerpt) {
+    metronome.stop();
+    return mic?.leaveOut(null);
+  }
+  const { bpm } = tempoAt(sheet.excerpt.tempo, sheet.groups[take?.marker ?? 0]!.onset);
+  const tick = tickFor(sheet.groups);
+  metronome.keep(60 / bpm, tick, mic?.output ?? null);
+  mic?.leaveOut(tick.range);
 }
 
 /** The metronome has been switched on or off. */
@@ -346,7 +354,7 @@ function finish(): void {
   const { mode, level, groups, intervals, excerpt } = sheet;
   const result = take.finish();
   const { scores, pace, usual } = judge(groups, result, excerpt, settings.loudness);
-  last = { sheet, take, result, scores, pace, cents: settings.cents ?? 0, recording: mic!.finish() };
+  last = { sheet, take, result, scores, pace, cents: settings.cents ?? 0, metronome: settings.metronome, recording: mic!.finish() };
   // A piano drifts with the weather, so keep up with it from one take to the next.
   if (cents != null) settings.cents = cents;
   if (!result.complete) {
@@ -418,10 +426,10 @@ view.onPick = (group) => void listenFrom(group);
 
 async function saveRecording(): Promise<void> {
   if (!last) return;
-  const { sheet: played, take, result, scores, cents, recording } = last;
+  const { sheet: played, take, result, scores, cents, metronome, recording } = last;
   const stamp = new Date().toLocaleString('sv').replace(/[: ]/g, '-').slice(0, 16);
   const music = played.excerpt ? { excerpt: played.excerpt.id } : { mei: played.mei, groups: played.groups };
-  await saveTake(`sightspeed-${played.excerpt?.id ?? 'phrases'}-${stamp}`, await recording, { mode: played.mode, level: played.level, ...music, microphone: mic?.label, cents, scores, ...result, heard: take.heard });
+  await saveTake(`sightspeed-${played.excerpt?.id ?? 'phrases'}-${stamp}`, await recording, { mode: played.mode, level: played.level, ...music, microphone: mic?.label, cents, metronome, scores, ...result, heard: take.heard });
 }
 
 // --- Controls --------------------------------------------------------------------------------------------------------

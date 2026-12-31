@@ -1,3 +1,4 @@
+import type { Range } from './mel.ts';
 import type { ModelFile } from './onset-model.ts';
 import type { Frames } from './pipeline.ts';
 
@@ -15,6 +16,8 @@ export type ToWorker =
   | { type: 'connect'; port: MessagePort; rate: number }
   /** Forget the past and count time from now. `cents` is how far the piano is from A440. */
   | { type: 'restart'; cents: number; record: boolean }
+  /** Stop listening to a range of pitches. With null, the next take hears all of them again. */
+  | { type: 'leave out'; range: Range | null }
   /** Drop what was recorded before this time in the take. */
   | { type: 'forget'; before: number }
   /** Answered with whatever was recorded. */

@@ -1,5 +1,6 @@
 import { median } from '../core/median.ts';
 import { KEYS, LOWEST_MIDI } from '../core/picker.ts';
+import { hertz } from '../core/score.ts';
 import { bandAt, MELS } from './mel.ts';
 import { CONTEXT } from './onset-model.ts';
 
@@ -11,7 +12,7 @@ const STIFFNESS = 3e-4;
 /** The mel bands in which the first overtones of each key sound. */
 export function keyBands(): number[][] {
   return Array.from({ length: KEYS }, (_, k) => {
-    const hz = 440 * 2 ** ((k + LOWEST_MIDI - 69) / 12);
+    const hz = hertz(k + LOWEST_MIDI);
     const at = Array.from({ length: PARTIALS }, (_, i) => bandAt((i + 1) * hz * Math.sqrt(1 + STIFFNESS * (i + 1) ** 2)));
     return at.filter((b) => b >= 0 && b < MELS);
   });

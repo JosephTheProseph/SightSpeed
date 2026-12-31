@@ -2,6 +2,7 @@ import wasmUrl from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-simd.w
 import modelUrl from '../assets/onset-model.json?url';
 import captureUrl from './capture.worklet.js?url';
 import ListenerWorker from './listener.worker.ts?worker';
+import type { Range } from './mel.ts';
 import type { Frames } from './pipeline.ts';
 import type { FromWorker, Recording, ToWorker } from './protocol.ts';
 
@@ -23,6 +24,7 @@ export class Microphone {
   private tap: AudioNode | null = null;
   private listening: Listening | null = null;
   private take = 0;
+  private without: Range | null = null;
   private ready: Promise<void>;
   /** Who is waiting for a recording, first come first served. */
   private readonly waiting: ((r: Recording) => void)[] = [];
@@ -127,6 +129,13 @@ export class Microphone {
     this.take++;
     this.listening = listening;
     this.send({ type: 'restart', ...options });
+  }
+
+  /** Stop listening to a range of pitches, where the page makes a sound of its own. With null, the next take hears all of them again. */
+  leaveOut(range: Range | null): void {
+    if (range === this.without) return;
+    this.without = range;
+    this.send({ type: 'leave out', range });
   }
 
   /** Drop the recording of anything before this time in the current take. */

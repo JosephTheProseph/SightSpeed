@@ -8,6 +8,11 @@ export const SECONDS_PER_FRAME = HOP / MODEL_RATE;
 const WINDOW = 2048;
 const LOWEST_HZ = 30;
 const RANGE_DB = 80;
+/** How many frequencies on each side of a gap have a say in what fills it. */
+const EDGE = 12;
+
+/** The lowest and highest pitch of a range, in Hz. */
+export type Range = readonly [number, number];
 
 const toMel = (hz: number) => 1125 * Math.log(1 + hz / 700);
 const toHz = (mel: number) => 700 * (Math.exp(mel / 1125) - 1);
@@ -51,8 +56,15 @@ export class MelFrames {
   private readonly re = new Float32Array(WINDOW);
   private readonly im = new Float32Array(WINDOW);
   private readonly power = new Float32Array(WINDOW / 2 + 1);
+  /** The first and last place in `power` to leave out. */
+  private gap: Range | null = null;
   /** Half a window of silence comes first, so that frame 0 is centred on the first sample. */
   private buffer = new Float32Array(WINDOW / 2);
+
+  /** Stop listening to a range of pitches, or listen to all of them again. */
+  leaveOut(range: Range | null): void {
+    this.gap = range && [Math.floor((range[0] * WINDOW) / MODEL_RATE), Math.ceil((range[1] * WINDOW) / MODEL_RATE)];
+  }
 
   /** Returns the frames completed by these samples, one after another in a single array. */
   process(samples: Float32Array): Float32Array {
@@ -73,6 +85,7 @@ export class MelFrames {
     }
     this.fft.transform(this.re, this.im);
     for (let k = 0; k < this.power.length; k++) this.power[k] = this.re[k]! ** 2 + this.im[k]! ** 2;
+    if (this.gap) this.bridge(this.gap);
 
     let loudest = -Infinity;
     for (let m = 0; m < MELS; m++) {
@@ -84,5 +97,12 @@ export class MelFrames {
       if (db > loudest) loudest = db;
     }
     for (let m = 0; m < MELS; m++) out[m] = Math.max(out[m]!, loudest - RANGE_DB);
+  }
+
+  /** Fills a gap evenly from what is just below it to what is just above. The model has never heard a piano with a hole in it. */
+  private bridge([from, to]: Range): void {
+    const around = (k: number) => Math.log(this.power.subarray(k, k + EDGE).reduce((sum, x) => sum + x, 1e-12) / EDGE);
+    const [below, above] = [around(from - EDGE), around(to + 1)];
+    for (let k = from; k <= to; k++) this.power[k] = Math.exp(below + ((above - below) * (k - from + 1)) / (to - from + 2));
   }
 }

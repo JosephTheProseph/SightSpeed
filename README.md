@@ -85,11 +85,14 @@ that earned less than half marks for dynamics, 10 had a message about them, and 
 The **metronome** starts to tick at the marked tempo as soon as you switch it on. From then on it ticks whenever the page is
 listening, from the moment a score is up until you have finished. It doesn't wait for you or follow you.
 
-Its tick is a very high one, at about 9 kHz, because everything from 8 kHz up is filtered out before the note detection. An
-ordinary click from the speakers would come through the microphone as a struck key. In 12 simulated tests with 2,015 notes, a
-woodblock as loud as the piano or somewhat softer led to 87 and 113 wrong notes, where there were 17 without a metronome.
-With the high tick there were 18, and 16 with one three times as loud as the piano. Some wireless headphones can't play a
-sound that high while their own microphone is in use.
+It ticks like two wooden sticks, at 2.3 kHz. The microphone hears that as well, and the note detection would take it for a
+struck key. So while the metronome is on, it leaves out the pitches from 1.75 to 2.9 kHz and fills the gap with what sounds
+just below and above. The notes themselves are lower than that, and enough of their overtones are left. In the 24 pieces that
+do go up there, the tick moves to 3.65 kHz and the gap goes with it.
+
+In 24 simulated tests with 4,173 notes, a tick as loud as the piano led to 27 wrong and 84 missed notes, where there were 27
+and 87 without a metronome. In 12 of them it was also tried three times as loud: 17 wrong and 22 missed instead of 17 and
+20. An ordinary woodblock click, with nothing left out, led to 87 wrong notes in those 12.
 
 ## What the Stats page shows
 

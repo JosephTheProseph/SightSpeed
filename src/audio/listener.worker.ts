@@ -1,5 +1,6 @@
 import * as tf from '@tensorflow/tfjs-core';
 import '@tensorflow/tfjs-backend-wasm';
+import type { Range } from './mel.ts';
 import { OnsetModel } from './onset-model.ts';
 import { Pipeline } from './pipeline.ts';
 import type { FromWorker, ToWorker } from './protocol.ts';
@@ -25,6 +26,7 @@ let waitingLength = 0;
 /** The latest sound, whether or not a take is going on. */
 let recent: Float32Array[] = [];
 let recentLength = 0;
+let without: Range | null = null;
 let sinceLevel = 0;
 let peak = 0;
 
@@ -48,7 +50,12 @@ page.onmessage = async ({ data }) => {
         recorded = 0;
         dropped = 0;
         recording = data.record ? [] : null;
-        pipeline = new Pipeline(model!, rate, data.cents, join(recent, recentLength));
+        pipeline = new Pipeline(model!, rate, data.cents, join(recent, recentLength), without);
+        break;
+      case 'leave out':
+        without = data.range;
+        // The last of a sound can still be in the room after it has been switched off.
+        if (without) pipeline?.leaveOut(without);
         break;
       case 'forget':
         while (recording?.length && dropped + recording[0]!.length < data.before * rate) {

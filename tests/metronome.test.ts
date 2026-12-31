@@ -1,18 +1,45 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
-import { Metronome, tick } from '../src/audio/metronome.ts';
+import { FFT } from '../src/audio/fft.ts';
+import { Metronome, soundOf, tickFor } from '../src/audio/metronome.ts';
 import { Resampler } from '../src/audio/resampler.ts';
+import { groupsOf, type Excerpt, type ExcerptInfo } from '../src/core/excerpt.ts';
+import { hertz } from '../src/core/score.ts';
 
-const loudest = (x: Float32Array) => x.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+const tickAt = (...midi: number[]) => tickFor(midi.map((m, i) => ({ onset: i, bar: 1, keys: [{ midi: m, ids: [] }] })));
+const TICK = tickAt(60);
 
-test.each([44100, 48000, 96000])('at %i Hz the note detection gets to hear next to nothing of a tick', (rate) => {
-  const one = tick(rate);
-  expect(loudest(one)).toBeGreaterThan(0.5);
-  expect(loudest(one)).toBeLessThanOrEqual(1);
-  // It listens at 16 kHz.
-  const sound = new Float32Array(rate / 4);
-  sound.set(one, rate / 10);
-  const heard = loudest(new Resampler(rate / 16000).process(sound));
-  expect(20 * Math.log10(heard / loudest(one))).toBeLessThan(-45);
+describe('A tick', () => {
+  test.each([44100, 48000, 96000])('at %i Hz stays within the pitches that the note detection leaves out', (rate) => {
+    for (const tick of [TICK, tickAt(60, 96)]) {
+      const sound = new Float32Array(rate / 4);
+      sound.set(soundOf(tick, rate), rate / 100);
+      expect(Math.max(...sound)).toBeGreaterThan(0.4);
+      // It listens at 16 kHz.
+      const heard = new Float32Array(4096);
+      heard.set(new Resampler(rate / 16000).process(sound).subarray(0, 4096));
+      const im = new Float32Array(4096);
+      new FFT(4096).transform(heard, im);
+      const energy = (from: number, to: number) => heard.reduce((sum, re, k) => sum + (k < 2048 && (k * 16000) / 4096 >= from && (k * 16000) / 4096 < to ? re ** 2 + im[k]! ** 2 : 0), 0);
+      const outside = energy(0, tick.range[0]) + energy(tick.range[1], 8000);
+      expect(10 * Math.log10(outside / energy(0, 8000))).toBeLessThan(-45);
+    }
+  });
+
+  test('takes up no pitch that is needed in the piece it goes with', () => {
+    for (const { id } of JSON.parse(readFileSync('src/excerpts/index.json', 'utf8')) as ExcerptInfo[]) {
+      const groups = groupsOf(JSON.parse(readFileSync(`src/excerpts/${id}.json`, 'utf8')) as Excerpt);
+      const [low, high] = tickFor(groups).range;
+      const pitches = groups.flatMap((g) => [...g.keys.map((k) => k.midi), ...(g.ornaments ?? [])]).map(hertz);
+      expect(pitches.filter((hz) => hz > low && hz < high), id).toEqual([]);
+    }
+  });
+
+  test('moves up for a piece with notes as high as it is', () => {
+    expect(tickAt(60, 92)).toBe(TICK);
+    expect(tickAt(60, 93, 40).hz).toBeGreaterThan(TICK.hz);
+    expect(tickFor([{ onset: 0, bar: 1, keys: [{ midi: 60, ids: [] }], ornaments: [96] }])).toBe(tickAt(96));
+  });
 });
 
 describe('Metronome', () => {
@@ -41,16 +68,16 @@ describe('Metronome', () => {
     };
     const metronome = new Metronome();
     metronome.onChange = (beat, first) => log.push(beat == null ? 'still' : `swings every ${beat} from ${first.toFixed(2)}`);
-    return { log, context, keep: (beat: number | null) => metronome.keep(beat, context as unknown as AudioContext) };
+    return { log, context, keep: (beat: number, tick = TICK) => metronome.keep(beat, tick, context as unknown as AudioContext), stop: () => metronome.stop() };
   }
 
   test('ticks after a moment of quiet, and goes on by itself until it is stopped', () => {
-    const { log, context, keep } = room();
+    const { log, context, keep, stop } = room();
     keep(0.5);
     context.currentTime = 20;
     keep(0.5);
-    keep(null);
-    keep(null);
+    stop();
+    stop();
     expect(log).toEqual(['a from 10.60, every 0.50', 'swings every 0.5 from 0.60', 'a until now', 'still']);
   });
 
@@ -69,11 +96,11 @@ describe('Metronome', () => {
       return own.context;
     });
     const metronome = new Metronome();
-    metronome.keep(0.5, null);
-    metronome.keep(1, given.context as unknown as AudioContext);
+    metronome.keep(0.5, TICK, null);
+    metronome.keep(1, TICK, given.context as unknown as AudioContext);
     expect([own.log.length, given.log]).toEqual([3, []]);
-    metronome.keep(null, null);
-    metronome.keep(1, given.context as unknown as AudioContext);
+    metronome.stop();
+    metronome.keep(1, TICK, given.context as unknown as AudioContext);
     expect(given.log).toEqual(['a from 10.60, every 1.00']);
     vi.unstubAllGlobals();
   });

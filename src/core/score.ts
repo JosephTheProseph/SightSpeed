@@ -48,6 +48,9 @@ export const LETTERS = 'CDEFGAB';
 export const WHITE_KEYS = [0, 2, 4, 5, 7, 9, 11];
 const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
+/** The pitch of a key on a piano that is tuned to A440. */
+export const hertz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
+
 /** Scientific pitch name, with middle C as C4. */
 export function noteName(midi: number): string {
   return `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;

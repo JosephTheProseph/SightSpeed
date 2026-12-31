@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import '@tensorflow/tfjs-backend-wasm';
 import * as tf from '@tensorflow/tfjs-core';
 import { beforeAll, expect, test } from 'vitest';
+import { soundOf, tickFor } from '../src/audio/metronome.ts';
 import { OnsetModel } from '../src/audio/onset-model.ts';
+import type { Range } from '../src/audio/mel.ts';
 import { Pipeline } from '../src/audio/pipeline.ts';
 import { Resampler } from '../src/audio/resampler.ts';
 import { KEYS, LOWEST_MIDI, NotePicker } from '../src/core/picker.ts';
@@ -20,11 +22,12 @@ beforeAll(async () => {
   model = new OnsetModel(JSON.parse(readFileSync('src/assets/onset-model.json', 'utf8')));
 });
 
-function perform(cents: number, block = 1024): { result: Result; cents: number | null } {
+function perform(cents: number, block = 1024, heard = sound, without: Range | null = null): { result: Result; cents: number | null } {
   const pipeline = new Pipeline(model, 16000, cents);
+  pipeline.leaveOut(without);
   const take = new Take(groups, pipeline.secondsPerFrame);
-  for (let i = 0; i < sound.length; i += block) {
-    const { onsets, rises } = pipeline.process(sound.subarray(i, i + block));
+  for (let i = 0; i < heard.length; i += block) {
+    const { onsets, rises } = pipeline.process(heard.subarray(i, i + block));
     take.push(onsets, rises);
   }
   return { result: take.finish(), cents: pipeline.cents };
@@ -46,6 +49,19 @@ test('marks a recorded phrase as it was played', () => {
 
 test('gives the same marks however the sound is cut into blocks', () => {
   expect(perform(phrase.cents, 128).result.marks).toEqual(perform(phrase.cents, 5000).result.marks);
+});
+
+test('hears the same notes while a metronome ticks as loudly as the piano plays', () => {
+  const tick = tickFor(groups);
+  const loudest = sound.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+  const mixed = sound.slice();
+  for (let at = 1000; at < sound.length - 1000; at += 0.4 * 16000) soundOf(tick, 16000).forEach((x, i) => (mixed[at + i]! += (x / 0.6) * loudest));
+  const plain = perform(phrase.cents).result;
+  const { result } = perform(phrase.cents, 1024, mixed, tick.range);
+  expect(result.marks).toEqual(plain.marks);
+  expect(result.wrong.map((w) => w.midi)).toEqual(plain.wrong.map((w) => w.midi));
+  // Without leaving its pitch out, the ticks would pass for notes.
+  expect(perform(phrase.cents, 1024, mixed).result.wrong.length).toBeGreaterThan(3);
 });
 
 test('hears the difference between a string being struck and one still ringing', () => {

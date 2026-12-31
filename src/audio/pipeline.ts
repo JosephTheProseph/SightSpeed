@@ -1,7 +1,8 @@
-import { KEYS } from '../core/picker.ts';
+import { KEYS, LOWEST_MIDI } from '../core/picker.ts';
+import { hertz } from '../core/score.ts';
 import { Attack } from './attack.ts';
 import { Loudness } from './loudness.ts';
-import { MelFrames, MODEL_RATE, SECONDS_PER_FRAME } from './mel.ts';
+import { MelFrames, MODEL_RATE, SECONDS_PER_FRAME, type Range } from './mel.ts';
 import type { OnsetModel } from './onset-model.ts';
 import { PitchReference } from './pitch.ts';
 import { Resampler } from './resampler.ts';
@@ -30,11 +31,16 @@ export class Pipeline {
   private readonly attack = new Attack();
   private readonly untouched = new MelFrames();
   private readonly strength = new Strength();
+  /** The keys that can't be told from the sound that is being left out. */
+  private lost: number[] = [];
   private readonly model: OnsetModel;
   private readonly corrected: number;
 
-  /** `before` is what was heard just before the take, so that strings still ringing from it don't pass for new notes. */
-  constructor(model: OnsetModel, inputRate: number, cents = 0, before: Float32Array = new Float32Array(0)) {
+  /**
+   * `before` is what was heard just before the take, so that strings still ringing from it don't pass for new notes.
+   * `without` is a range of pitches to leave out from the start.
+   */
+  constructor(model: OnsetModel, inputRate: number, cents = 0, before: Float32Array = new Float32Array(0), without: Range | null = null) {
     this.model = model;
     this.corrected = cents;
     // Reading a flat piano slightly fast raises its pitch to where the model expects it.
@@ -42,8 +48,19 @@ export class Pipeline {
     this.secondsPerFrame = SECONDS_PER_FRAME * speed;
     this.resampler = new Resampler((inputRate / MODEL_RATE) * speed);
     model.reset();
+    this.leaveOut(without);
     const passed = this.process(before).onsets.length / KEYS;
     this.early = Math.round(before.length / inputRate / this.secondsPerFrame) - passed;
+  }
+
+  /**
+   * Stop listening to a range of pitches, where the page makes a sound of its own, or listen to all of them again. Other keys lose
+   * no more than an overtone or two that way.
+   */
+  leaveOut(range: Range | null): void {
+    for (const part of [this.loudness, this.mel, this.untouched]) part.leaveOut(range);
+    const within = (hz: number) => range != null && hz > range[0] && hz < range[1];
+    this.lost = Array.from({ length: KEYS }, (_, k) => k).filter((k) => within(hertz(k + LOWEST_MIDI)));
   }
 
   process(input: Float32Array): Frames {
@@ -51,6 +68,7 @@ export class Pipeline {
     this.pitch.process(samples);
     const mel = this.mel.process(this.loudness.process(samples));
     const onsets = this.model.process(mel);
+    for (const key of this.lost) for (let i = key; i < onsets.length; i += KEYS) onsets[i] = 0;
     const rises = this.attack.process(mel);
     const levels = this.strength.process(this.untouched.process(samples));
     const drop = Math.min(this.early, onsets.length / KEYS);
