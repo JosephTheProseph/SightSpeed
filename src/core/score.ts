@@ -43,9 +43,22 @@ export function groupNotes(notes: readonly ScoreNote[]): ScoreGroup[] {
   return groups;
 }
 
+export const LETTERS = 'CDEFGAB';
+/** Semitones from C up to each of those. */
+export const WHITE_KEYS = [0, 2, 4, 5, 7, 9, 11];
 const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
 /** Scientific pitch name, with middle C as C4. */
 export function noteName(midi: number): string {
   return `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
+}
+
+/**
+ * The place of a note on the staff, as a count of white keys with middle C at 28. This goes by the letter that it is
+ * printed with, or failing that the one it is usually given.
+ */
+export function stepOf(midi: number, letter: string = noteName(midi)): number {
+  const i = LETTERS.indexOf(letter[0]!.toUpperCase());
+  // C flat belongs to the octave above it, and B sharp to the one below.
+  return 7 * (Math.round((midi - WHITE_KEYS[i]!) / 12) - 1) + i;
 }

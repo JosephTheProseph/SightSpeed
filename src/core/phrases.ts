@@ -1,3 +1,5 @@
+import { LETTERS, WHITE_KEYS } from './score.ts';
+
 /** What the hands strike in an excerpt, one moment after another. */
 export interface Material {
   title: string;
@@ -24,8 +26,6 @@ const STRETCH = 14;
 /** Places of the lowest and highest lines of the two staves. */
 const STAVES = [[30, 38], [18, 26]] as const;
 
-export const LETTERS = 'CDEFGAB';
-const WHITE_KEYS = [0, 2, 4, 5, 7, 9, 11];
 const ALTER: Record<string, number> = { '': 0, '#': 1, b: -1, '##': 2, bb: -2 };
 
 /** The white key at a place. */

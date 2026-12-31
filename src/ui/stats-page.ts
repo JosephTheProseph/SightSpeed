@@ -1,24 +1,21 @@
 import { levelName } from '../core/excerpt.ts';
 import { FORECAST_AHEAD, FORECAST_FROM, LATEST } from '../core/progress.ts';
-import { noteName } from '../core/score.ts';
 import { figure, METRICS, type Mode } from '../core/scores.ts';
-import { ENOUGH_TESTS, keySpeeds, LATEST_TESTS, slowest, type KeySpeed } from '../core/slow-keys.ts';
 import { library } from '../library.ts';
-import { allResults, deleteProgress, pastSteps, saveSettings, type PastResult, type Settings } from '../store.ts';
+import { allResults, deleteProgress, saveSettings, type PastResult, type Settings } from '../store.ts';
 import { byId, el, svg } from './dom.ts';
-import { engrave } from './engraver.ts';
-import { heatKeyboard, inWords } from './heat-keyboard.ts';
+import { heatSection } from './heat-section.ts';
+import { intervalSection } from './interval-section.ts';
 import { when } from './look-back.ts';
 import { progressChart, type Extras } from './progress-chart.ts';
 import { sureToDelete } from './start-over.ts';
-import { styleCalled } from './styles.ts';
+import { since, tests } from './words.ts';
 
 /** Rows of the table before it asks to show the rest. */
 const ROWS = 12;
 const MODES = { speed: 'Speed', read: 'Read' } as const;
 const titles = new Map(library.map((e) => [e.id, e.title]));
 
-const tests = (n: number, kind = '') => `${n} ${kind}${kind && ' '}${n === 1 ? 'test' : 'tests'}`;
 const and = (words: readonly string[]) => words.join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 /** Everything the log says about how a player is getting on. */
@@ -79,7 +76,7 @@ export class StatsPage {
     this.levels.disabled = !all.length;
     byId('stats-about').textContent = log.length ? totals(log) : 'Every test you finish is kept here.';
     byId('start-over').hidden = !log.length;
-    this.main.replaceChildren(...(chosen.length ? this.charts(chosen, counts.map(([level]) => level)) : [this.nothingYet()]), keys(), ...(chosen.length ? [table(this.mode, chosen)] : []));
+    this.main.replaceChildren(...(chosen.length ? this.charts(chosen, counts.map(([level]) => level)) : [this.nothingYet()]), heatSection(this.settings), intervalSection(), ...(chosen.length ? [table(this.mode, chosen)] : []));
   }
 
   private charts(runs: readonly PastResult[], levels: readonly number[]): Node[] {
@@ -116,9 +113,7 @@ function totals(log: readonly PastResult[]): string {
   const minutes = Math.round(log.reduce((sum, r) => sum + r.seconds, 0) / 60);
   const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
   const time = [hours && `${hours} h`, (rest || !hours) && `${Math.max(1, rest)} min`].filter(Boolean).join(' ');
-  const first = new Date(log[0]!.at);
-  const since = first.toDateString() === new Date().toDateString() ? 'today' : `since ${first.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`;
-  return `${tests(log.length)} ${since}, ${time} of playing`;
+  return `${tests(log.length)} ${since(log[0]!.at)}, ${time} of playing`;
 }
 
 /** What the marks in the charts stand for, with a switch for everything but the dots. There is none for the forecast until there is one. */
@@ -148,69 +143,6 @@ function legend(count: number, settings: Settings, changed: () => void): HTMLEle
           lever('forecast', 'Predicted improvement based on current progress.', svg('rect', { class: 'range', x: 0, y: 1, width: 34, height: 14, rx: 2 }), svg('line', { class: 'ahead', x1: 2, x2: 32, y1: 8, y2: 8 })),
           el('span', { class: 'later' }, 'Four out of five tests should come out in the shaded range.'),
         ),
-  );
-}
-
-// --- Slow keys -------------------------------------------------------------------------------------------------------
-
-function keys(): Node {
-  const log = pastSteps();
-  const latest = log.slice(-LATEST_TESTS);
-  const speeds = keySpeeds(latest);
-  const worst = slowest(log);
-  const missing = ENOUGH_TESTS - log.length;
-  const from = log.length === 1 ? 'your first Speed test' : `your ${latest.length < log.length ? 'last ' : ''}${tests(latest.length, 'Speed')}`;
-  return el(
-    'section',
-    { class: 'slow-keys', 'aria-labelledby': 'slow-keys-title' },
-    el('h2', { id: 'slow-keys-title' }, 'Keys that slow you down'),
-    el(
-      'p',
-      { class: 'note' },
-      !log.length
-        ? `The keyboard warms up with your next Speed test: the darker a key, the more time it costs you. After ${ENOUGH_TESTS} tests your three slowest notes are highlighted in the score as well.`
-        : `From ${from}. The darker a key, the more time it costs you, because it takes longer to find or is often missed. ${missing > 0 ? `After ${tests(missing, 'more')} your three slowest notes are highlighted in the score as well.` : worst.length ? 'The ones with a flag are highlighted in the score on the Test page.' : 'No key stands out as slow at the moment.'}`,
-    ),
-    heatKeyboard(speeds, worst),
-    el(
-      'div',
-      { class: 'scale', 'aria-hidden': 'true' },
-      el('span', {}, 'As quick as the rest'),
-      el('i', {}),
-      el('span', {}, 'Slows you down most'),
-      el('span', { class: 'blank' }, 'Too few notes to tell'),
-    ),
-    ...(worst.length ? [el('ol', { class: 'worst' }, ...worst.map(card))] : []),
-    ...(speeds.length ? [el('details', {}, el('summary', {}, 'Show every key as a table'), keyTable(speeds))] : []),
-  );
-}
-
-/** One of the slowest notes, as it looks in a score. */
-function card(speed: KeySpeed): HTMLElement {
-  const picture = el('div', { class: 'printed', 'aria-hidden': 'true' });
-  const options = { adjustPageWidth: true, pageMarginTop: 15, pageMarginBottom: 15, pageMarginLeft: 0, pageMarginRight: 0 };
-  engrave(onStaff(speed.midi), styleCalled('modern'), { staff: 32, width: 400, options })
-    .then((drawn) => (picture.innerHTML = drawn ?? ''))
-    .catch(() => {});
-  const words = inWords(speed);
-  return el('li', {}, picture, el('div', {}, el('b', {}, noteName(speed.midi)), el('p', {}, words[0]!.toUpperCase() + words.slice(1))));
-}
-
-/** A single crotchet on the staff it is usually printed on. */
-function onStaff(midi: number): string {
-  const [, letter, sign] = /^(.)([♯♭]?)/.exec(noteName(midi))!;
-  const accid = sign && ` accid="${sign === '♯' ? 's' : 'f'}"`;
-  const clef = midi >= 60 ? 'shape="G" line="2"' : 'shape="F" line="4"';
-  return `<mei xmlns="http://www.music-encoding.org/ns/mei"><music><body><mdiv><score><scoreDef><staffGrp><staffDef n="1" lines="5"><clef ${clef}/></staffDef></staffGrp></scoreDef><section><measure n="1" right="invis"><staff n="1"><layer n="1"><note dur="4" oct="${Math.floor(midi / 12) - 1}" pname="${letter!.toLowerCase()}"${accid}/></layer></staff></measure></section></score></mdiv></body></music></mei>`;
-}
-
-function keyTable(speeds: readonly KeySpeed[]): HTMLElement {
-  const percent = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}%`;
-  return el(
-    'table',
-    {},
-    el('thead', {}, el('tr', {}, ...['Key', 'Time compared with your other notes', 'Right', 'Asked for'].map((h) => el('th', {}, h)))),
-    el('tbody', {}, ...speeds.map((k) => el('tr', {}, el('td', {}, noteName(k.midi)), el('td', {}, k.right ? percent(Math.round(k.slower * 100)) : '–'), el('td', {}, String(k.right)), el('td', {}, String(k.asked))))),
   );
 }
 

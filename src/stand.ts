@@ -1,4 +1,5 @@
 import { aBarBack, groupsOf, type Excerpt, type ExcerptInfo } from './core/excerpt.ts';
+import { intervalsIn, type Interval } from './core/intervals.ts';
 import { nextUp } from './core/order.ts';
 import type { ScoreGroup } from './core/score.ts';
 import type { Mode } from './core/scores.ts';
@@ -16,6 +17,7 @@ export interface Sheet {
   credit: string;
   mei: string;
   groups: ScoreGroup[];
+  intervals: Interval[];
   /** How far the marker may go back from each group. */
   back: number[];
   /** Null for random phrases. */
@@ -32,7 +34,7 @@ export async function openSheet({ id }: ExcerptInfo): Promise<Sheet> {
   const excerpt = await openExcerpt(id);
   const { level, title, composer, part, keys, source, mei } = excerpt;
   const groups = groupsOf(excerpt);
-  return { mode: 'read', level, title, about: [composer, part, count(keys)].filter(Boolean).join(', '), credit: source, mei, groups, back: aBarBack(groups, excerpt.bars), excerpt };
+  return { mode: 'read', level, title, about: [composer, part, count(keys)].filter(Boolean).join(', '), credit: source, mei, groups, intervals: intervalsIn(mei, groups), back: aBarBack(groups, excerpt.bars), excerpt };
 }
 
 async function randomPhrases(level: number): Promise<Sheet> {
@@ -47,6 +49,7 @@ async function randomPhrases(level: number): Promise<Sheet> {
     credit: `Phrases from ${and(pieces)}. Public domain transcriptions from PDMX.`,
     mei,
     groups,
+    intervals: intervalsIn(mei, groups),
     // In Speed mode there is no going back.
     back: groups.map((_, i) => i),
     excerpt: null,

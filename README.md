@@ -15,8 +15,8 @@ lights up as it is heard, green for right, red with the name of the note for wro
 the next test is up at once, and your scores light up at the top: green if they beat your last attempt, red if they fell
 short of it, and gold once they have gone up three times in a row.
 
-The **Stats** page charts every test you have finished, forecasts the next ten, and shows on a keyboard which keys slow you
-down. The three slowest are highlighted in the score.
+The **Stats** page charts every test you have finished, forecasts the next ten, shows on a keyboard which keys are slow or
+often wrong, and lists the intervals that go wrong most often. The weakest two are highlighted in the score.
 
 Lessons, on a page of their own, come next.
 
@@ -77,19 +77,41 @@ Everything on it comes from a log that stays in the browser.
   80% of the next ten tests came out in the range once there were 100 tests or more. With a line through every test it was
   64 to 79%, and the forecast was 5 to 10 notes per minute too high. With 30 to 60 tests it is still a little too hopeful,
   at 70 to 74%.
-- **How much each key slows you down**, in your last 30 Speed tests. The time from one beat to the next is compared with
-  your usual one in the same test, and with other beats of the same kind, since the first note of a phrase and the notes of
-  a chord take everyone longer. A key that was missed or played wrong costs a whole beat. Each key starts out with ten
-  uneventful notes, so that one slip on a rare one doesn't put it at the top.
+- **How much each key slows you down**, in your last 30 tests in both modes. The time from one beat to the next is compared
+  with your usual one in the same test, and with other beats of the same kind, since the first note of a phrase and the
+  notes of a chord take everyone longer. In Read mode, what counts is how late a note comes for the pace you are keeping,
+  so a long note is no slower than a short one. A key that was missed or played wrong costs a whole beat. Each key starts
+  out with ten uneventful notes, so that one slip on a rare one doesn't put it at the top.
+- **How often each key is right**, on the same keyboard. A key counts once it has come up ten times.
+- **The ten least accurate intervals** of either kind, over all tests in both modes. *Melodic* ones go from one note to the
+  next in the same hand and voice. In a chord that is the top note for the right hand and the bottom one for the left, and
+  a rest of more than a crotchet breaks it off. *Harmonic* ones are between neighbouring notes that one hand strikes
+  together. Both are named as they are spelled, so an augmented 2nd is not a minor 3rd.
 
 Both lines and the forecast can be switched off.
 
-The three keys that cost the most are named once there are five Speed tests, and are then highlighted in the score in both
-modes. In simulated players who take half a beat longer over three keys, 74% of the keys it names after 5 tests are among
-those three, 88% after 10 tests and 96% after 20.
+The three slowest keys are named once there are five tests. In simulated players who take half a beat longer over three
+keys, this many of the keys it names are among those three:
 
-"Delete" deletes the scores, the streaks, the times per key and which pieces came up. It asks first, and it leaves the
-settings alone.
+| | after 5 tests | 10 tests | 20 tests | 30 tests |
+| --- | --- | --- | --- | --- |
+| Speed mode | 67% | 84% | 96% | 99% |
+| Read mode | 86% | 93% | 97% | 98% |
+| Both in turn | 73% | 90% | 98% | 99% |
+
+An interval says something only if the hand was in the right place. So a melodic one counts if its first note was right, and
+a harmonic one if at least one of its two notes was. It is right if both were. It is listed once it has come up ten times
+and gone wrong at least once. The first one of each list is highlighted in the score in both modes, until it has been
+played. The highlights can be switched off.
+
+A second program that reads the pieces in another way, with the names from [music21](https://www.music21.org), finds the
+same 51,960 intervals in all the excerpts and 200 Speed tests, under the same names. In 235 simulated takes with known
+mistakes, the microphone has 0.5% of the melodic intervals that were played right down as wrong, and 1.5% of the harmonic
+ones. The accuracy shown comes within 2 points of the truth for every melodic interval that came up 60 times or more, and is
+3 points too high on average for harmonic ones, because a skipped note in a chord isn't always noticed. For octaves it is 9.
+
+"Delete" deletes the scores, the streaks, what is known about keys and intervals, and which pieces came up. It asks first,
+and it leaves the settings alone.
 
 ## How it works
 
@@ -111,7 +133,8 @@ settings alone.
 | Choosing the next piece for Read mode | `src/core/order.ts` |
 | What is up next, in either mode | `src/stand.ts` |
 | The line of best fit and the forecast | `src/core/progress.ts` |
-| Which keys slow a player down | `src/core/slow-keys.ts` |
+| Which keys slow a player down or go wrong | `src/core/slow-keys.ts` |
+| Which intervals go wrong | `src/core/intervals.ts` |
 | What the browser remembers | `src/store.ts` |
 | The pages, the printed score and its house styles | `src/ui`, `src/main.ts` |
 

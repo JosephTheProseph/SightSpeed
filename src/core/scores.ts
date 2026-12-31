@@ -46,7 +46,10 @@ export interface Verdict {
 }
 
 /** A share in whole percent. It is rounded down, so that 100% means perfect. */
-const percent = (share: number) => Math.floor(share * 100 + 1e-6);
+export const percent = (share: number): number => Math.floor(share * 100 + 1e-6);
+
+/** How often a key or an interval has to come up before the share of right ones means much. */
+export const ENOUGH_TIMES = 10;
 
 /**
  * The plain average of right notes, tempo and dynamics, taken from the figures on the page, so that anyone can check it

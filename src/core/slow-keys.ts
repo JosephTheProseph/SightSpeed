@@ -1,14 +1,19 @@
+import { askedAt, type Tempo } from './expression.ts';
 import type { Marking } from './marking.ts';
 import { median } from './median.ts';
 import type { ScoreGroup } from './score.ts';
+import { ENOUGH_TIMES } from './scores.ts';
 
 /**
  * How it went with one key that was asked for: the milliseconds it took to get to it from the beat before, or null if there
  * is no saying. If it was missed, or another was played for it, there is nothing but the key.
  */
 export type Press = [midi: number, ms?: number | null];
-/** One beat of a Speed test: 1 if a phrase begins there, or else 0, and then every key that was asked for. */
-export type Step = [first: 0 | 1, ...presses: Press[]];
+/**
+ * One moment at which something was to be struck: 2 in Read mode, 1 where a phrase begins in Speed mode, or else 0, and then
+ * every key that was asked for.
+ */
+export type Step = [where: 0 | 1 | 2, ...presses: Press[]];
 
 /** What came of one key over a number of tests. */
 export interface KeySpeed {
@@ -29,24 +34,33 @@ const PRIOR = 10;
 /** A beat is compared with others like it if there are this many of them. */
 const ENOUGH_ALIKE = 8;
 
-/** What to remember of a Speed test in order to find out later which keys take the longest. */
-export function stepsOf(groups: readonly ScoreGroup[], { marks, times, struck }: Pick<Marking, 'marks' | 'times' | 'struck'>): Step[] {
-  const steps: Step[] = [];
+/**
+ * What to remember of a test in order to find out later which keys take the longest. Speed mode asks for a crotchet every
+ * time. In Read mode the `tempo` says how long to wait for each note, and the times kept are those of a crotchet, had the
+ * player been as late on that.
+ */
+export function stepsOf(groups: readonly ScoreGroup[], { marks, times, struck }: Pick<Marking, 'marks' | 'times' | 'struck'>, tempo?: readonly Tempo[]): Step[] {
+  const due = groups.map(({ onset }) => (tempo ? askedAt(tempo, onset) : onset));
+  const steps: { step: Step; beats: number }[] = [];
   let before: { group: number; time: number } | null = null;
   groups.forEach(({ onset, first, keys }, g) => {
     const at = keys.map((_, k) => (marks[g]![k] === 'hit' ? (struck[g]![k] ?? times[g]!) : null));
     // The clock starts with the first notes, so there is no saying how long those took.
     if (before) {
       const { group, time } = before;
-      // Nor how long it took after a rest, since nobody knows whether that was kept.
+      // Nor how long it took after a rest in Speed mode, since nobody knows whether that was kept, or to a note that was
+      // played before the last one, which happens if the player has gone back in between.
       const rested = groups.slice(group + 1, g + 1).some((x) => x.rest);
-      const took = (t: number | null) => (t == null || rested ? null : Math.round((Math.max(0, t - time) * 1000) / (onset - groups[group]!.onset)));
-      steps.push([first ? 1 : 0, ...keys.map(({ midi }, k): Press => (marks[g]![k] === 'hit' ? [midi, took(at[k]!)] : [midi]))]);
+      const took = (t: number | null) => (t == null || rested || (tempo && t < time) ? null : Math.round((Math.max(0, t - time) * 1000) / (due[g]! - due[group]!)));
+      steps.push({ step: [tempo ? 2 : first ? 1 : 0, ...keys.map(({ midi }, k): Press => (marks[g]![k] === 'hit' ? [midi, took(at[k]!)] : [midi]))], beats: onset - groups[group]!.onset });
     }
     const known = at.filter((t) => t != null);
     if (known.length) before = { group: g, time: Math.max(...known) };
   });
-  return steps;
+  if (!tempo) return steps.map(({ step }) => step);
+  // A hair late is a large part of a quaver and a small one of a crotchet.
+  const usual = median(steps.flatMap(({ step: [, ...presses] }) => presses.flatMap(([, ms]) => (ms == null ? [] : [ms]))));
+  return steps.map(({ step: [where, ...presses], beats }) => [where, ...presses.map(([midi, ms]): Press => (ms === undefined ? [midi] : [midi, ms === null ? null : Math.round(usual + Math.min(1, beats) * (ms - usual))]))]);
 }
 
 /**
@@ -75,14 +89,29 @@ export function keySpeeds(tests: readonly (readonly Step[])[]): KeySpeed[] {
     .sort((a, b) => b.cost - a.cost);
 }
 
-/** Ranking keys takes at least this many tests. The latest ones count, so that a key that gets better drops off the list. */
-export const ENOUGH_TESTS = 5;
+/** The latest tests are the ones that count, so that a key that gets better drops off the list. */
 export const LATEST_TESTS = 30;
-/** Keys that have come up less often than this can't be said to be slow. */
-export const ENOUGH_NOTES = 4;
+/** It takes this many tests to name the slowest keys, and this many notes to say that a key is slow. */
+export const ENOUGH_TESTS = 5;
+const ENOUGH_NOTES = 4;
 
-/** The few keys that slow a player down the most, or none while there is too little to go by. */
-export function slowest(tests: readonly (readonly Step[])[], count = 3): KeySpeed[] {
-  if (tests.length < ENOUGH_TESTS) return [];
-  return keySpeeds(tests.slice(-LATEST_TESTS)).filter((k) => k.asked >= ENOUGH_NOTES && k.cost > 0).slice(0, count);
+/** What to judge a key by: the time it costs, or how often it is right. */
+export type Measure = 'speed' | 'accuracy';
+
+/** How bad a key is by either measure, or null if it has come up too seldom to tell. Zero is fine. */
+export function badness({ asked, right, cost }: KeySpeed, by: Measure): number | null {
+  if (by === 'speed') return asked < ENOUGH_NOTES ? null : cost;
+  return asked < ENOUGH_TIMES ? null : 1 - right / asked;
+}
+
+/** The worst keys first, and those that came up too seldom to tell at the end. */
+export function ranked(keys: readonly KeySpeed[], by: Measure): KeySpeed[] {
+  const order = (k: KeySpeed) => badness(k, by) ?? -Infinity;
+  return keys.toSorted((a, b) => order(b) - order(a) || b.asked - a.asked);
+}
+
+/** The few worst keys in a player's latest tests, or none while there is too little to go by. */
+export function worstKeys(tests: readonly (readonly Step[])[], by: Measure, count = 3): KeySpeed[] {
+  if (by === 'speed' && tests.length < ENOUGH_TESTS) return [];
+  return ranked(keySpeeds(tests.slice(-LATEST_TESTS)), by).filter((k) => (badness(k, by) ?? 0) > 0).slice(0, count);
 }

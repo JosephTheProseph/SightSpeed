@@ -11,7 +11,7 @@ export interface Tempo {
 export type Dynamics = readonly (readonly [onset: number, level: number])[];
 
 /** Seconds from the start to a place in the score, at the marked tempo. */
-function askedAt(tempo: readonly Tempo[], onset: number): number {
+export function askedAt(tempo: readonly Tempo[], onset: number): number {
   return tempo.reduce((sum, t, i) => {
     const until = Math.min(onset, tempo[i + 1]?.onset ?? Infinity);
     return sum + (Math.max(0, until - t.onset) / t.beat) * (60 / t.bpm);

@@ -1,5 +1,5 @@
-import { LETTERS, type Pitch, type Step } from './phrases.ts';
-import type { ScoreNote } from './score.ts';
+import type { Pitch, Step } from './phrases.ts';
+import { LETTERS, type ScoreNote } from './score.ts';
 
 export interface Metre {
   /** The time signature. */

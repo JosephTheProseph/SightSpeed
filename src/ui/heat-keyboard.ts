@@ -1,12 +1,13 @@
 import { noteName } from '../core/score.ts';
-import { ENOUGH_NOTES, type KeySpeed } from '../core/slow-keys.ts';
+import { percent } from '../core/scores.ts';
+import { badness, type KeySpeed, type Measure } from '../core/slow-keys.ts';
 import { el, fitted, svg } from './dom.ts';
 import { Keyboard } from './keyboard.ts';
 
 /** Steps of the colour scale, in style.css. */
 const SHADES = 7;
-/** The darkest shade is for a key that costs this many notes each time, or more if there is a worse one. */
-const DARK = 0.4;
+/** The darkest shade is for a key that costs this many notes, or goes wrong this often, unless there is a worse one. */
+const DARK: Record<Measure, number> = { speed: 0.4, accuracy: 0.3 };
 /** Room for the flags over the keys. */
 const FLAGS = 46;
 const FLAG = { width: 62, height: 24, gap: 6 };
@@ -19,18 +20,23 @@ export function shade(share: number): string {
   return `color-mix(in oklab, var(--heat-${step + 2}) ${Math.round((at - step) * 100)}%, var(--heat-${step + 1}))`;
 }
 
+/** How bad a key has to be for the darkest shade. */
+export const darkest = (keys: readonly KeySpeed[], by: Measure): number => Math.max(DARK[by], ...keys.map((k) => badness(k, by) ?? 0));
+
 /** What is known about a key, in words. */
-export function inWords({ asked, right, slower }: Pick<KeySpeed, 'asked' | 'right' | 'slower'>): string {
-  if (!asked) return 'not in any of these tests';
+export function inWords(key: KeySpeed | undefined, by: Measure): string {
+  if (!key) return 'not in any of these tests';
+  const { asked, right, slower } = key;
   const share = Math.round(Math.abs(slower) * 100);
   const time = !right ? '' : share < 3 ? 'as quick as your other notes, ' : `${share}% ${slower > 0 ? 'slower' : 'quicker'} than your other notes, `;
-  return `${time}right ${right} of ${asked} ${asked === 1 ? 'time' : 'times'}${asked < ENOUGH_NOTES ? ', too few to tell' : ''}`;
+  const times = `${right} of ${asked} ${asked === 1 ? 'time' : 'times'}`;
+  return `${by === 'speed' ? `${time}right ${times}` : `${percent(right / asked)}% right, ${times}`}${badness(key, by) == null ? ', too few to tell' : ''}`;
 }
 
-/** A piano keyboard on which every key is the darker the more it slows the player down. The `worst` ones carry a flag. */
-export function heatKeyboard(speeds: readonly KeySpeed[], worst: readonly KeySpeed[]): HTMLElement {
-  const known = new Map(speeds.map((k) => [k.midi, k]));
-  const darkest = Math.max(DARK, ...speeds.filter((k) => k.asked >= ENOUGH_NOTES).map((k) => k.cost));
+/** A piano keyboard on which every key is the darker the worse it is. The `worst` ones carry a flag. */
+export function heatKeyboard(played: readonly KeySpeed[], worst: readonly KeySpeed[], by: Measure): HTMLElement {
+  const known = new Map(played.map((k) => [k.midi, k]));
+  const dark = darkest(played, by);
   const above = worst.length ? FLAGS : 0;
   const host = el('div', { class: 'heat' });
   fitted(host, (width) => {
@@ -42,14 +48,14 @@ export function heatKeyboard(speeds: readonly KeySpeed[], worst: readonly KeySpe
     tip.style.top = `${above + height + 6}px`;
 
     for (const [midi, key] of keys) {
-      const speed = known.get(midi);
-      if (speed && speed.asked >= ENOUGH_NOTES) {
+      const heat = known.has(midi) ? badness(known.get(midi)!, by) : null;
+      if (heat != null) {
         key.classList.add('warm');
-        key.style.fill = shade(speed.cost / darkest);
+        key.style.fill = shade(heat / dark);
       }
       key.addEventListener('pointerenter', () => {
         tip.hidden = false;
-        tip.replaceChildren(el('b', {}, noteName(midi)), ` ${inWords(speed ?? { asked: 0, right: 0, slower: 0 })}`);
+        tip.replaceChildren(el('b', {}, noteName(midi)), ` ${inWords(known.get(midi), by)}`);
         const half = tip.offsetWidth / 2;
         tip.style.left = `${Math.max(half, Math.min(width - half, places.get(midi)!.x + 1))}px`;
       });

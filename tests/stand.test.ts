@@ -13,10 +13,13 @@ test.each(levels)('has something for either mode at level %i', async (level) => 
   expect(speed.about).toMatch(/^From \S.*, \d+\u00a0notes$/);
   expect(speed.about).not.toMatch(/ [IVX]+[ ,]/);
 
+  expect(speed.intervals.length).toBeGreaterThan(10);
+
   const read = await nextSheet('read', level, speed);
   expect(read.excerpt?.level).toBe(level);
   expect(read.about).toContain(read.excerpt!.composer);
   expect(read.back.every((b, i) => b <= i)).toBe(true);
+  expect(read.intervals.length).toBeGreaterThan(10);
   const after = await nextSheet('read', level, read);
   expect(after.title === read.title && library.filter((e) => e.level === level).some((e) => e.title !== read.title)).toBe(false);
 });

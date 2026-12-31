@@ -28,7 +28,9 @@
   --heat-5: #f0720a;
   --heat-6: #d54e00;
   --heat-7: #ac3304;
-  --light: #ffc994;
+  /* The light behind a player's weakest intervals. */
+  --melodic: #ffc994;
+  --harmonic: #c0ceff;
   --gutter: clamp(1rem, 3vw, 2.75rem);
   --serif: 'Besley Variable', 'Century Schoolbook', Georgia, serif;
   --sans: 'Libre Franklin Variable', 'Franklin Gothic Medium', 'Helvetica Neue', Arial, sans-serif;
@@ -952,7 +954,7 @@ body[data-state='playing'] .board {
   font-size: 1.375rem;
 }
 
-/* Which notes are highlighted, and why. It sits in the margin above the first line, so that the score stays where it is. */
+/* Which intervals are highlighted, and why. It sits in the margin above the first line, so that the score stays where it is. */
 .focus {
   position: absolute;
   z-index: 1;
@@ -971,14 +973,22 @@ body[data-state='playing'] .board {
   color: var(--ink);
 }
 
-.halo {
+/* A sample of the light behind an interval: aslant for a melodic one, upright for a harmonic one */
+.swatch {
   display: inline-block;
-  width: 1.1em;
-  height: 1.1em;
-  margin-right: 0.45em;
-  border-radius: 50%;
-  background: var(--light);
-  vertical-align: -0.2em;
+  width: 1.5em;
+  height: 0.8em;
+  margin-inline: 0.1em 0.5em;
+  border-radius: 1em;
+  background: var(--melodic);
+  rotate: -30deg;
+  vertical-align: -0.05em;
+}
+
+.swatch.harmonic {
+  background: var(--harmonic);
+  rotate: -90deg;
+  margin-inline: -0.2em 0.2em;
 }
 
 .switch {
@@ -1022,18 +1032,23 @@ body[data-state='playing'] .board {
   transform: translateX(16px);
 }
 
-/* A soft light behind the notes that need the most attention. It goes out once they have been played. */
-.light {
-  fill: var(--light);
+/* A soft light behind the intervals that need the most attention. It goes out once they have been played. */
+.lights {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   mix-blend-mode: multiply;
+}
+
+.lights path {
   transition: opacity 300ms;
 }
 
-[data-mark]:not([data-mark='unreached']) > .light {
+.lights .out {
   opacity: 0;
 }
 
-body:is([data-state='review'], [data-state='replaying']) :is(.focus, .light) {
+body:is([data-state='review'], [data-state='replaying']) :is(.focus, .lights) {
   display: none;
 }
 

@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { addUp } from '../src/core/intervals.ts';
 
 /** A browser's storage, as far as the app uses it. */
 const kept = new Map<string, string>();
@@ -19,6 +20,7 @@ test('starting over deletes all of a player’s progress and none of their setti
   store.saveSettings(settings);
   store.addResult(result);
   store.addSteps(result.at, []);
+  store.addIntervals(result.at, { melodic: { '1,2': [3, 3] }, harmonic: {} });
   store.markSeen('some-piece');
   // Scores from before there were two modes.
   kept.set('sightspeed.results.v1', '[{"npm":80}]');
@@ -29,7 +31,7 @@ test('starting over deletes all of a player’s progress and none of their setti
 
   expect([...kept.keys()].sort()).toEqual(['sightspeed.settings.v2', 'something-else']);
   expect(store.loadSettings()).toEqual(settings);
-  expect([store.allResults(), store.pastSteps(), store.seenExcerpts()]).toEqual([[], [], []]);
+  expect([store.allResults(), store.pastSteps(), store.pastIntervals(), store.seenExcerpts()]).toEqual([[], [], [], []]);
 });
 
 test('a player who starts over can go on straight away', () => {
@@ -47,4 +49,14 @@ test('the totals of earlier Read tests are worked out by the rule of today', () 
   // Speed tests have no total.
   store.addResult({ ...result, total: null });
   expect(store.pastResults('speed', 3).map((r) => r.total)).toEqual([null]);
+});
+
+test('no test is ever lost from the count of intervals, however many there are', () => {
+  for (let i = 0; i < 1010; i++) store.addIntervals(`test ${i}`, { melodic: { '1,2': [4, 3, [60, 28, 62, 29]] }, harmonic: i % 2 ? {} : { '2,4': [1, 1] } });
+  const entries = store.pastIntervals();
+  expect(entries).toHaveLength(1001);
+  // The first ten are added up in one entry.
+  expect(entries.slice(0, 2).map(({ at, tests }) => [at, tests])).toEqual([['test 0', 10], ['test 10', 1]]);
+  const { melodic, harmonic } = addUp(entries);
+  expect([melodic['1,2']!.slice(0, 2), harmonic['2,4']]).toEqual([[4040, 3030], [505, 505]]);
 });

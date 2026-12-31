@@ -1,5 +1,6 @@
+import { KINDS, type Interval } from '../core/intervals.ts';
 import type { Mark, Marking, WrongNote } from '../core/marking.ts';
-import { noteName, type ScoreGroup } from '../core/score.ts';
+import { noteName, stepOf, type ScoreGroup } from '../core/score.ts';
 import { el, svg } from './dom.ts';
 import { engrave, STAFF_AT_FULL_SCALE } from './engraver.ts';
 import { styleCalled, type ScoreStyle } from './styles.ts';
@@ -39,10 +40,10 @@ interface Shared {
 const MOST_IN_FLIGHT = 30;
 /** How long the page before stays in the document, because notes that are still flying off it are drawn with its symbols. */
 const LEAVING_MS = 2000;
+/** How wide the light behind an interval is, in noteheads. */
+const GLOW = 2.1;
 /** Pixels to leave free above the music. */
 const ABOVE = 42;
-const LETTERS = 'CDEFGAB';
-const WHITE_KEYS = [0, 2, 4, 5, 7, 9, 11];
 
 /** The printed score, with a moving marker, notes that light up as they are played, and names for wrong ones. */
 export class ScoreView {
@@ -70,8 +71,9 @@ export class ScoreView {
   private marks: readonly (readonly Mark[])[] = [];
   private wrong: readonly WrongNote[] = [];
   private named = false;
-  /** Keys to draw attention to. */
-  private slow: ReadonlySet<number> = new Set();
+  /** Intervals to draw attention to, and the lights behind those that are drawn. */
+  private weak: readonly Interval[] = [];
+  private lights: { light: Element; last: Interval['to'] }[] = [];
   private at: number | null = null;
   /** The line that the marker was last seen on. */
   private line = -1;
@@ -97,6 +99,7 @@ export class ScoreView {
   async show(mei: string, groups: readonly ScoreGroup[]): Promise<void> {
     this.mei = mei;
     this.groups = groups;
+    this.weak = [];
     this.marks = [];
     this.wrong = [];
     this.named = false;
@@ -117,9 +120,9 @@ export class ScoreView {
     if (this.mei) await this.draw();
   }
 
-  /** Puts a soft light behind every note on these keys, until it is played. */
-  highlight(keys: Iterable<number>): void {
-    this.slow = new Set(keys);
+  /** Puts a soft light behind these intervals of the score that is up. Each goes out once it has been played. */
+  highlight(intervals: readonly Interval[]): void {
+    this.weak = intervals;
     this.placeLights();
   }
 
@@ -175,17 +178,36 @@ export class ScoreView {
   }
 
   private placeLights(): void {
-    for (const light of this.page.querySelectorAll('.light')) light.remove();
-    this.groups.forEach(({ keys }, g) =>
-      keys.forEach(({ midi }, k) => {
-        for (const note of this.slow.has(midi) ? (this.noteheads[g]?.[k] ?? []) : []) {
-          const head = note.querySelector<SVGGraphicsElement>('.notehead');
-          if (!head) continue;
-          const { x, y, width, height } = head.getBBox();
-          note.prepend(svg('circle', { class: 'light', cx: x + width / 2, cy: y + height / 2, r: height * 1.15 }));
-        }
-      }),
-    );
+    this.page.querySelectorAll('.lights').forEach((g) => g.remove());
+    this.lights = [];
+    const middle = ([g, k]: Interval['from']) => {
+      const note = this.noteheads[g]?.[k]?.[0];
+      const head = note?.querySelector<SVGGraphicsElement>('.notehead');
+      if (!note || !head) return null;
+      const { x, y, width, height } = head.getBBox();
+      return { x: x + width / 2, y: y + height / 2, height, line: note.closest('g.system') };
+    };
+    const layers = KINDS.map((kind) => {
+      const layer = svg('g', { class: `lights ${kind}` });
+      for (const { from, to } of this.weak.filter((i) => i.kind === kind)) {
+        const [a, b] = [middle(from), middle(to)];
+        if (!a || !b) continue;
+        // From one line of the page to the next there is nothing to join, so each note has a light of its own.
+        // The engraver's style sheet has every path in black, hence the colour right here.
+        const light = svg('path', { d: `M${a.x} ${a.y}${a.line === b.line ? 'L' : 'h.1M'}${b.x} ${b.y}h.1`, style: `stroke: var(--${kind}); stroke-width: ${a.height * GLOW}` });
+        layer.append(light);
+        this.lights.push({ light, last: to });
+      }
+      return layer;
+    });
+    // Behind everything that is printed.
+    this.page.querySelector('g.page-margin')?.prepend(...layers.filter((l) => l.childElementCount));
+    this.dimLights();
+  }
+
+  /** Puts out the lights behind what has been played. */
+  private dimLights(): void {
+    for (const { light, last } of this.lights) light.classList.toggle('out', (this.marks[last[0]]?.[last[1]] ?? 'unreached') !== 'unreached');
   }
 
   private get staffHeight(): number {
@@ -206,6 +228,7 @@ export class ScoreView {
       }),
     );
     for (const { parts, notes, beam } of touched) for (const p of parts) p.setAttribute('data-mark', sharedMark(notes.map(markOf), beam));
+    this.dimLights();
   }
 
   /** Stems of chords and beams, by the notes that hang on them. */
@@ -379,7 +402,7 @@ export class ScoreView {
       keys.map((notes, k) =>
         notes.map((n) => {
           const { left, top, width, height } = (n.querySelector('.notehead') ?? n).getBoundingClientRect();
-          return { left: left - origin.left, top: top - origin.top, width, height, crown: n.getBoundingClientRect().top - origin.top, step: stepOf(this.groups[g]!.keys[k]!.midi, n.getAttribute('data-pname')) };
+          return { left: left - origin.left, top: top - origin.top, width, height, crown: n.getBoundingClientRect().top - origin.top, step: stepOf(this.groups[g]!.keys[k]!.midi, n.getAttribute('data-pname') ?? undefined) };
         }),
       ),
     );
@@ -423,11 +446,4 @@ function around(parts: readonly SVGGraphicsElement[]): DOMRect {
   const boxes = parts.map((p) => p.getBBox());
   const [x, y] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))];
   return new DOMRect(x, y, Math.max(...boxes.map((b) => b.x + b.width)) - x, Math.max(...boxes.map((b) => b.y + b.height)) - y);
-}
-
-/** Counts white keys up to a note, going by the letter it is printed with, or failing that the one it is usually given. */
-function stepOf(midi: number, letter: string | null = null): number {
-  const i = LETTERS.indexOf(letter?.toUpperCase() ?? noteName(midi)[0]!);
-  // C flat belongs to the octave above it, and B sharp to the one below.
-  return 7 * Math.round((midi - WHITE_KEYS[i]!) / 12) + i;
 }

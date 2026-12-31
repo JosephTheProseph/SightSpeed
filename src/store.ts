@@ -1,5 +1,6 @@
+import { addUp, type IntervalLog } from './core/intervals.ts';
 import { totalAccuracy, type Mode, type Scores } from './core/scores.ts';
-import type { Step } from './core/slow-keys.ts';
+import type { Measure, Step } from './core/slow-keys.ts';
 
 /** What the browser remembers between visits. Everything here stays on this computer. */
 
@@ -29,8 +30,10 @@ export interface Settings {
   /** How loud the player sounds through this microphone. See dynamicScore. */
   loudness: number | null;
   microphone: string | null;
-  /** Whether to highlight the slowest notes in the score. */
+  /** Whether to highlight the weakest intervals in the score. */
   highlight: boolean;
+  /** What the keyboard on the Stats page is coloured by. */
+  heat: Measure;
   /** What the charts show besides the tests: a line from each to the next, the line of best fit, and the forecast. */
   joined: boolean;
   bestFit: boolean;
@@ -40,6 +43,7 @@ export interface Settings {
 const RESULTS = 'sightspeed.results.v2';
 const RESULTS_BEFORE = 'sightspeed.results.v1';
 const STEPS = 'sightspeed.steps.v1';
+const INTERVALS = 'sightspeed.intervals.v1';
 const SETTINGS = 'sightspeed.settings.v2';
 const SETTINGS_BEFORE = 'sightspeed.settings.v1';
 const SEEN = 'sightspeed.seen.v1';
@@ -55,6 +59,7 @@ const DEFAULTS: Settings = {
   loudness: null,
   microphone: null,
   highlight: true,
+  heat: 'speed',
   joined: true,
   bestFit: true,
   forecast: true,
@@ -91,9 +96,26 @@ export const allResults = (): PastResult[] => read<PastResult[]>(RESULTS, []).ma
 export const pastResults = (mode: Mode, level: number): PastResult[] => allResults().filter((r) => r.mode === mode && r.level === level);
 export const addResult = (r: PastResult): void => write(RESULTS, [...allResults(), r].slice(-4000));
 
-/** How long each key took in the latest Speed tests, the last one at the end. */
+/** How it went with each key in the latest tests, the last one at the end. */
 export const pastSteps = (): Step[][] => read<{ at: string; steps: Step[] }[]>(STEPS, []).map((t) => t.steps);
 export const addSteps = (at: string, steps: Step[]): void => write(STEPS, [...read<unknown[]>(STEPS, []), { at, steps }].slice(-200));
+
+/** What came of the intervals in one test or more, since `at`. */
+export interface IntervalEntry extends IntervalLog {
+  at: string;
+  tests: number;
+}
+
+/** Tests whose intervals are kept one by one. Those before them are added up, so that none is ever lost. */
+const ONE_BY_ONE = 1000;
+
+/** What came of each interval in every test, the last one at the end. */
+export const pastIntervals = (): IntervalEntry[] => read(INTERVALS, []);
+export function addIntervals(at: string, log: IntervalLog): void {
+  const all = [...pastIntervals(), { at, tests: 1, ...log }];
+  const old = all.splice(0, Math.max(0, all.length - ONE_BY_ONE));
+  write(INTERVALS, [...(old.length ? [{ at: old[0]!.at, tests: old.reduce((sum, t) => sum + t.tests, 0), ...addUp(old) }] : []), ...all]);
+}
 
 /** Ids of the excerpts shown so far, the latest at the end. */
 export const seenExcerpts = (): string[] => read<string[]>(SEEN, []);
@@ -101,7 +123,7 @@ export const markSeen = (id: string): void => write(SEEN, [...seenExcerpts().fil
 
 /** Deletes everything about a player's progress, so that they can start over. Settings are not progress, so those stay. */
 export function deleteProgress(): void {
-  for (const key of [RESULTS, RESULTS_BEFORE, STEPS, SEEN]) {
+  for (const key of [RESULTS, RESULTS_BEFORE, STEPS, INTERVALS, SEEN]) {
     try {
       localStorage.removeItem(key);
     } catch {

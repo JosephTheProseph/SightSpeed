@@ -7,19 +7,20 @@ import type { Frames } from './audio/pipeline.ts';
 import { Playback } from './audio/playback.ts';
 import type { Recording } from './audio/protocol.ts';
 import { levelName } from './core/excerpt.ts';
-import { noteName } from './core/score.ts';
+import { addUp, alike, countIntervals, intervalName, KINDS, weakest } from './core/intervals.ts';
 import { judge, type Mode, type Scores } from './core/scores.ts';
-import { ENOUGH_TESTS, slowest, stepsOf } from './core/slow-keys.ts';
+import { stepsOf } from './core/slow-keys.ts';
 import { Take, type Result } from './core/take.ts';
 import { levels, library } from './library.ts';
 import { saveTake } from './save.ts';
 import { nextSheet, openSheet, type Sheet } from './stand.ts';
-import { addResult, addSteps, loadSettings, markSeen, pastResults, pastSteps, saveSettings } from './store.ts';
+import { addIntervals, addResult, addSteps, loadSettings, markSeen, pastIntervals, pastResults, saveSettings } from './store.ts';
 import { curtainUp, liftCurtain } from './ui/curtain.ts';
 import { byId, el } from './ui/dom.ts';
 import { explain } from './ui/explain.ts';
 import { spinOnClick } from './ui/logo.ts';
 import { clock, lookBack } from './ui/look-back.ts';
+import { reminder } from './ui/reminder.ts';
 import { ScoreView } from './ui/score-view.ts';
 import { flash, showScores } from './ui/scoreboard.ts';
 import { soundCheck } from './ui/sound-check.ts';
@@ -122,13 +123,13 @@ async function turnTo(coming: Promise<Sheet>, message = LISTENING): Promise<void
     if (turn !== turns) return;
     sheet = next;
     describe(next);
-    remind();
     await view.show(next.mei, next.groups);
   } catch {
     if (turn === turns) say('This score could not be loaded. Check your connection and reload the page.');
     return;
   }
   if (turn !== turns) return;
+  remind();
   if (mic?.isOpen) listen(message);
   else {
     enter('off');
@@ -172,26 +173,13 @@ function showChoice(): void {
   showBoard(settings.mode, settings.level);
 }
 
-/** Highlight the slowest notes in the score, and say which ones those are. */
+/** Highlight the weakest interval of either kind in the score, and say which ones those are. */
 function remind(): void {
-  const tests = pastSteps();
-  const slow = slowest(tests).map((k) => k.midi);
-  view.highlight(settings.highlight ? slow : []);
+  const log = addUp(pastIntervals());
+  const weak = KINDS.flatMap((kind) => weakest(kind, log, 1)).map((w) => ({ ...w, found: sheet?.intervals.filter((i) => i.kind === w.kind && alike(i, w)) ?? [] }));
+  view.highlight(settings.highlight ? weak.flatMap((w) => w.found) : []);
   byId<HTMLInputElement>('highlight').checked = settings.highlight;
-  const names = slow.map((midi) => el('b', {}, noteName(midi))).flatMap((name, i) => (i ? [i === slow.length - 1 ? ' and ' : ', ', name] : [name]));
-  const [what, them] = slow.length === 1 ? ['slowest note', 'it'] : [`${slow.length === 2 ? 'two' : 'three'} slowest notes`, 'them'];
-  const missing = ENOUGH_TESTS - tests.length;
-  byId('focus').replaceChildren(
-    ...(!settings.highlight
-      ? ['Your slowest notes are not highlighted.']
-      : missing > 0
-        ? [`Your three slowest notes will be highlighted here after ${missing} ${tests.length ? 'more ' : ''}Speed ${missing === 1 ? 'test' : 'tests'}.`]
-        : !slow.length
-          ? ['No note slows you down more than the others at the moment.']
-          : sheet?.groups.some((g) => g.keys.some((k) => slow.includes(k.midi)))
-            ? [el('i', { class: 'halo' }), `Your ${what}, `, ...names, `, ${slow.length === 1 ? 'is' : 'are'} highlighted to remind you to focus on ${them}.`]
-            : [`Your ${what}, `, ...names, `, ${slow.length === 1 ? 'does' : 'do'} not come up in this one.`]),
-  );
+  byId('focus').replaceChildren(...reminder(settings.highlight, weak.map((w) => ({ kind: w.kind, name: intervalName(w.kind, w), here: w.found.length > 0 }))));
 }
 
 /** The latest scores in a mode at a level. They stay lit up as long as they are those of the last attempt. */
@@ -320,7 +308,7 @@ function tick(): void {
 /** The attempt is over. Light up the scoreboard and go straight on, or put the same thing up again if it was broken off. */
 function finish(): void {
   if (state !== 'playing' || !take || !sheet) return;
-  const { mode, level, groups, excerpt } = sheet;
+  const { mode, level, groups, intervals, excerpt } = sheet;
   const result = take.finish();
   const { scores, pace, usual } = judge(groups, result, excerpt, settings.loudness);
   last = { sheet, take, result, scores, pace, cents: settings.cents ?? 0, recording: mic!.finish() };
@@ -335,8 +323,8 @@ function finish(): void {
   settings.loudness = usual;
   const at = new Date().toISOString();
   addResult({ mode, level, excerpt: excerpt?.id ?? null, at, seconds: result.seconds, ...scores });
-  // Read mode asks for a steady pace, so only Speed mode tells how long each key takes.
-  if (mode === 'speed') addSteps(at, stepsOf(groups, result));
+  addSteps(at, stepsOf(groups, result, excerpt?.tempo));
+  addIntervals(at, countIntervals(intervals, result));
   showBoard(mode, level);
   flash(byId('board'));
   another();

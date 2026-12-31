@@ -4,7 +4,7 @@ import { el } from './dom.ts';
 export function sureToDelete(dialog: HTMLDialogElement, tests: string): Promise<boolean> {
   dialog.replaceChildren(
     el('h2', { id: 'start-over-title' }, 'Are you sure you want to delete all your progress data?'),
-    el('p', {}, `This lets you start over. ${tests}, your streaks and what is known about your slow keys will be gone for good.`),
+    el('p', {}, `This lets you start over. ${tests}, your streaks and what is known about your weak keys and intervals will be gone for good.`),
     el('p', { class: 'note' }, 'Your microphone, score style and other settings stay as they are.'),
     el(
       'div',
