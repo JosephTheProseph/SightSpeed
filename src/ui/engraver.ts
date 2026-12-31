@@ -3,7 +3,7 @@ import type { VerovioToolkit } from 'verovio/esm';
 import type { ScoreStyle } from './styles.ts';
 
 /** Height of a printed staff in pixels at scale 100. */
-const STAFF_AT_FULL_SCALE = 72;
+export const STAFF_AT_FULL_SCALE = 72;
 
 /** Used for every score. A style changes only how the music looks, never what is printed. */
 const ALWAYS: VerovioOptions = {

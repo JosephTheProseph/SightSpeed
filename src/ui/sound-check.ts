@@ -1,11 +1,11 @@
 import { MicrophoneError, type Microphone } from '../audio/microphone.ts';
-import { KEYS, LOWEST_MIDI, NotePicker } from '../core/picker.ts';
+import { KEYS, NotePicker } from '../core/picker.ts';
 import { noteName } from '../core/score.ts';
-import { el, svg } from './dom.ts';
+import { el } from './dom.ts';
+import { Keyboard } from './keyboard.ts';
 
 const SURE = 0.5;
 const ENOUGH_NOTES = 5;
-const BLACK = new Set([1, 3, 6, 8, 10]);
 
 export interface Checked {
   cents: number | null;
@@ -19,7 +19,7 @@ export interface Checked {
 export async function soundCheck(dialog: HTMLDialogElement, mic: Microphone, known: Checked): Promise<Checked | null> {
   let cents = known.cents;
   let heard = 0;
-  const keyboard = new Keyboard();
+  const keyboard = new Keyboard().name();
   const names = el('p', { class: 'heard', role: 'status' }, 'Waiting for a note');
   const level = el('i');
   const loud = el('p', { class: 'note' }, 'Play a few notes one at a time: some low, some in the middle, some high. The sound never leaves this computer.');
@@ -100,31 +100,4 @@ export async function soundCheck(dialog: HTMLDialogElement, mic: Microphone, kno
   mic.onLevel = () => {};
   mic.onPitch = () => {};
   return dialog.returnValue === 'ok' ? { cents, microphone: mic.deviceId ?? null } : null;
-}
-
-/** An 88-key keyboard whose keys flash when a note is heard. Only for this check: the test itself shows no keys. */
-class Keyboard {
-  readonly element: SVGElement;
-  private readonly keys = new Map<number, SVGElement>();
-
-  constructor() {
-    const white: SVGElement[] = [];
-    const black: SVGElement[] = [];
-    let x = 0;
-    for (let midi = LOWEST_MIDI; midi < LOWEST_MIDI + KEYS; midi++) {
-      const isBlack = BLACK.has(midi % 12);
-      const key = isBlack ? svg('rect', { x: x - 3, y: 0, width: 6, height: 26, class: 'black' }) : svg('rect', { x, y: 0, width: 10, height: 42, class: 'white' });
-      key.append(svg('title', {}, noteName(midi)));
-      (isBlack ? black : white).push(key);
-      this.keys.set(midi, key);
-      if (!isBlack) x += 10;
-    }
-    this.element = svg('svg', { viewBox: `-1 -1 ${x + 2} 44`, class: 'keyboard', 'aria-hidden': 'true' }, ...white, ...black);
-  }
-
-  light(midi: number): void {
-    const key = this.keys.get(midi);
-    key?.classList.add('on');
-    setTimeout(() => key?.classList.remove('on'), 900);
-  }
 }

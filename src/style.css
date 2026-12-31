@@ -14,6 +14,15 @@
   --better: #08793a;
   --worse: #c4281b;
   --focus: #1457d9;
+  /* Keys and notes that slow the player down, from hardly to very much. */
+  --heat-1: #feeddb;
+  --heat-2: #ffd6ad;
+  --heat-3: #ffb97a;
+  --heat-4: #fd9843;
+  --heat-5: #f0720a;
+  --heat-6: #d54e00;
+  --heat-7: #ac3304;
+  --light: #ffc994;
   --gutter: clamp(1rem, 3vw, 2.75rem);
   --serif: 'Besley Variable', 'Century Schoolbook', Georgia, serif;
   --sans: 'Libre Franklin Variable', 'Franklin Gothic Medium', 'Helvetica Neue', Arial, sans-serif;
@@ -44,8 +53,98 @@ dd {
   margin: 0;
 }
 
-[hidden] {
+[hidden],
+body[data-page='test'] [data-on='stats'],
+body[data-page='stats'] [data-on='test'] {
   display: none !important;
+}
+
+/* The score keeps its width while the other page is open, or it would have to be drawn again. */
+body[data-page='stats'] .sheet {
+  position: absolute;
+  width: 100%;
+  height: 0;
+  padding-block: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* The loading screen: the logo, large, on a stave that runs right across the window. */
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  background: var(--cover);
+}
+
+.loading,
+.lifting {
+  --large: clamp(220px, 48vh, 480px);
+}
+
+.loading .home {
+  --height: var(--large);
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 11;
+  padding: 0;
+  transform: translate(-50%, -50%);
+}
+
+.loading .home::before {
+  display: none;
+}
+
+.curtain::before {
+  --space: calc(var(--large) * 165 / 1205);
+  content: '';
+  position: absolute;
+  inset: calc(50% - var(--large) * (0.5 - 249 / 1205)) 0 auto;
+  height: calc(var(--space) * 4 + 2px);
+  background: repeating-linear-gradient(var(--ink) 0 2px, transparent 2px var(--space));
+  opacity: 0.3;
+}
+
+/* The hands spin on a layer of their own, or they would stutter whenever the page is busy getting ready. */
+.loading .logo line {
+  animation: spin 900ms linear infinite;
+  will-change: transform;
+}
+
+.loading .logo .short {
+  animation-duration: 5.4s;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* While the curtain goes up, the logo stays in front of it on the way to its place. See curtain.ts. */
+.lifting .home {
+  z-index: 11;
+}
+
+.lifting .curtain p,
+body:not(.loading, .lifting) .curtain {
+  display: none;
+}
+
+.curtain p {
+  place-self: end center;
+  padding: 0 1rem 2.5rem;
+  font-weight: 500;
+  visibility: hidden;
+  animation: appear 0s 15s forwards;
+}
+
+@keyframes appear {
+  to {
+    visibility: visible;
+  }
 }
 
 /* The cover: one flat field of colour, like the front of a book of studies. */
@@ -82,6 +181,7 @@ dd {
   position: relative;
   display: block;
   height: 100%;
+  transform-origin: 0 0;
   stroke-linecap: round;
   stroke-width: 38.8;
 }
@@ -124,10 +224,55 @@ body:not([data-state='playing'], [data-state='replaying']) .home .long {
   letter-spacing: -0.015em;
 }
 
+.tabs {
+  display: flex;
+  gap: 0 1.5rem;
+  font-size: 1.0625rem;
+}
+
+.tabs a {
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tabs svg {
+  width: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tabs a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transition: transform 180ms ease-out;
+}
+
+.tabs a:hover::after {
+  transform: scaleX(0.35);
+}
+
+.tabs a[aria-current]::after {
+  transform: none;
+}
+
 /* The two kinds of test */
 .modes {
   display: flex;
-  margin: 0;
+  margin: 0 0 0 0.75rem;
   padding: 3px;
   border: 0;
   border-radius: 999px;
@@ -301,7 +446,7 @@ button {
   display: none;
 }
 
-body:is([data-state='review'], [data-state='replaying']) .choose {
+body:is([data-state='review'], [data-state='replaying']) .choose[data-on='test'] {
   display: none;
 }
 
@@ -676,19 +821,20 @@ body[data-state='playing'] .board {
 }
 
 /* Score */
-main {
+.sheet {
+  position: relative;
   overflow-x: clip;
   padding: 0 var(--gutter) 4rem;
 }
 
 /* Paper and ink of the house styles that aren't black on white. */
 [data-style='vintage'],
-main:has([data-style='vintage']) {
+.sheet:has([data-style='vintage']) {
   --sheet: #faf2df;
   --notes: #2f2319;
 }
 
-main {
+.sheet {
   background: var(--sheet, var(--paper));
 }
 
@@ -704,6 +850,90 @@ main {
   width: 44px;
   padding: 0;
   font-size: 1.375rem;
+}
+
+/* Which notes are highlighted, and why. It sits in the margin above the first line, so that the score stays where it is. */
+.focus {
+  position: absolute;
+  z-index: 1;
+  inset: 0 var(--gutter) auto;
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.focus b {
+  color: var(--ink);
+}
+
+.halo {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: var(--light);
+  vertical-align: -0.2em;
+}
+
+.switch {
+  display: flex;
+  flex: none;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 40px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch input {
+  appearance: none;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: var(--missed);
+  cursor: pointer;
+  transition: background 150ms;
+}
+
+.switch input::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 16px;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform 150ms;
+}
+
+.switch input:checked {
+  background: var(--ink);
+}
+
+.switch input:checked::before {
+  transform: translateX(16px);
+}
+
+/* A soft light behind the notes that need the most attention. It goes out once they have been played. */
+.light {
+  fill: var(--light);
+  mix-blend-mode: multiply;
+  transition: opacity 300ms;
+}
+
+[data-mark]:not([data-mark='unreached']) > .light {
+  opacity: 0;
+}
+
+body:is([data-state='review'], [data-state='replaying']) :is(.focus, .light) {
+  display: none;
 }
 
 .key {
@@ -743,33 +973,6 @@ body:is([data-state='review'], [data-state='replaying']) .key {
 .score {
   position: relative;
   min-height: 320px;
-}
-
-.loading {
-  display: grid;
-  gap: 1rem;
-  justify-items: center;
-  padding-top: 3.5rem;
-  color: var(--ink-soft);
-}
-
-.loading .logo {
-  height: 112px;
-  color: var(--ink);
-}
-
-.loading .long {
-  animation: turn 1.5s linear infinite;
-}
-
-.loading .short {
-  animation: turn 18s linear infinite;
-}
-
-@keyframes turn {
-  to {
-    transform: rotate(1turn);
-  }
 }
 
 /* The next score comes in as a page is turned. */
@@ -1052,6 +1255,12 @@ select {
 
 /* Where there is no room for everything side by side, the scoreboard goes on top. */
 @media (max-width: 1180px) {
+  .cover-top,
+  .tabs,
+  .tools {
+    column-gap: 1rem;
+  }
+
   .desk {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
@@ -1136,15 +1345,24 @@ select {
   }
 
   .modes {
-    place-self: start;
+    justify-self: start;
   }
 
+  .modes,
   .tools,
   .styles,
   .choose,
   .review {
     grid-column: 1 / -1;
     margin-left: var(--gutter);
+  }
+
+  /* There is no room for it above the music, so it pushes that down. */
+  .focus {
+    position: static;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    padding-top: 0.75rem;
   }
 
   .tools {
@@ -1192,7 +1410,7 @@ select {
   }
 
   .status::before,
-  .loading line,
+  .loading .logo line,
   .arriving,
   .leaving,
   .flash .tile,

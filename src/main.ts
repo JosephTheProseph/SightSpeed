@@ -1,23 +1,27 @@
 import '@fontsource-variable/besley/wght.css';
 import '@fontsource-variable/libre-franklin/wght.css';
 import './style.css';
+import './stats.css';
 import { Microphone, MicrophoneError } from './audio/microphone.ts';
 import type { Frames } from './audio/pipeline.ts';
 import { Playback } from './audio/playback.ts';
 import type { Recording } from './audio/protocol.ts';
 import { levelName } from './core/excerpt.ts';
+import { noteName } from './core/score.ts';
 import { judge, type Mode, type Scores } from './core/scores.ts';
+import { ENOUGH_TESTS, slowest, stepsOf } from './core/slow-keys.ts';
 import { Take, type Result } from './core/take.ts';
 import { levels, library } from './library.ts';
 import { saveTake } from './save.ts';
 import { nextSheet, openSheet, type Sheet } from './stand.ts';
-import { addResult, loadSettings, markSeen, pastResults, saveSettings } from './store.ts';
+import { addResult, addSteps, loadSettings, markSeen, pastResults, pastSteps, saveSettings } from './store.ts';
+import { liftCurtain } from './ui/curtain.ts';
 import { byId, el } from './ui/dom.ts';
-import { logo } from './ui/logo.ts';
 import { clock, lookBack } from './ui/look-back.ts';
 import { ScoreView } from './ui/score-view.ts';
 import { flash, showScores } from './ui/scoreboard.ts';
 import { soundCheck } from './ui/sound-check.ts';
+import { StatsPage } from './ui/stats-page.ts';
 import { stylePanel } from './ui/style-panel.ts';
 
 /** An attempt ends by itself if nothing has been played for this long. */
@@ -31,12 +35,16 @@ const STAFF_SIZES = [28, 32, 36, 40, 44, 50, 56, 64, 72];
 const INVITATION = 'Press Start, then play. The clock starts when you do.';
 const LISTENING = 'Listening. The clock starts when you do.';
 const BROKEN_OFF = 'Not finished, so it doesn’t count. Try again.';
+const NEW_PHRASES = 'Not finished, so it doesn’t count. Here are some new phrases.';
 
 /**
  * off: not listening. turning: another score is on its way. ready: waiting for the first note. review: looking back at the
  * last attempt. replaying: hearing it.
  */
 type State = 'off' | 'turning' | 'ready' | 'playing' | 'review' | 'replaying';
+
+/** What the tabs at the top lead to. The address of the page says which one is open. */
+type Page = 'test' | 'stats';
 
 /** An attempt with everything needed to look back at it. */
 interface Attempt {
@@ -53,9 +61,10 @@ interface Attempt {
 const settings = loadSettings();
 const view = new ScoreView(byId('score'));
 const playback = new Playback();
+const stats = new StatsPage();
 const level = byId<HTMLInputElement>('level');
-const watch = logo();
 
+let page: Page = 'test';
 let state: State = 'off';
 /** What is on the stand, and what comes after it. */
 let sheet: Sheet | null = null;
@@ -69,7 +78,7 @@ let cents: number | null = null;
 let framesAt = 0;
 let forgotten = 0;
 let awake: WakeLockSentinel | null = null;
-/** Set while the page is hidden, if it was listening until then. */
+/** Set while nobody can see the score, if it was listening until then. */
 let resume = false;
 
 function enter(next: State): void {
@@ -86,13 +95,13 @@ function say(text: string): void {
 function showTime(seconds: number): void {
   byId('clock').textContent = clock(Math.max(0, seconds));
   // The long hand of the watch in the logo goes round once a minute.
-  watch.style.setProperty('--turn', `${Math.max(0, seconds) * 6}deg`);
+  byId('home').style.setProperty('--turn', `${Math.max(0, seconds) * 6}deg`);
 }
 
 // --- What to play ----------------------------------------------------------------------------------------------------
 
-/** Put something else on the stand, and go on listening if the microphone is open. */
-async function turnTo(coming: Promise<Sheet>): Promise<void> {
+/** Put something else on the stand, and go on listening if the microphone is open. `message` is what to say then. */
+async function turnTo(coming: Promise<Sheet>, message = LISTENING): Promise<void> {
   const turn = ++turns;
   upNext = null;
   playback.stop();
@@ -108,13 +117,14 @@ async function turnTo(coming: Promise<Sheet>): Promise<void> {
     if (turn !== turns) return;
     sheet = next;
     describe(next);
+    remind();
     await view.show(next.mei, next.groups);
   } catch {
     if (turn === turns) say('This score could not be loaded. Check your connection and reload the page.');
     return;
   }
   if (turn !== turns) return;
-  if (mic?.isOpen) listen();
+  if (mic?.isOpen) listen(message);
   else {
     enter('off');
     say(INVITATION);
@@ -138,7 +148,7 @@ function describe({ mode, level, title, about, credit, excerpt }: Sheet): void {
   byId('credit').textContent = credit;
 }
 
-const another = () => void turnTo(upNext ?? nextSheet(settings.mode, settings.level, sheet));
+const another = (message?: string) => void turnTo(upNext ?? nextSheet(settings.mode, settings.level, sheet), message);
 
 /** Something new, in the mode and at the level that were just chosen. */
 function choose(mode: Mode, difficulty: number): void {
@@ -155,6 +165,28 @@ function showChoice(): void {
   byId('level-name').textContent = `${settings.level} of 10, ${levelName(settings.level)}`;
   byId('another').textContent = settings.mode === 'speed' ? 'New phrases' : 'Another piece';
   showBoard(settings.mode, settings.level);
+}
+
+/** Highlight the slowest notes in the score, and say which ones those are. */
+function remind(): void {
+  const tests = pastSteps();
+  const slow = slowest(tests).map((k) => k.midi);
+  view.highlight(settings.highlight ? slow : []);
+  byId<HTMLInputElement>('highlight').checked = settings.highlight;
+  const names = slow.map((midi) => el('b', {}, noteName(midi))).flatMap((name, i) => (i ? [i === slow.length - 1 ? ' and ' : ', ', name] : [name]));
+  const [what, them] = slow.length === 1 ? ['slowest note', 'it'] : [`${slow.length === 2 ? 'two' : 'three'} slowest notes`, 'them'];
+  const missing = ENOUGH_TESTS - tests.length;
+  byId('focus').replaceChildren(
+    ...(!settings.highlight
+      ? ['Your slowest notes are not highlighted.']
+      : missing > 0
+        ? [`Your three slowest notes will be highlighted here after ${missing} ${tests.length ? 'more ' : ''}Speed ${missing === 1 ? 'test' : 'tests'}.`]
+        : !slow.length
+          ? ['No note slows you down more than the others at the moment.']
+          : sheet?.groups.some((g) => g.keys.some((k) => slow.includes(k.midi)))
+            ? [el('i', { class: 'halo' }), `Your ${what}, `, ...names, `, ${slow.length === 1 ? 'is' : 'are'} highlighted to remind you to focus on ${them}.`]
+            : [`Your ${what}, `, ...names, `, ${slow.length === 1 ? 'does' : 'do'} not come up in this one.`]),
+  );
 }
 
 /** The latest scores in a mode at a level. They stay lit up as long as they are those of the last attempt. */
@@ -290,11 +322,16 @@ function finish(): void {
   // A piano drifts with the weather, so keep up with it from one take to the next.
   if (cents != null) settings.cents = cents;
   if (!result.complete) {
-    listen(BROKEN_OFF);
+    // In Speed mode the marker never goes back, not even to try again. There are always more phrases.
+    if (mode === 'speed') another(NEW_PHRASES);
+    else listen(BROKEN_OFF);
     return;
   }
   settings.loudness = usual;
-  addResult({ mode, level, excerpt: excerpt?.id ?? null, at: new Date().toISOString(), seconds: result.seconds, ...scores });
+  const at = new Date().toISOString();
+  addResult({ mode, level, excerpt: excerpt?.id ?? null, at, seconds: result.seconds, ...scores });
+  // Read mode asks for a steady pace, so only Speed mode tells how long each key takes.
+  if (mode === 'speed') addSteps(at, stepsOf(groups, result));
   showBoard(mode, level);
   flash(byId('board'));
   another();
@@ -361,14 +398,13 @@ async function saveRecording(): Promise<void> {
 
 // --- Controls --------------------------------------------------------------------------------------------------------
 
-byId('home').append(watch);
 level.max = String(levels.length - 1);
 level.min = '0';
 level.addEventListener('input', () => choose(settings.mode, levels[Number(level.value)]!));
 for (const mode of ['speed', 'read'] as const) byId(`mode-${mode}`).addEventListener('change', () => choose(mode, settings.level));
 byId('start').addEventListener('click', () => void start());
 byId('restart').addEventListener('click', () => listen());
-byId('another').addEventListener('click', another);
+byId('another').addEventListener('click', () => another());
 byId('pause').addEventListener('click', () => {
   settings.listen = false;
   saveSettings(settings);
@@ -380,6 +416,14 @@ byId('onward').addEventListener('click', () => onward());
 byId('hear').addEventListener('click', () => void listenFrom(0));
 byId('hush').addEventListener('click', () => playback.stop());
 byId('check-microphone').addEventListener('click', () => void checkMicrophone());
+byId<HTMLInputElement>('highlight').addEventListener('change', (e) => {
+  const lever = e.target as HTMLInputElement;
+  settings.highlight = lever.checked;
+  saveSettings(settings);
+  remind();
+  // After a click, the space bar goes back to what it does for the player.
+  if (!lever.matches(':focus-visible')) lever.blur();
+});
 byId('smaller').addEventListener('click', () => resize(-1));
 byId('larger').addEventListener('click', () => resize(1));
 stylePanel(byId('styles'), byId('styles-button'), () => settings.style, (style) => {
@@ -400,13 +444,14 @@ function dress(): void {
 
 // The space bar can be reached from a piano stool without looking for a button. It always does the next thing.
 document.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]')) return;
+  if (page !== 'test' || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape') {
     if (state === 'playing') listen();
     else if (state === 'replaying') playback.stop();
     else if (state === 'review') onward();
   }
-  if (e.key !== ' ' || (e.target as Element).closest('button, select, input, summary')) return;
+  // The slider and the two kinds of test go by the arrow keys, so they can spare it.
+  if (e.key !== ' ' || (e.target as Element).closest('button, select, summary, input:not([type=range], [type=radio])')) return;
   e.preventDefault();
   if (state === 'off') void start();
   else if (state === 'ready') another();
@@ -415,26 +460,60 @@ document.addEventListener('keydown', (e) => {
   else if (state === 'review') onward();
 });
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state === 'ready') {
+// --- Pages -----------------------------------------------------------------------------------------------------------
+
+/** Opens the page that the address asks for. */
+function turnToPage(): void {
+  page = location.hash === '#stats' ? 'stats' : 'test';
+  document.body.dataset.page = page;
+  for (const tab of document.querySelectorAll('.tabs a')) {
+    if (tab.getAttribute('href') === `#${page}`) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+  byId('sheet').inert = page !== 'test';
+  scrollTo({ top: 0 });
+  if (page === 'stats') {
+    playback.stop();
+    stats.open(settings.mode);
+  }
+  attend(page === 'test');
+}
+
+/** Stops listening while nobody can see the score, and goes on when they are back. */
+function attend(here: boolean): void {
+  if (!here && mic?.isOpen && state !== 'review' && state !== 'replaying') {
     pause(INVITATION);
     resume = true;
-  } else if (!document.hidden && resume) {
+  } else if (here && resume) {
     resume = false;
     void start();
-  } else if (!document.hidden && awake) {
-    void keepAwake();
+  }
+}
+
+addEventListener('hashchange', turnToPage);
+
+document.addEventListener('visibilitychange', () => {
+  // Whoever is in the middle of playing may well have the page in another window.
+  if (document.hidden && state === 'ready') attend(false);
+  else if (!document.hidden && page === 'test') {
+    attend(true);
+    if (awake) void keepAwake();
   }
 });
 
 async function open(): Promise<void> {
+  turnToPage();
   showChoice();
   void view.dress(settings.staff, settings.style);
+  if (page === 'stats') void liftCurtain();
   const before = settings.mode === 'read' && library.find((e) => e.id === settings.excerpt && e.level === settings.level);
   await turnTo(before ? openSheet(before) : nextSheet(settings.mode, settings.level, null));
+  void liftCurtain();
   if (!(await Microphone.isAllowed())) return;
   // The page may only just have been given the microphone, in the middle of the sound check.
-  if (sessionStorage.getItem('checking') || (settings.listen && settings.cents != null)) await start(false);
+  if (!sessionStorage.getItem('checking') && (!settings.listen || settings.cents == null)) return;
+  if (page === 'test') await start(false);
+  else resume = true;
 }
 
 void open();

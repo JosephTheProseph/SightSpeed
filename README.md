@@ -14,6 +14,11 @@ lights up as it is heard, green for right, red with the name of the note for wro
 the next test is up at once, and your scores light up at the top: green if they beat your last attempt, red if they fell
 short of it, and gold once they have gone up three times in a row.
 
+The **Stats** page charts every test you have finished, forecasts the next ten, and shows on a keyboard which keys slow you
+down. The three slowest are highlighted in the score.
+
+Lessons, on a page of their own, come next.
+
 ## Run it
 
 You need [Node](https://nodejs.org) 22.18 or later.
@@ -56,6 +61,23 @@ of it goes down with every note that is wrong:
   right.
 - Trills and grace notes are optional. They never count for or against you.
 
+## What the Stats page shows
+
+Everything on it comes from a log that stays in the browser.
+
+- **Every score of every finished test**, for all levels together or one at a time, with the line of best fit. That is an
+  ordinary least squares line. It goes by the last 50 tests, because progress is quick at first and then slows down.
+- **A forecast** of the next ten tests, once there are 20. It carries the line on. The shaded range is where four out of
+  five tests should end up if things go on as they are, and in simulated players with steady progress they did.
+- **How much each key slows you down**, in your last 30 Speed tests. The time from one beat to the next is compared with
+  your usual one in the same test, and with other beats of the same kind, since the first note of a phrase and the notes of
+  a chord take everyone longer. A key that was missed or played wrong costs a whole beat. Each key starts out with ten
+  uneventful notes, so that one slip on a rare one doesn't put it at the top.
+
+The three keys that cost the most are named once there are five Speed tests, and are then highlighted in the score in both
+modes. In simulated players who take half a beat longer over three keys, 74% of the keys it names after 5 tests are among
+those three, 88% after 10 tests and 96% after 20.
+
 ## How it works
 
 | Step | Where |
@@ -73,7 +95,10 @@ of it goes down with every note that is wrong:
 | Making up random phrases for Speed mode | `src/core/phrases.ts` |
 | Choosing the next piece for Read mode | `src/core/order.ts` |
 | What is up next, in either mode | `src/stand.ts` |
-| The page, the printed score and its house styles | `src/ui`, `src/main.ts` |
+| The line of best fit and the forecast | `src/core/progress.ts` |
+| Which keys slow a player down | `src/core/slow-keys.ts` |
+| What the browser remembers | `src/store.ts` |
+| The pages, the printed score and its house styles | `src/ui`, `src/main.ts` |
 
 Everything in `src/core` is free of browser code and takes a plain list of heard notes, so a MIDI keyboard or a phone app
 can use it as it is.
@@ -98,7 +123,8 @@ A wrong note that isn't named still shows up, because the note it replaced is ma
 
 The marker should never move on by itself. In 168 simulated passages where the player stops, holds the last notes and
 makes a noise, it did so 16 times. It recognised the first note of every take, usually within a tenth of a second. It never
-goes back by more than a bar in Read mode, and not at all in Speed mode.
+goes back by more than a bar in Read mode, and not at all in Speed mode, not even to begin again: whatever is played, it
+stays where it is or moves on. `npm test` checks that with hundreds of players who hit keys at random.
 
 In 40 simulated Speed tests, 99.6% of right notes were marked right, and all ended by themselves, mostly 0.6 seconds after
 the last note. In 60 simulated Read tests, players who followed the dynamics got 94% for them (92 to 99), those who made

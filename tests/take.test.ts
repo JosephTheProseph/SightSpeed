@@ -175,6 +175,71 @@ describe('Take', () => {
   });
 });
 
+describe('the marker', () => {
+  const SCORE = [[72], [74], [72], [74], [72], [60], [60, 64], [64], [48, 72], [74], [76], [74], [76], [72]];
+  const noWayBack = SCORE.map((_, i) => i);
+  const aBarBack = SCORE.map((_, i) => Math.max(0, i - 4));
+
+  /** Feeds a take one frame at a time, as it comes from a microphone, and says everywhere the marker has been. */
+  function follow(take: Take, frames: Float32Array): number[] {
+    const trail: number[] = [];
+    for (let i = 0; i < frames.length; i += KEYS) {
+      take.push(frames.subarray(i, i + KEYS));
+      if (take.marker !== trail.at(-1)) trail.push(take.marker);
+    }
+    return trail;
+  }
+
+  test.each([
+    ['one right note and then nothing', [72], [0, 1]],
+    ['one right note and three wrong ones', [72, 66, 68, 70, 74, 72], [0, 1, 2, 3]],
+    ['two right notes and four wrong ones', [72, 74, 66, 68, 70, 66, 72, 74], [0, 1, 2, 3, 4]],
+    ['three right notes and four wrong ones', [72, 74, 72, 66, 68, 70, 66, 74], [0, 1, 2, 3, 4]],
+    ['starting again from the top', [72, 74, 72, 74, 72, 74, 72], [0, 1, 2, 3, 4, 5]],
+  ])('does not go back in Speed mode after %s', (_, keys, expected) => {
+    const heard = keys.map((midi, i) => ({ time: 1 + i * 0.6, midi, confidence: 0.95 }));
+    expect(follow(new Take(scoreOf(...SCORE), FRAME, noWayBack), framesOf(heard, keys.length * 0.6 + 8))).toEqual(expected);
+  });
+
+  test.each([
+    ['never goes back at all in Speed mode', noWayBack],
+    ['never goes back further than it may in Read mode', aBarBack],
+  ])('%s, whatever is played', (_, back) => {
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let n = 0; n < 150; n++) {
+      const take = new Take(scoreOf(...SCORE), FRAME, back);
+      const slips = random() * 0.8;
+      let [time, at] = [0.5, 0];
+      const notes: { time: number; midi: number; confidence: number }[] = [];
+      while (notes.length < 40) {
+        // Right notes, wrong ones, jumps to anywhere in the piece, long pauses, and all of it heard more or less clearly.
+        if (random() < slips / 4) at = Math.floor(random() * SCORE.length);
+        for (const midi of SCORE[at]!) notes.push({ time, midi: random() < slips ? 48 + Math.floor(random() * 32) : midi, confidence: 0.2 + 0.8 * random() });
+        at = Math.min(SCORE.length - 1, at + 1);
+        time += random() < 0.05 ? 6 : 0.15 + 0.5 * random();
+      }
+      const trail = follow(take, framesOf(notes, time + 1));
+      trail.forEach((marker, i) => expect(marker).toBeGreaterThanOrEqual(back[Math.max(...trail.slice(0, i + 1))]!));
+    }
+  });
+
+  test('stays put in Speed mode when the first note was only a try, but the clock starts with the second', () => {
+    const take = new Take(scoreOf(...SCORE), FRAME, noWayBack);
+    // A try at the first note, somebody talking, and then the player goes on from where the marker is.
+    const talk = [66, 68, 70].map((midi, i) => ({ time: 2 + i * 0.3, midi, confidence: 0.95 }));
+    follow(take, framesOf([{ time: 1, midi: 72, confidence: 0.95 }, ...talk], 8));
+    expect(take.startedAt).toBeNull();
+    expect(take.marker).toBe(1);
+    expect(take.live()).toMatchObject({ marks: [['hit'], ...SCORE.slice(1).map((keys) => keys.map(() => 'unreached'))], wrong: [] });
+    follow(take, framesOf(played(SCORE.slice(1), 0.5), 9));
+    expect(take.startedAt).toBeCloseTo(9, 1);
+    const result = take.finish();
+    expect(result).toMatchObject({ missed: 0, accuracy: 1, complete: true, wrong: [] });
+    expect(result.seconds).toBeCloseTo((SCORE.length - 2) * 0.5, 1);
+  });
+});
+
 describe('summarise', () => {
   const groups = scoreOf([60], [62], [64], [65]);
   const marking = (over: Partial<Marking>): Marking => ({ marks: [['hit'], ['hit'], ['hit'], ['hit']], times: [1, 2, 3, 4], struck: [[1], [2], [3], [4]], wrong: [], ...over });

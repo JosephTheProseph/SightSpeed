@@ -1,0 +1,355 @@
+/* The Stats page */
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem;
+  padding: 1.5rem var(--gutter) 5rem;
+  --fit: #a87400;
+}
+
+.stats h2 {
+  font: 700 1.625rem/1.15 var(--serif);
+  letter-spacing: -0.01em;
+}
+
+.stats .note {
+  max-width: 90ch;
+  color: var(--ink-soft);
+}
+
+.button {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.empty {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding-block: 1.5rem;
+}
+
+/* Which tests to look at, in the place of the difficulty slider and just as high */
+.choose select {
+  display: block;
+  width: 100%;
+  margin-block: 0.35rem 0.95rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  font-weight: 600;
+}
+
+/* Charts */
+.progress-of {
+  display: grid;
+  gap: 1rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.75rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.legend svg {
+  flex: none;
+}
+
+.legend .later {
+  color: var(--ink-soft);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.25rem clamp(1.5rem, 3vw, 3rem);
+}
+
+.progress {
+  margin: 0;
+}
+
+.progress figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 0.5rem;
+}
+
+.progress figcaption p {
+  color: var(--ink-soft);
+}
+
+.progress figcaption b {
+  margin-right: 0.6rem;
+  color: var(--ink);
+  font-size: 1.25rem;
+}
+
+.progress .plot {
+  height: 280px;
+}
+
+.progress .plot svg {
+  display: block;
+  overflow: visible;
+}
+
+.progress .plot svg:focus-visible {
+  outline-offset: 0;
+}
+
+.stats .grid {
+  stroke: var(--rule);
+}
+
+.stats .cross {
+  stroke: var(--ink-soft);
+}
+
+.stats .tick {
+  fill: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats .tick.day {
+  font-size: 0.75rem;
+}
+
+.stats .dot {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+
+.stats .close .dot:not(.on) {
+  stroke: none;
+  opacity: 0.4;
+}
+
+.stats .dot.on {
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+
+.stats .fit {
+  stroke: var(--fit);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.stats .ahead {
+  fill: none;
+  stroke: var(--fit);
+  stroke-width: 3;
+  stroke-dasharray: 7 6;
+}
+
+.stats .goal {
+  fill: var(--paper);
+  stroke: var(--fit);
+  stroke-width: 3;
+}
+
+.stats .range {
+  fill: var(--cover);
+  opacity: 0.45;
+}
+
+.stats .future {
+  fill: var(--cream);
+  opacity: 0.6;
+}
+
+.stats .end {
+  fill: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.outlook {
+  padding-left: 46px;
+  color: var(--ink-soft);
+}
+
+.outlook + .outlook {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Slow keys */
+.slow-keys {
+  display: grid;
+  gap: 1rem;
+}
+
+.heat {
+  position: relative;
+  min-height: 106px;
+}
+
+.heat .keyboard {
+  overflow: visible;
+}
+
+.heat .white {
+  stroke-width: 1;
+}
+
+.heat .white.warm:hover,
+.heat .black.warm:hover {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.heat .black.warm {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.flags rect {
+  fill: var(--ink);
+}
+
+.flags text {
+  fill: var(--cream);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.flags .rank {
+  fill: var(--cover);
+}
+
+.flags .pole {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.heat .tip {
+  bottom: auto;
+}
+
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  font-size: 0.9375rem;
+}
+
+.scale i {
+  width: 180px;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(to right in oklab, var(--heat-1), var(--heat-2), var(--heat-3), var(--heat-4), var(--heat-5), var(--heat-6), var(--heat-7));
+}
+
+.scale .blank {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-left: 1.25rem;
+}
+
+.scale .blank::before {
+  content: '';
+  width: 22px;
+  height: 14px;
+  border: 1px solid var(--ink);
+  background: linear-gradient(to right, var(--paper) 50%, var(--ink) 50%);
+}
+
+.worst {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.worst li {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 0.25rem 1.25rem;
+  border-radius: 10px;
+  background: var(--cream);
+}
+
+.worst b {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.printed {
+  flex: none;
+}
+
+.stats details {
+  font-size: 0.9375rem;
+}
+
+.stats summary {
+  width: fit-content;
+  min-height: 32px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The log */
+.log {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.wide {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.stats table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats :is(th, td) {
+  padding: 0.4rem 2.25rem 0.4rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.stats th {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .charts,
+  .worst {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

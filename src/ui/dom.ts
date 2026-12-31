@@ -25,3 +25,14 @@ export function svg(tag: string, props: Record<string, string | number> = {}, ..
   node.append(...children);
   return node;
 }
+
+/** Draws something to fit an element: once that is on the page, and again whenever its width changes. */
+export function fitted(element: HTMLElement, draw: (width: number) => void): void {
+  let drawn = 0;
+  new ResizeObserver(() => {
+    const width = element.clientWidth;
+    if (!width || width === drawn) return;
+    drawn = width;
+    draw(width);
+  }).observe(element);
+}

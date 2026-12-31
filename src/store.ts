@@ -1,4 +1,5 @@
 import type { Mode, Scores } from './core/scores.ts';
+import type { Step } from './core/slow-keys.ts';
 
 /** What the browser remembers between visits. Everything here stays on this computer. */
 
@@ -28,9 +29,12 @@ export interface Settings {
   /** How loud the player sounds through this microphone. See dynamicScore. */
   loudness: number | null;
   microphone: string | null;
+  /** Whether to highlight the slowest notes in the score. */
+  highlight: boolean;
 }
 
 const RESULTS = 'sightspeed.results.v2';
+const STEPS = 'sightspeed.steps.v1';
 const SETTINGS = 'sightspeed.settings.v2';
 const SETTINGS_BEFORE = 'sightspeed.settings.v1';
 const SEEN = 'sightspeed.seen.v1';
@@ -45,6 +49,7 @@ const DEFAULTS: Settings = {
   cents: null,
   loudness: null,
   microphone: null,
+  highlight: true,
 };
 
 function read<T>(key: string, fallback: T): T {
@@ -72,10 +77,15 @@ export function loadSettings(): Settings {
 }
 export const saveSettings = (s: Settings): void => write(SETTINGS, s);
 
-const allResults = () => read<PastResult[]>(RESULTS, []);
+/** Every finished attempt, the latest at the end. */
+export const allResults = (): PastResult[] => read<PastResult[]>(RESULTS, []);
 /** Finished attempts in this mode and at this level, the latest at the end. */
 export const pastResults = (mode: Mode, level: number): PastResult[] => allResults().filter((r) => r.mode === mode && r.level === level);
 export const addResult = (r: PastResult): void => write(RESULTS, [...allResults(), r].slice(-4000));
+
+/** How long each key took in the latest Speed tests, the last one at the end. */
+export const pastSteps = (): Step[][] => read<{ at: string; steps: Step[] }[]>(STEPS, []).map((t) => t.steps);
+export const addSteps = (at: string, steps: Step[]): void => write(STEPS, [...read<unknown[]>(STEPS, []), { at, steps }].slice(-200));
 
 /** Ids of the excerpts shown so far, the latest at the end. */
 export const seenExcerpts = (): string[] => read<string[]>(SEEN, []);

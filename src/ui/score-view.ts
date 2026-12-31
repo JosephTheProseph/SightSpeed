@@ -1,8 +1,7 @@
 import type { Mark, Marking, WrongNote } from '../core/marking.ts';
 import { noteName, type ScoreGroup } from '../core/score.ts';
 import { el, svg } from './dom.ts';
-import { engrave } from './engraver.ts';
-import { logo } from './logo.ts';
+import { engrave, STAFF_AT_FULL_SCALE } from './engraver.ts';
 import { styleCalled, type ScoreStyle } from './styles.ts';
 
 /** Where a group of notes struck together sits on the page. */
@@ -40,6 +39,8 @@ interface Shared {
 const MOST_IN_FLIGHT = 30;
 /** How long the page before stays in the document, because notes that are still flying off it are drawn with its symbols. */
 const LEAVING_MS = 2000;
+/** Pixels to leave free above the music. */
+const ABOVE = 42;
 const LETTERS = 'CDEFGAB';
 const WHITE_KEYS = [0, 2, 4, 5, 7, 9, 11];
 
@@ -48,7 +49,7 @@ export class ScoreView {
   /** Called with the nearest group when the score is clicked. */
   onPick: ((group: number) => void) | null = null;
   private readonly host: HTMLElement;
-  private page = el('div', { class: 'page' }, el('p', { class: 'loading' }, logo(), 'Loading the score'));
+  private page = el('div', { class: 'page' });
   private readonly marker = el('div', { class: 'marker', hidden: true });
   private readonly labels = el('div', { class: 'labels' });
   private readonly flights = el('div', { class: 'flights', 'aria-hidden': 'true' });
@@ -69,7 +70,11 @@ export class ScoreView {
   private marks: readonly (readonly Mark[])[] = [];
   private wrong: readonly WrongNote[] = [];
   private named = false;
+  /** Keys to draw attention to. */
+  private slow: ReadonlySet<number> = new Set();
   private at: number | null = null;
+  /** The line that the marker was last seen on. */
+  private line = -1;
   private width = 0;
   private request = 0;
   /** A score drawn before it is wanted. */
@@ -110,6 +115,12 @@ export class ScoreView {
     this.staff = staff;
     this.style = styleCalled(style);
     if (this.mei) await this.draw();
+  }
+
+  /** Puts a soft light behind every note on these keys, until it is played. */
+  highlight(keys: Iterable<number>): void {
+    this.slow = new Set(keys);
+    this.placeLights();
   }
 
   /** Back to a clean page. */
@@ -157,7 +168,24 @@ export class ScoreView {
     this.marker.style.top = `${p.top - 16}px`;
     this.marker.style.width = `${p.right - p.left + 14}px`;
     this.marker.style.height = `${p.bottom - p.top + 32}px`;
+    // Along a line the marker glides. To the start of the next one it jumps, or it would seem to run backwards.
+    if (p.line !== this.line) for (const glide of this.marker.getAnimations()) glide.finish();
+    this.line = p.line;
     this.keepInView(p.line);
+  }
+
+  private placeLights(): void {
+    for (const light of this.page.querySelectorAll('.light')) light.remove();
+    this.groups.forEach(({ keys }, g) =>
+      keys.forEach(({ midi }, k) => {
+        for (const note of this.slow.has(midi) ? (this.noteheads[g]?.[k] ?? []) : []) {
+          const head = note.querySelector<SVGGraphicsElement>('.notehead');
+          if (!head) continue;
+          const { x, y, width, height } = head.getBBox();
+          note.prepend(svg('circle', { class: 'light', cx: x + width / 2, cy: y + height / 2, r: height * 1.15 }));
+        }
+      }),
+    );
   }
 
   private get staffHeight(): number {
@@ -306,8 +334,8 @@ export class ScoreView {
   }
 
   private engrave(mei: string, wanted?: () => boolean): Promise<string | null> {
-    // The brace is drawn outside the staves.
-    const options = { pageMarginTop: 70, pageMarginBottom: 60, pageMarginLeft: 50, pageMarginRight: 10, spacingSystem: 9, spacingStaff: 11, minLastJustification: 0.6 };
+    // A line of text goes above the first staff, whatever the size of the music. The brace is drawn outside the staves.
+    const options = { pageMarginTop: Math.max(70, Math.round((ABOVE * STAFF_AT_FULL_SCALE) / this.staffHeight)), pageMarginBottom: 60, pageMarginLeft: 50, pageMarginRight: 10, spacingSystem: 9, spacingStaff: 11, minLastJustification: 0.6 };
     return engrave(mei, this.style, { staff: this.staffHeight, width: this.host.clientWidth, options }, wanted);
   }
 
@@ -330,6 +358,7 @@ export class ScoreView {
     this.flown.clear();
     this.findShared();
     this.measure();
+    this.placeLights();
     this.setMarks(this.marks);
     this.annotate(this.named);
     this.placeMarker();

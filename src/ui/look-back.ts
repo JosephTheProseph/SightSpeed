@@ -99,6 +99,6 @@ function niceCeiling(v: number): number {
   return steps.find((s) => s >= v * 1.05) ?? Math.ceil(v / 1000) * 1000;
 }
 
-function when(iso: string): string {
+export function when(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
