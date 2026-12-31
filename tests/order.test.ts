@@ -9,14 +9,22 @@ const last = () => 0.999;
 const [a, b, c, a2] = [piece('a', 'Aria'), piece('b'), piece('c'), piece('a2', 'Aria')];
 const library = [a, a2, b, c, piece('hard', 'hard', 9)];
 
-test('goes through everything at the level before anything comes round again', () => {
-  const seen: string[] = [];
-  let at: ExcerptInfo | null = null;
-  for (let i = 0; i < 4; i++) {
-    at = nextUp(library, 3, at, seen);
-    seen.push(at.id);
+test('goes through every other piece at the level before anything comes round again', () => {
+  // A small generator with a fixed seed, so that this comes out the same every time.
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let run = 0; run < 100; run++) {
+    const seen: string[] = [];
+    let at: ExcerptInfo | null = null;
+    for (let i = 0; i < 5; i++) {
+      const waiting = [a, b, c, a2].filter((e) => !seen.includes(e.id) && e.title !== at?.title);
+      at = nextUp(library, 3, at, seen, random);
+      if (waiting.length) expect(waiting).toContain(at);
+      seen.push(at.id);
+    }
+    // If the other passage of the last piece is all that is left, one that has been played comes in between.
+    expect([...new Set(seen)].sort()).toEqual(['a', 'a2', 'b', 'c']);
   }
-  expect([...seen].sort()).toEqual(['a', 'a2', 'b', 'c']);
 });
 
 test('does not give two passages of one piece in a row', () => {

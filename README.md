@@ -124,7 +124,7 @@ A wrong note that isn't named still shows up, because the note it replaced is ma
 The marker should never move on by itself. In 168 simulated passages where the player stops, holds the last notes and
 makes a noise, it did so 16 times. It recognised the first note of every take, usually within a tenth of a second. It never
 goes back by more than a bar in Read mode, and not at all in Speed mode, not even to begin again: whatever is played, it
-stays where it is or moves on. `npm test` checks that with hundreds of players who hit keys at random.
+stays where it is or moves on. `npm test` checks both with 150 players who hit wrong keys, jump about and stop at random.
 
 In 40 simulated Speed tests, 99.6% of right notes were marked right, and all ended by themselves, mostly 0.6 seconds after
 the last note. In 60 simulated Read tests, players who followed the dynamics got 94% for them (92 to 99), those who made

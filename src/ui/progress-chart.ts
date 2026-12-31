@@ -41,9 +41,11 @@ export function outlook({ unit }: Metric, figures: readonly (number | null)[]): 
   if (known < FIT_FROM) return ['The line of best fit starts with the third test.'];
   const fit = lineOfBestFit(figures)!;
   const most = unit ? 100 : Infinity;
-  const gain = fit.sure ? Math.round(fit.slope * FORECAST_AHEAD) : 0;
+  // The first few tests say how far they got, and not how far ten would.
+  const [span, during] = figures.length < FORECAST_AHEAD ? [figures.length - 1, `in ${figures.length} tests`] : [FORECAST_AHEAD, `every ${FORECAST_AHEAD} tests`];
+  const gain = fit.sure ? Math.round(fit.slope * span) : 0;
   const lately = figures.length > LATEST ? 'lately' : 'so far';
-  const lines = [gain ? `${gain > 0 ? 'Getting better' : 'Going down'} ${lately}, by about ${Math.abs(gain)}${unit && (Math.abs(gain) === 1 ? ' point' : ' points')} every ${FORECAST_AHEAD} tests.` : `Holding steady ${lately}.`];
+  const lines = [gain ? `${gain > 0 ? 'Getting better' : 'Going down'} ${lately}, by about ${Math.abs(gain)}${unit && (Math.abs(gain) === 1 ? ' point' : ' points')} ${during}.` : `Holding steady ${lately}.`];
   const then = forecast(figures, most).at(-1);
   if (!then) return lines;
   const [now, soon] = [Math.round(Math.min(most, Math.max(0, fit.at(figures.length - 1)))), Math.round(then.likely)];
