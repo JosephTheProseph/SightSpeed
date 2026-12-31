@@ -32,6 +32,8 @@ export interface Settings {
   microphone: string | null;
   /** Whether to highlight the weakest intervals in the score. */
   highlight: boolean;
+  /** Whether a metronome ticks in Read mode. */
+  metronome: boolean;
   /** What the keyboard on the Stats page is coloured by. */
   heat: Measure;
   /** What the charts show besides the tests: a line from each to the next, the line of best fit, and the forecast. */
@@ -59,6 +61,7 @@ const DEFAULTS: Settings = {
   loudness: null,
   microphone: null,
   highlight: true,
+  metronome: false,
   heat: 'speed',
   joined: true,
   bestFit: true,

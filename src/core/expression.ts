@@ -10,6 +10,9 @@ export interface Tempo {
 /** How loud to play, as a line through these points. Levels go up one by one from ppp at 0 to fff at 7. */
 export type Dynamics = readonly (readonly [onset: number, level: number])[];
 
+/** The tempo that is marked at a place in the score. */
+export const tempoAt = (tempo: readonly Tempo[], onset: number): Tempo => tempo.findLast((t) => t.onset <= onset + 0.01) ?? tempo[0]!;
+
 /** Seconds from the start to a place in the score, at the marked tempo. */
 export function askedAt(tempo: readonly Tempo[], onset: number): number {
   return tempo.reduce((sum, t, i) => {
@@ -85,14 +88,26 @@ export interface DynamicScore {
   usual: number;
 }
 
+/** How loud each printed note was, in dB, laid out like the score. Null where that isn't known. */
+export type Levels = readonly (readonly (number | null)[])[];
+
+/** A few notes in a row: the level that is marked there, and how many levels louder it was, or softer if below zero. */
+export interface Passage {
+  marked: number;
+  louder: number;
+}
+
 /**
- * Compares how loud each passage was with its marking. What matters is mostly the difference between passages, because
- * nobody knows how far the piano is from the microphone. Nor does every key reach it equally loudly, whoever plays, so
- * what each key adds of its own is worked out along with the passages and left out of them. `levels` says how loud each
- * printed note was in dB, and `usual` how loud this player was before, if known. Null if there is too little to go by.
+ * Compares passages of about eight notes with their markings. What matters is mostly the difference between them, because
+ * nobody knows how far the piano is from the microphone. Nor does every key reach it equally loudly, whoever plays, so what
+ * each key adds of its own is worked out along with the passages and left out of them. `usual` is how loud this player was
+ * before, if known. Null if there is too little to go by.
  */
-export function dynamicScore(groups: readonly ScoreGroup[], levels: readonly (readonly (number | null)[])[], dynamics: Dynamics, usual: number | null): DynamicScore | null {
-  const heard = groups.flatMap((g, i) => g.keys.flatMap(({ midi }, k) => (levels[i]![k] == null ? [] : [{ midi, above: levels[i]![k]! - STEP * levelAt(dynamics, g.onset) }])));
+export function passagesOf(groups: readonly ScoreGroup[], levels: Levels, dynamics: Dynamics, usual: number | null): { passages: Passage[]; usual: number } | null {
+  const heard = groups.flatMap(({ onset, keys }, i) => {
+    const marked = levelAt(dynamics, onset);
+    return keys.flatMap(({ midi }, k) => (levels[i]![k] == null ? [] : [{ midi, marked, above: levels[i]![k]! - STEP * marked }]));
+  });
   const count = Math.floor(heard.length / PASSAGE);
   if (!count) return null;
   const keys = heard.map((h) => h.midi);
@@ -104,8 +119,14 @@ export function dynamicScore(groups: readonly ScoreGroup[], levels: readonly (re
   }
   const overall = mean(passages);
   const from = usual == null ? overall : Math.min(usual + LEEWAY * STEP, Math.max(usual - LEEWAY * STEP, overall));
-  const worth = passages.map((p) => Math.min(1, Math.max(0, (WORTHLESS - Math.abs(p - from) / STEP) / (WORTHLESS - RIGHT))));
-  return { accuracy: mean(worth), usual: usual == null ? from : usual + LEARNING * (from - usual) };
+  const marked = averages(heard.map((h) => h.marked), passage);
+  return { passages: passages.map((p, i) => ({ marked: marked[i]!, louder: (p - from) / STEP })), usual: usual == null ? from : usual + LEARNING * (from - usual) };
+}
+
+/** Compares how loud each passage was with its marking. */
+export function dynamicScore(groups: readonly ScoreGroup[], levels: Levels, dynamics: Dynamics, usual: number | null): DynamicScore | null {
+  const heard = passagesOf(groups, levels, dynamics, usual);
+  return heard && { accuracy: mean(heard.passages.map(({ louder }) => Math.min(1, Math.max(0, (WORTHLESS - Math.abs(louder)) / (WORTHLESS - RIGHT))))), usual: heard.usual };
 }
 
 const mean = (x: readonly number[]) => x.reduce((a, b) => a + b, 0) / x.length;

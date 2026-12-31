@@ -2,11 +2,14 @@ import '@fontsource-variable/besley/wght.css';
 import '@fontsource-variable/libre-franklin/wght.css';
 import './style.css';
 import './stats.css';
+import { Metronome } from './audio/metronome.ts';
 import { Microphone, MicrophoneError } from './audio/microphone.ts';
 import type { Frames } from './audio/pipeline.ts';
 import { Playback } from './audio/playback.ts';
 import type { Recording } from './audio/protocol.ts';
+import { Coach } from './core/coach.ts';
 import { levelName } from './core/excerpt.ts';
+import { tempoAt } from './core/expression.ts';
 import { addUp, countIntervals, idOf, intervalName, KINDS, weakest } from './core/intervals.ts';
 import { judge, type Mode, type Scores } from './core/scores.ts';
 import { stepsOf } from './core/slow-keys.ts';
@@ -20,6 +23,7 @@ import { byId, el } from './ui/dom.ts';
 import { explain } from './ui/explain.ts';
 import { spinOnClick } from './ui/logo.ts';
 import { clock, lookBack } from './ui/look-back.ts';
+import { swing } from './ui/pendulum.ts';
 import { reminder } from './ui/reminder.ts';
 import { ScoreView } from './ui/score-view.ts';
 import { flash, showScores } from './ui/scoreboard.ts';
@@ -64,6 +68,7 @@ interface Attempt {
 const settings = loadSettings();
 const view = new ScoreView(byId('score'));
 const playback = new Playback();
+const metronome = new Metronome();
 const stats = new StatsPage(settings);
 const level = byId<HTMLInputElement>('level');
 const closePopUp = explain(byId('info'), byId('aims'));
@@ -78,6 +83,8 @@ let turns = 0;
 let last: Attempt | null = null;
 let mic: Microphone | null = null;
 let take: Take | null = null;
+/** Speaks up during a Read test. */
+let coach: Coach | null = null;
 /** What the piano's pitch was measured to be during this take. */
 let cents: number | null = null;
 let framesAt = 0;
@@ -92,6 +99,7 @@ function enter(next: State): void {
   for (const b of document.querySelectorAll<HTMLElement>('[data-for]')) b.hidden = !b.dataset.for!.split(' ').includes(next);
   if (!last) byId('look-back').hidden = true;
   if (next === 'playing') closePopUp();
+  keepTime();
 }
 
 function say(text: string): void {
@@ -102,6 +110,13 @@ function showTime(seconds: number): void {
   byId('clock').textContent = clock(Math.max(0, seconds));
   // The long hand of the watch in the logo goes round once a minute.
   byId('home').style.setProperty('--turn', `${Math.max(0, seconds) * 6}deg`);
+}
+
+/** The metronome ticks while the page is listening in Read mode, at the tempo that is marked where the player is. */
+function keepTime(): void {
+  const on = settings.metronome && !document.hidden && (state === 'ready' || state === 'playing');
+  const { beat, bpm } = (on && sheet?.excerpt && tempoAt(sheet.excerpt.tempo, sheet.groups[take?.marker ?? 0]!.onset)) || {};
+  metronome.keep(bpm ? 60 / bpm : null, mic?.output ?? null);
 }
 
 // --- What to play ----------------------------------------------------------------------------------------------------
@@ -170,6 +185,8 @@ function showChoice(): void {
   level.setAttribute('aria-valuetext', `Level ${settings.level}, ${levelName(settings.level)}`);
   byId('level-name').textContent = `${settings.level} of 10, ${levelName(settings.level)}`;
   byId('another').textContent = settings.mode === 'speed' ? 'New phrases' : 'Another piece';
+  // Phrases have no tempo to keep.
+  byId('beat').hidden = settings.mode === 'speed';
   showBoard(settings.mode, settings.level);
 }
 
@@ -178,7 +195,6 @@ function remind(): void {
   const log = addUp(pastIntervals());
   const weak = KINDS.flatMap((kind) => weakest(kind, log, 1)).map((w) => ({ ...w, found: sheet?.intervals.filter((i) => idOf(i) === idOf(w)) ?? [] }));
   view.highlight(settings.highlight ? weak.flatMap((w) => w.found) : []);
-  byId<HTMLInputElement>('highlight').checked = settings.highlight;
   byId('focus').replaceChildren(...reminder(settings.highlight, weak.map((w) => ({ kind: w.kind, name: intervalName(w.kind, w), here: w.found.length > 0 }))));
 }
 
@@ -192,6 +208,7 @@ function showBoard(mode: Mode, level: number): void {
 
 async function checkMicrophone(): Promise<boolean> {
   const wasListening = state === 'ready' || state === 'playing';
+  if (wasListening) pause(INVITATION);
   mic ??= new Microphone();
   // Allowing the microphone for the first time can reload the page. Remember to come back here if it does.
   sessionStorage.setItem('checking', '1');
@@ -273,7 +290,10 @@ async function keepAwake(): Promise<void> {
 
 function hear({ onsets, rises, levels }: Frames, secondsPerFrame: number): void {
   if (!sheet) return;
-  take ??= new Take(sheet.groups, secondsPerFrame, sheet.back);
+  if (!take) {
+    take = new Take(sheet.groups, secondsPerFrame, sheet.back);
+    coach = sheet.excerpt && new Coach(sheet.groups, sheet.excerpt, settings.loudness);
+  }
   take.push(onsets, rises, levels);
   framesAt = performance.now();
   const started = take.startedAt != null;
@@ -287,8 +307,12 @@ function hear({ onsets, rises, levels }: Frames, secondsPerFrame: number): void 
     say(LISTENING);
     showTime(0);
   }
-  view.follow(take.live());
+  const live = take.live();
+  view.follow(live);
   view.setMarker(take.marker);
+  keepTime();
+  const advice = state === 'playing' && coach?.advise(take.now, live.times, live.levels, take.marker);
+  if (advice) byId('status').replaceChildren(el('span', { class: 'advice' }, advice));
   if (started) {
     if (take.done || take.silence > GIVE_UP_SECONDS) finish();
   } else if (take.now > IDLE_SECONDS) {
@@ -409,14 +433,18 @@ byId('onward').addEventListener('click', () => onward());
 byId('hear').addEventListener('click', () => void listenFrom(0));
 byId('hush').addEventListener('click', () => playback.stop());
 byId('check-microphone').addEventListener('click', () => void checkMicrophone());
-byId<HTMLInputElement>('highlight').addEventListener('change', (e) => {
-  const lever = e.target as HTMLInputElement;
-  settings.highlight = lever.checked;
-  saveSettings(settings);
-  remind();
-  // After a click, the space bar goes back to what it does for the player.
-  if (!lever.matches(':focus-visible')) lever.blur();
-});
+for (const [name, change] of [['highlight', remind], ['metronome', keepTime]] as const) {
+  const lever = byId<HTMLInputElement>(name);
+  lever.checked = settings[name];
+  lever.addEventListener('change', () => {
+    settings[name] = lever.checked;
+    saveSettings(settings);
+    change();
+    // After a click, the space bar goes back to what it does for the player.
+    if (!lever.matches(':focus-visible')) lever.blur();
+  });
+}
+metronome.onChange = (beat, first) => swing(byId('rod'), beat, first);
 byId('smaller').addEventListener('click', () => resize(-1));
 byId('larger').addEventListener('click', () => resize(1));
 stylePanel(byId('styles'), byId('styles-button'), () => settings.style, (style) => {
@@ -498,6 +526,7 @@ stats.onStartOver = () => {
 addEventListener('hashchange', turnToPage);
 
 document.addEventListener('visibilitychange', () => {
+  keepTime();
   // Whoever is in the middle of playing may well have the page in another window.
   if (document.hidden && state === 'ready') attend(false);
   else if (!document.hidden && page === 'test') {

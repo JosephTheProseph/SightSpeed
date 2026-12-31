@@ -264,7 +264,7 @@ body:not([data-state='playing'], [data-state='replaying']) .home .long {
   text-decoration: none;
 }
 
-:is(.tabs, .info, .symbol) svg {
+:is(.tabs, .info, .symbol, .switch) svg {
   width: 1.375rem;
   fill: none;
   stroke: currentColor;
@@ -633,6 +633,48 @@ body:is([data-state='review'], [data-state='replaying']) .review {
   line-height: 1.25;
 }
 
+/* What to do differently, told in the middle of playing. It catches the eye, goes by itself and never changes the height of the desk. */
+.advice {
+  display: inline-block;
+  margin-block: -0.5rem;
+  padding: 0.3em 0.75em;
+  border-radius: 2em;
+  background: var(--cover);
+  color: var(--ink);
+  font: 800 1.5rem/1.15 var(--sans);
+  white-space: nowrap;
+  animation: tell 4s ease-out both;
+}
+
+/* It has all the room between the clock and the buttons. */
+@media (min-width: 1360px) {
+  .advice {
+    margin-block: -3rem;
+    font-size: 2.25rem;
+    translate: 0 -1.35rem;
+  }
+}
+
+@keyframes tell {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  5% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  10%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
 /* A sign that the microphone is open. While someone plays, the meter moves with the sound. */
 body[data-state='ready'] .status::before {
   content: '';
@@ -969,6 +1011,10 @@ body[data-state='playing'] .board {
   line-height: 1.3;
 }
 
+.focus p {
+  flex: 1 1 auto;
+}
+
 .focus b {
   color: var(--ink);
 }
@@ -1030,6 +1076,15 @@ body[data-state='playing'] .board {
 
 .switch input:checked::before {
   transform: translateX(16px);
+}
+
+/* A metronome. While it ticks, its pendulum swings in time. */
+.switch svg {
+  margin-left: -0.35rem;
+}
+
+#rod {
+  transform-origin: 12px 17px;
 }
 
 /* A soft light behind the intervals that need the most attention. It goes out once they have been played. */
@@ -1441,6 +1496,21 @@ select {
   }
 }
 
+@media (max-width: 1100px) {
+  /* With two switches there is no room for it above the music, so it pushes that down. */
+  .focus:has(#beat:not([hidden])) {
+    position: static;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    justify-content: start;
+    padding-top: 0.75rem;
+  }
+
+  .focus:has(#beat:not([hidden])) p {
+    flex-basis: 100%;
+  }
+}
+
 @media (max-width: 760px) {
   .cover {
     gap: 0.25rem 0;
@@ -1545,5 +1615,9 @@ select {
   /* The colours still flash up and fade, but nothing moves. */
   .flight {
     animation: fade-away 1000ms ease-in forwards !important;
+  }
+
+  .advice {
+    animation: fade-away 500ms 3.5s ease-in forwards;
   }
 }

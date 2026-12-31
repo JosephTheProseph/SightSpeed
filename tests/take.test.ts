@@ -173,6 +173,30 @@ describe('Take', () => {
     expect(take.startedAt).toBeCloseTo(8, 1);
     expect(take.finish()).toMatchObject({ correct: 8, missed: 0, complete: true });
   });
+
+  test('gives a very long first note its time', () => {
+    const groups = scoreOf(...SCALE).map((g, i) => ({ ...g, onset: i ? i + 5 : 0 }));
+    // Six beats at a second each, in a piece that lets nobody go back further than a bar.
+    const take = new Take(groups, FRAME, groups.map((_, i) => Math.max(0, i - 4)));
+    const frames = framesOf([{ time: 0.5, midi: 60, confidence: 0.9 }, ...played(SCALE.slice(1), 1).map((h) => ({ ...h, time: h.time + 5.5 }))], 16);
+    for (let i = 0; i < frames.length; i += KEYS) {
+      take.push(frames.subarray(i, i + KEYS));
+      if (take.now > 0.6) expect(take.startedAt).toBeCloseTo(0.5, 1);
+    }
+    expect(take.finish().seconds).toBeCloseTo(12, 1);
+  });
+
+  test('tells how it is going as it will be told in the end', () => {
+    const take = new Take(scoreOf(...SCALE), FRAME);
+    const notes = played(SCALE);
+    const levels = new Float32Array(framesOf(notes, 4).length).fill(-60);
+    for (const { time, midi } of notes) for (const d of [-1, 0, 1]) levels[(Math.round(time / FRAME) + d) * KEYS + midi - LOWEST_MIDI] = -midi;
+    take.push(framesOf(notes, 4), undefined, levels);
+    const { times, levels: heard } = take.live();
+    // Six of the notes have been struck by now.
+    expect(heard).toEqual([[-60], [-62], [-64], [-65], [-67], [-69], [null], [null]]);
+    expect(times.map((t) => t && Math.round(10 * t) / 10)).toEqual([1, 1.5, 2, 2.5, 3, 3.5, null, null]);
+  });
 });
 
 describe('the marker', () => {

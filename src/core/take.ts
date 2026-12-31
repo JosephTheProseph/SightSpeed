@@ -34,6 +34,8 @@ const MISSED_AFTER_SECONDS = 0.3;
 const WRONG_AFTER_SECONDS = 0.12;
 /** One lone note of the piece and then nothing for this long was probably something else, or a try. */
 const FALSE_START_SECONDS = 5;
+/** But a very long first note may last this many seconds a crotchet. */
+const SLOWEST = 1.5;
 /** Having played this many groups, a player is under way for good. */
 const UNDER_WAY_GROUPS = 4;
 /** Clear notes it takes to be sure that a player has begun again from the top. */
@@ -69,6 +71,8 @@ export class Take {
   private readonly back: readonly number[];
   private readonly follower: Follower;
   private readonly picker: NotePicker;
+  /** Seconds that the first note may stand alone. */
+  private readonly alone: number;
   private readonly history: Float32Array[] = [];
   private readonly rises: Float32Array[] = [];
   private readonly levels: Float32Array[] = [];
@@ -87,6 +91,7 @@ export class Take {
     this.back = back;
     this.follower = new Follower(groups, back);
     this.picker = new NotePicker(secondsPerFrame);
+    this.alone = Math.max(FALSE_START_SECONDS, SLOWEST * ((groups[1]?.onset ?? 0) - groups[0]!.onset));
   }
 
   /**
@@ -133,10 +138,10 @@ export class Take {
   private beginning(): number | null {
     const clear = this.placed().filter((p) => p.heard.confidence >= SURE);
     if (!clear.length) return null;
-    const from = beginning(clear, this.committed);
+    const from = beginning(clear, this.committed ? this.alone : Infinity);
     if (this.underWay) return from;
     const groups = new Set(clear.map((p) => p.group)).size;
-    if (groups === 1 && this.silence > FALSE_START_SECONDS) return null;
+    if (groups === 1 && this.silence > this.alone) return null;
     if (this.committed) return from;
     const fits = clear.reduce((sum, p) => sum + p.heard.confidence, 0);
     const all = this.heard.reduce((sum, h) => (h.confidence >= SURE && h.time > from - AROUND_START ? sum + h.confidence : sum), 0);
@@ -219,31 +224,37 @@ export class Take {
   }
 
   /**
-   * What to show while playing. A note is only called missed or wrong after a moment, because the rest of a chord may
-   * still be on its way and the next note often settles what the last one was.
+   * How it is going. A note is only called missed or wrong after a moment, because the rest of a chord may still be on its
+   * way and the next note often settles what the last one was.
    */
-  live(): Pick<Marking, 'marks' | 'wrong'> {
-    if (this.startedAt == null && !this.committed) return { marks: this.groups.map((g) => g.keys.map(() => 'unreached')), wrong: [] };
+  live(): Pick<Result, 'marks' | 'wrong' | 'times' | 'levels'> {
+    const blank = <T>(as: T) => this.groups.map((g) => g.keys.map(() => as));
+    if (this.startedAt == null && !this.committed) return { marks: blank('unreached'), wrong: [], times: this.groups.map(() => null), levels: blank(null) };
     const placed = this.placed();
-    const { marks, wrong } = markPerformance(this.groups, this.counted(placed), placed, this.evidence, { live: true });
+    const marking = markPerformance(this.groups, this.counted(placed), placed, this.evidence, { live: true });
+    const { marks, wrong, times } = marking;
     const passed = placed.findLast((p) => p.heard.time < this.now - MISSED_AFTER_SECONDS)?.group ?? 0;
     const sure = wrong.filter((w) => w.time < this.now - WRONG_AFTER_SECONDS);
     const shown = marks.map((g, i) => g.map((m, k) => (m === 'hit' || (m === 'missed' && i < passed) || sure.some((w) => w.group === i && w.key === k) ? m : 'unreached')));
-    return { marks: shown, wrong: sure };
+    return { marks: shown, wrong: sure, times, levels: this.levelsOf(marking) };
   }
 
   finish(): Result {
     this.follower.stop();
     const placed = this.placed();
     const marking = markPerformance(this.groups, this.counted(placed), placed, this.evidence);
-    if (marking.times[0] != null) marking.times[0] = beginning(placed, this.committed);
+    if (marking.times[0] != null) marking.times[0] = beginning(placed, this.committed ? this.alone : Infinity);
     if (this.nearlyThere) marking.marks = marking.marks.map((g) => g.map((m) => (m === 'unreached' ? 'missed' : m)));
-    return summarise(this.groups, marking, marking.marks.map((g, i) => g.map((m, k) => (m === 'hit' ? this.levelOf(i, k, marking) : null))));
+    return summarise(this.groups, marking, this.levelsOf(marking));
   }
 
-  private levelOf(group: number, key: number, { struck, times }: Marking): number | null {
-    const at = struck[group]![key] ?? times[group];
-    return at == null ? null : (this.levels[Math.round(at / this.secondsPerFrame)]?.[this.groups[group]!.keys[key]!.midi - LOWEST_MIDI] ?? null);
+  private levelsOf({ marks, struck, times }: Marking): Result['levels'] {
+    return this.groups.map(({ keys }, g) =>
+      keys.map(({ midi }, k) => {
+        const at = struck[g]![k] ?? times[g];
+        return marks[g]![k] === 'hit' && at != null ? (this.levels[Math.round(at / this.secondsPerFrame)]?.[midi - LOWEST_MIDI] ?? null) : null;
+      }),
+    );
   }
 
   /** The highest peak for a key between two times. A key struck just before then is still dying away, which is no peak. */
@@ -261,14 +272,13 @@ export class Take {
 
 /**
  * When the first notes were struck. If they came one by one, the clock starts with the last, not while finding them. If
- * they stood alone for so long that they were only a try, and there is no going back to them (`committed`), it starts with
- * the notes after them.
+ * they stood `alone` for more seconds than that, they were only a try, and it starts with the notes after them.
  */
-function beginning(placed: readonly Placement[], committed: boolean): number {
+function beginning(placed: readonly Placement[], alone: number): number {
   let start = placed[0]!.heard.time;
   if (placed[0]!.group !== 0) return start;
   for (let i = 1; i < placed.length && placed[i - 1]!.group === 0; i++) {
-    const most = placed[i]!.group === 0 ? FINDING_SECONDS : committed ? FALSE_START_SECONDS : Infinity;
+    const most = placed[i]!.group === 0 ? FINDING_SECONDS : alone;
     if (placed[i]!.heard.time - placed[i - 1]!.heard.time > most) start = placed[i]!.heard.time;
   }
   return start;

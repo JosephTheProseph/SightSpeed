@@ -73,6 +73,11 @@ export class Microphone {
     return this.stream?.active === true;
   }
 
+  /** Where else to play sound while the microphone is open. Without a click, browsers allow that only then. */
+  get output(): AudioContext | null {
+    return this.context;
+  }
+
   /** Whether the browser will hand over the microphone without asking. */
   static async isAllowed(): Promise<boolean> {
     try {

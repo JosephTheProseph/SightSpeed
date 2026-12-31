@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dynamicScore, levelAt, tempoScore, type Dynamics } from '../src/core/expression.ts';
+import { dynamicScore, levelAt, tempoAt, tempoScore, type Dynamics } from '../src/core/expression.ts';
 import { scoreOf } from './helpers.ts';
 
 /** Four bars of four quarter notes. */
@@ -40,6 +40,11 @@ describe('tempoScore', () => {
     expect(tempoScore(GROUPS, times, BARS, ALLEGRO)!.accuracy).toBeGreaterThan(0.6);
     expect(tempoScore(GROUPS, GROUPS.map((_, i) => (i === 3 ? 1 : null)), BARS, ALLEGRO)).toBeNull();
   });
+});
+
+test('a tempo mark holds until the next one', () => {
+  const marks = [{ onset: 0, beat: 1, bpm: 72 }, { onset: 6, beat: 0.5, bpm: 160 }];
+  expect([0, 5.5, 6, 40].map((at) => tempoAt(marks, at).bpm)).toEqual([72, 72, 160, 160]);
 });
 
 describe('dynamicScore', () => {
