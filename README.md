@@ -5,7 +5,8 @@ Piano sight-reading practice, taught the way touch typing is taught.
 The first part is a **test in two modes**, each with a difficulty slider from beginner to virtuoso:
 
 - **Speed** strings together random phrases of one to five notes from well-known classical pieces, much like the random
-  words of a typing test. Everything is a crotchet, and what counts is notes per minute (NPM) and accuracy.
+  words of a typing test. Everything is a crotchet, set in full bars with a key and a time signature, and what counts is
+  notes per minute (NPM) and accuracy.
 - **Read** puts up an excerpt from one of those pieces as it is printed, with its tempo and dynamics. You get marks for the
   right notes, at the marked speed, as loud or soft as it says.
 
@@ -47,6 +48,8 @@ In **Speed** mode:
 
 - **NPM** is the number of right notes divided by the minutes between your first note and your last. A chord of three is
   three notes. Every test at a level has the same number of notes per beat, so the figures can be compared.
+- Rests don't count. The microphone can't hear whether you kept one, so skipping it is no mistake, and keeping it costs no
+  speed: where you go on after a rest later than you usually begin a phrase, up to a beat of that is put down to the rest.
 - There is no going back. A note you have moved on from stays as it is.
 
 In **Read** mode, half of the **total accuracy** is for right notes, a quarter for tempo and a quarter for dynamics, and all
@@ -101,7 +104,9 @@ settings alone.
 | One attempt from first note to result, including when it starts and ends | `src/core/take.ts` |
 | Comparing it with the marked tempo and dynamics | `src/core/expression.ts` |
 | The scores of each mode, and streaks | `src/core/scores.ts` |
-| Making up random phrases for Speed mode | `src/core/phrases.ts` |
+| Making up a test for Speed mode | `src/core/speed-test.ts` |
+| Cutting phrases from the pieces, and setting them in bars | `src/core/phrases.ts`, `bars.ts` |
+| Leaving rests out of the speed | `src/core/rests.ts` |
 | Choosing the next piece for Read mode | `src/core/order.ts` |
 | What is up next, in either mode | `src/stand.ts` |
 | The line of best fit and the forecast | `src/core/progress.ts` |
@@ -145,6 +150,20 @@ two recordings of Chopin came to 97% for tempo and about 82% for dynamics.
 The score can be engraved in eight styles, listed in `src/ui/styles.ts`. Modern is the default. Each is a music font with
 its own line weights and spacing. Two of the fonts come with the engraver. The others are handed to it as the page runs,
 together with their measurements, which are in `src/assets/music-fonts` and made by `node tools/build-music-fonts.mjs`.
+
+## Speed tests
+
+Speed mode cuts its phrases from the pieces of a level and sets them in full bars, in `src/core/speed-test.ts`:
+
+- Levels 1 to 3 are in 3/4 or 4/4. From level 4 up there is also 2/2, 5/4 and 6/4, and halfway through a test the time or
+  the key changes, or from level 7 up maybe both.
+- About one bar in three is a beat short, and a crotchet rest at the end makes up for it. While one hand plays alone, the
+  other has rests for the bar or half of it, but never for long.
+- Every key that enough pieces are close to comes up as often as any other, so that most tests have a key signature to
+  read. From level 4 up they all do, because a test that opens in C goes on to another key. Nearly all pieces at level 1
+  are in C. There, phrases are moved to G and F as well.
+- A test takes 28 beats at level 1 and four more with each level, not counting the rests. The number of notes per beat goes
+  up from 1.2 to 1.8.
 
 ## Excerpts
 

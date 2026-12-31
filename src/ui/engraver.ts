@@ -61,8 +61,18 @@ export async function engrave(mei: string, style: ScoreStyle, { staff, width, op
   toolkit.resetOptions();
   toolkit.setOptions({ ...ALWAYS, scale, pageWidth: Math.max(600, Math.round((width * 100) / scale)), ...style.options, ...options });
   if (!toolkit.loadData(mei)) throw new Error('This score could not be drawn.');
-  const svg = toolkit.renderToSVG(1);
-  return style.digits ? resizeDigits(svg, style.digits) : svg;
+  return fitted(toolkit.renderToSVG(1), style);
+}
+
+/** Makes up for what a music font draws at another size than the engraver expects. */
+function fitted(svg: string, { digits, restDots }: ScoreStyle): string {
+  const sized = digits ? resizeDigits(svg, digits) : svg;
+  return restDots ? moveRestDots(sized, restDots) : sized;
+}
+
+/** Moves the dot of a semibreve or minim rest (U+E4E3 and U+E4E4) further to the right. */
+function moveRestDots(svg: string, by: number): string {
+  return svg.replace(/(#E4E[34]-[^<]*(?:<\/use>)?\s*<g [^>]*class="dots">\s*<ellipse cx=")(\d+)/g, (_, rest: string, x: string) => `${rest}${Number(x) + by}`);
 }
 
 /** Draws the digits of time signatures (U+E080 to U+E089 in every music font) at another size, around their middle. */

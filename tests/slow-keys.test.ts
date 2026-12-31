@@ -4,8 +4,9 @@ import { ENOUGH_TESTS, keySpeeds, LATEST_TESTS, slowest, stepsOf, type Step } fr
 import { scoreOf } from './helpers.ts';
 
 describe('what is kept of a test', () => {
-  // Two bars of single notes, half a second apart.
+  // Single notes, half a second apart. The last begins another phrase.
   const groups = scoreOf([60], [62], [64], [65], [67]);
+  groups[4]!.first = true;
   const hits: Mark[][] = groups.map(() => ['hit']);
   const times = [1, 1.5, 2, 2.5, 3];
   const struck = times.map((t) => [t]);
@@ -19,6 +20,14 @@ describe('what is kept of a test', () => {
     const marks: Mark[][] = [['hit'], ['hit'], ['missed'], ['hit'], ['wrong']];
     const steps = stepsOf(groups, { marks, times: [1, 1.5, null, 2.7, null], struck: [[1], [1.5], [null], [2.7], [null]] });
     expect(steps).toEqual([[0, [62, 500]], [0, [64]], [0, [65, 600]], [1, [67]]]);
+  });
+
+  test('leaves out the time after a rest, which may or may not have been kept', () => {
+    const rested = scoreOf([60], [62], [64], [65], [67]).map((g, i) => (i < 3 ? g : { ...g, onset: g.onset + 1, ...(i === 3 && { first: true, rest: 1 }) }));
+    expect(stepsOf(rested, { marks: hits, times: [1, 1.5, 2, 3, 3.5], struck: [[1], [1.5], [2], [3], [3.5]] })).toEqual([[0, [62, 500]], [0, [64, 500]], [1, [65, null]], [0, [67, 500]]]);
+    // Nor is there any telling if the note after the rest was missed and the next one was not.
+    const marks: Mark[][] = [['hit'], ['hit'], ['hit'], ['missed'], ['hit']];
+    expect(stepsOf(rested, { marks, times: [1, 1.5, 2, null, 3.5], struck: [[1], [1.5], [2], [null], [3.5]] }).slice(2)).toEqual([[1, [65]], [0, [67, null]]]);
   });
 
   test('waits for the last note of a chord, and times each key of the next one by itself', () => {

@@ -1,6 +1,7 @@
 import { FINDING_SECONDS, Follower, type HeardNote, type Placement } from './follower.ts';
 import { markPerformance, type Marking } from './marking.ts';
 import { KEYS, LOWEST_MIDI, NotePicker } from './picker.ts';
+import { restingIn } from './rests.ts';
 import type { ScoreGroup } from './score.ts';
 
 /** Confidence at which a heard note is worth showing or reacting to straight away. */
@@ -39,11 +40,14 @@ const UNDER_WAY_GROUPS = 4;
 const FRESH_START_NOTES = 3;
 
 export interface Result extends Marking {
-  /** Correct notes per minute, between the first and last notes played. */
+  /** Correct notes per minute, between the first and last notes played, without the rests. */
   npm: number;
   /** Share of what was played or should have been played that was right, 0 to 1. */
   accuracy: number;
+  /** From the first note to the last. */
   seconds: number;
+  /** How many of those went by in rests, which don't count towards the speed. */
+  rests: number;
   correct: number;
   /** Notes left out, not counting those a wrong one was played for. */
   missed: number;
@@ -279,12 +283,14 @@ export function summarise(groups: readonly ScoreGroup[], marking: Marking, level
 
   const times = marking.times.filter((t) => t != null);
   const seconds = times.length > 1 ? times[times.length - 1]! - times[0]! : 0;
+  const rests = restingIn(groups, marking.times);
   const reached = marking.marks.findLastIndex((g) => g.some((m) => m !== 'unreached'));
   return {
     ...marking,
-    npm: seconds > 0 ? (correct * 60) / seconds : 0,
+    npm: seconds > rests ? (correct * 60) / (seconds - rests) : 0,
     accuracy: correct + errors > 0 ? correct / (correct + errors) : 0,
     seconds,
+    rests,
     correct,
     missed,
     total: flat.length,

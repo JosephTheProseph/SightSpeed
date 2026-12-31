@@ -17,6 +17,8 @@ export interface ScoreStyle {
   size?: number;
   /** Size of the time signature's digits, for a font that draws them taller than half the staff. */
   digits?: number;
+  /** How much further to the right to print the dot of a long rest, for a font that draws those wide. */
+  restDots?: number;
 }
 
 const font = (url: string, metadata: () => Promise<{ default: object }>) => async () => {
@@ -67,6 +69,7 @@ export const STYLES: readonly ScoreStyle[] = [
     options: { font: 'Petaluma', staffLineWidth: 0.24, stemWidth: 0.28, barLineWidth: 0.34, ledgerLineThickness: 0.32, ledgerLineExtension: 0.8, slurMidpointThickness: 0.5 },
     font: font(petaluma, () => import('../assets/music-fonts/petaluma.json')),
     digits: 0.66,
+    restDots: 150,
   },
   {
     id: 'large',

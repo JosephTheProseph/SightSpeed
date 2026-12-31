@@ -1,9 +1,10 @@
 import type { Marking } from './marking.ts';
+import { median } from './median.ts';
 import type { ScoreGroup } from './score.ts';
 
 /**
- * How it went with one key that was asked for: the milliseconds it took to get to it from the beat before, or null if the
- * moment isn't known. If it was missed, or another was played for it, there is nothing but the key.
+ * How it went with one key that was asked for: the milliseconds it took to get to it from the beat before, or null if there
+ * is no saying. If it was missed, or another was played for it, there is nothing but the key.
  */
 export type Press = [midi: number, ms?: number | null];
 /** One beat of a Speed test: 1 if a phrase begins there, or else 0, and then every key that was asked for. */
@@ -31,17 +32,19 @@ const ENOUGH_ALIKE = 8;
 /** What to remember of a Speed test in order to find out later which keys take the longest. */
 export function stepsOf(groups: readonly ScoreGroup[], { marks, times, struck }: Pick<Marking, 'marks' | 'times' | 'struck'>): Step[] {
   const steps: Step[] = [];
-  let before: { onset: number; time: number } | null = null;
-  groups.forEach(({ onset, bar, keys }, g) => {
+  let before: { group: number; time: number } | null = null;
+  groups.forEach(({ onset, first, keys }, g) => {
     const at = keys.map((_, k) => (marks[g]![k] === 'hit' ? (struck[g]![k] ?? times[g]!) : null));
     // The clock starts with the first notes, so there is no saying how long those took.
     if (before) {
-      const { time, onset: from } = before;
-      const took = (t: number | null) => (t == null ? null : Math.round((Math.max(0, t - time) * 1000) / (onset - from)));
-      steps.push([bar === groups[g - 1]!.bar ? 0 : 1, ...keys.map(({ midi }, k): Press => (marks[g]![k] === 'hit' ? [midi, took(at[k]!)] : [midi]))]);
+      const { group, time } = before;
+      // Nor how long it took after a rest, since nobody knows whether that was kept.
+      const rested = groups.slice(group + 1, g + 1).some((x) => x.rest);
+      const took = (t: number | null) => (t == null || rested ? null : Math.round((Math.max(0, t - time) * 1000) / (onset - groups[group]!.onset)));
+      steps.push([first ? 1 : 0, ...keys.map(({ midi }, k): Press => (marks[g]![k] === 'hit' ? [midi, took(at[k]!)] : [midi]))]);
     }
     const known = at.filter((t) => t != null);
-    if (known.length) before = { onset, time: Math.max(...known) };
+    if (known.length) before = { group: g, time: Math.max(...known) };
   });
   return steps;
 }
@@ -70,11 +73,6 @@ export function keySpeeds(tests: readonly (readonly Step[])[]): KeySpeed[] {
       return { midi, asked: all.length, right, slower: late.length ? sum / late.length : 0, cost: (sum + all.length - right) / (all.length + PRIOR) };
     })
     .sort((a, b) => b.cost - a.cost);
-}
-
-function median(x: readonly number[]): number {
-  const s = x.toSorted((a, b) => a - b);
-  return s.length ? (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2 : 0;
 }
 
 /** Ranking keys takes at least this many tests. The latest ones count, so that a key that gets better drops off the list. */

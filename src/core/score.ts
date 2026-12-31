@@ -19,6 +19,9 @@ export interface ScoreGroup {
   keys: { midi: number; ids: string[]; tied?: string[] }[];
   /** Pitches an ornament here may add. Playing them is never wrong and leaving them out is never a miss. */
   ornaments?: number[];
+  /** In Speed mode, whether another phrase begins here, and the beats of rest just before it. */
+  first?: boolean;
+  rest?: number;
 }
 
 const SAME_TIME = 1 / 48;

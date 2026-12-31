@@ -1,8 +1,8 @@
 import { aBarBack, groupsOf, type Excerpt, type ExcerptInfo } from './core/excerpt.ts';
 import { nextUp } from './core/order.ts';
-import { speedTest } from './core/phrases.ts';
 import type { ScoreGroup } from './core/score.ts';
 import type { Mode } from './core/scores.ts';
+import { speedTest } from './core/speed-test.ts';
 import { library, openExcerpt, openPhrases } from './library.ts';
 import { seenExcerpts } from './store.ts';
 

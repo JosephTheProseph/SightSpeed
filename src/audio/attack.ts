@@ -1,3 +1,4 @@
+import { median } from '../core/median.ts';
 import { KEYS, LOWEST_MIDI } from '../core/picker.ts';
 import { bandAt, MELS } from './mel.ts';
 import { CONTEXT } from './onset-model.ts';
@@ -48,10 +49,4 @@ export class Attack {
       return before.length ? median(rise) : 0;
     });
   }
-}
-
-function median(x: number[]): number {
-  const s = x.sort((a, b) => a - b);
-  const mid = s.length >> 1;
-  return s.length % 2 ? s[mid]! : s.length ? (s[mid - 1]! + s[mid]!) / 2 : 0;
 }

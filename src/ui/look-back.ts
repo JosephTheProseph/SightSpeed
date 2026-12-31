@@ -22,10 +22,12 @@ export interface Attempt {
  */
 export function lookBack({ title, mode, result, scores, pace, tempo }: Attempt, past: readonly PastResult[], save: () => void): Node[] {
   const notes = [`${result.correct} of ${result.total} right`, result.missed ? `${result.missed} missed` : '', result.wrong.length ? `${result.wrong.length} wrong` : ''].filter(Boolean).join(', ');
+  const rests = Math.round(result.rests);
+  const time = rests ? `${clock(result.seconds - rests)}, plus ${rests} s of rests` : clock(result.seconds);
   const marked = tempo.length === 1 ? tempo[0]!.bpm : null;
   const facts: [string, string][] = [
     ['Notes', notes],
-    ['Time', clock(result.seconds)],
+    ['Time', time],
     ...(mode === 'read' ? ([['Notes per minute', String(Math.round(scores.npm))]] as [string, string][]) : []),
     ...(pace == null ? [] : ([['Tempo', marked ? `${Math.round(pace * marked)}, marked ${marked}` : `${Math.round(pace * 100)}% of the marked one`]] as [string, string][])),
   ];
