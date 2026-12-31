@@ -52,14 +52,15 @@ In **Speed** mode:
   speed: where you go on after a rest later than you usually begin a phrase, up to a beat of that is put down to the rest.
 - There is no going back. A note you have moved on from stays as it is.
 
-In **Read** mode, half of the **total accuracy** is for right notes, a quarter for tempo and a quarter for dynamics, and all
-of it goes down with every note that is wrong:
+In **Read** mode, the **total accuracy** is the plain average of three scores: accuracy as above, tempo and dynamics.
 
 - **Tempo** compares how long each bar took with how long it should take. Within 5% is as good as on the dot. Half the
   speed is worth about half, and so is twice the speed.
 - **Dynamics** compares the loudness of each passage of about eight notes with what is printed. What matters is the
-  difference between loud and soft passages, because nobody knows how far the piano is from the microphone. A passage may
-  be most of a step off, say halfway from *mf* to *f*, without losing anything, and is worth nothing at two steps.
+  difference between loud and soft passages, because nobody knows how far the piano is from the microphone. Some keys also
+  reach it louder than others, whoever plays, so what each key adds is worked out from the test itself and left out. A
+  passage may be most of a step off, say halfway from *mf* to *f*, without losing anything, and is worth nothing at two
+  steps.
 - If you stumble you can go back as far as a bar and try again. The clock keeps running, but notes you put right count as
   right.
 - Trills and grace notes are optional. They never count for or against you.
@@ -141,15 +142,24 @@ goes back by more than a bar in Read mode, and not at all in Speed mode, not eve
 stays where it is or moves on. `npm test` checks both with 150 players who hit wrong keys, jump about and stop at random.
 
 In 40 simulated Speed tests, 99.6% of right notes were marked right, and all ended by themselves, mostly 0.6 seconds after
-the last note. In 60 simulated Read tests, players who followed the dynamics got 94% for them (92 to 99), those who made
-half the difference 83%, those who played everything alike 43% and those who had loud and soft the wrong way round 8%. The
-two recordings of Chopin came to 97% for tempo and about 82% for dynamics.
+the last note.
+
+In 192 simulated Read tests, whose players got more or fewer notes right, kept the tempo more or less and made more or less
+of the dynamics, the scores were compared with what the same rules make of the keys that were really struck. Nine in ten
+came within 2 points for the notes, 0.2 for the tempo, 5 for the dynamics and 2 for the total. In pieces with at least three
+steps between soft and loud, players who followed the dynamics got 99% for them (94 to 100), those who made half the
+difference 91%, those who played everything alike 69% and those who had loud and soft the wrong way round 22%.
+
+The two recordings of Chopin came to 97% for tempo. With a laptop in a room imitated, the dynamics came to 92% for the
+Prelude and 73% for the Fantaisie-Impromptu. How hard the keys were struck, which the piano logged, makes it 87% and 82%.
 
 ## House styles
 
 The score can be engraved in eight styles, listed in `src/ui/styles.ts`. Modern is the default. Each is a music font with
 its own line weights and spacing. Two of the fonts come with the engraver. The others are handed to it as the page runs,
 together with their measurements, which are in `src/assets/music-fonts` and made by `node tools/build-music-fonts.mjs`.
+The note in a metronome mark comes from a small font of its own in every style, made by `tools/build_metronome_font.py`,
+because music fonts draw it for the size of the staff and Gonville has none.
 
 ## Speed tests
 

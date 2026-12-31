@@ -385,9 +385,7 @@ export class ScoreView {
     );
     const systems = [...this.page.querySelectorAll('g.system')];
     this.lines = systems.map((s) => {
-      // The note in a metronome mark comes from a font that claims far more height than it fills, so go by the words next to it.
-      const parts = s.querySelectorAll('g.measure > g:not(.tempo), .tempo tspan[font-size]:not([font-family])');
-      const boxes = [...parts].map((p) => p.getBoundingClientRect()).filter((b) => b.height > 0);
+      const boxes = [...s.querySelectorAll('g.measure > g')].map((g) => g.getBoundingClientRect()).filter((b) => b.height > 0);
       return { top: Math.min(...boxes.map((b) => b.top)) - origin.top, bottom: Math.max(...boxes.map((b) => b.bottom)) - origin.top };
     });
     this.places = this.noteheads.map((keys, g) => {

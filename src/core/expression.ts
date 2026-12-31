@@ -64,8 +64,12 @@ export function levelAt(line: Dynamics, onset: number): number {
 
 /** How much louder one level is than the one below it, in dB. */
 const STEP = 4;
-/** Notes to average over. One note alone is as likely to sound loud because of its place on the keyboard or its neighbours. */
+/** Notes to average over. A single note may well sound louder than it was played. */
 const PASSAGE = 8;
+/** Until a key has been heard more often than this, it is mostly taken to be as loud as any other. */
+const DOUBT = 1;
+/** Rounds of working out passages and keys in turn. They settle well before this. */
+const ROUNDS = 30;
 /** A passage no more than this many levels off is as good as right, and one that is off by the second number is worth nothing. */
 const RIGHT = 0.75;
 const WORTHLESS = 2;
@@ -83,14 +87,21 @@ export interface DynamicScore {
 
 /**
  * Compares how loud each passage was with its marking. What matters is mostly the difference between passages, because
- * nobody knows how far the piano is from the microphone. `levels` says how loud each printed note was in dB, and `usual`
- * how loud this player was before, if known. Null if there is too little to go by.
+ * nobody knows how far the piano is from the microphone. Nor does every key reach it equally loudly, whoever plays, so
+ * what each key adds of its own is worked out along with the passages and left out of them. `levels` says how loud each
+ * printed note was in dB, and `usual` how loud this player was before, if known. Null if there is too little to go by.
  */
 export function dynamicScore(groups: readonly ScoreGroup[], levels: readonly (readonly (number | null)[])[], dynamics: Dynamics, usual: number | null): DynamicScore | null {
-  const above = groups.flatMap((g, i) => levels[i]!.flatMap((x) => (x == null ? [] : [x - STEP * levelAt(dynamics, g.onset)])));
-  if (above.length < PASSAGE) return null;
-  const count = Math.floor(above.length / PASSAGE);
-  const passages = Array.from({ length: count }, (_, i) => mean(above.slice((i * above.length) / count, ((i + 1) * above.length) / count)));
+  const heard = groups.flatMap((g, i) => g.keys.flatMap(({ midi }, k) => (levels[i]![k] == null ? [] : [{ midi, above: levels[i]![k]! - STEP * levelAt(dynamics, g.onset) }])));
+  const count = Math.floor(heard.length / PASSAGE);
+  if (!count) return null;
+  const keys = heard.map((h) => h.midi);
+  const passage = heard.map((_, i) => Math.floor((i * count) / heard.length));
+  let [passages, adds]: [number[], number[]] = [[], []];
+  for (let round = 0; round < ROUNDS; round++) {
+    passages = averages(heard.map((h) => h.above - (adds[h.midi] ?? 0)), passage);
+    adds = averages(heard.map((h, i) => h.above - passages[passage[i]!]!), keys, DOUBT);
+  }
   const overall = mean(passages);
   const from = usual == null ? overall : Math.min(usual + LEEWAY * STEP, Math.max(usual - LEEWAY * STEP, overall));
   const worth = passages.map((p) => Math.min(1, Math.max(0, (WORTHLESS - Math.abs(p - from) / STEP) / (WORTHLESS - RIGHT))));
@@ -99,11 +110,14 @@ export function dynamicScore(groups: readonly ScoreGroup[], levels: readonly (re
 
 const mean = (x: readonly number[]) => x.reduce((a, b) => a + b, 0) / x.length;
 
-/**
- * Every right note is worth half for being right, a quarter for its tempo and a quarter for how loud it was. Whatever
- * could not be measured leaves its share to the rest.
- */
-export function totalAccuracy(notes: number, tempo: number | null, dynamics: number | null): number {
-  const parts = [[1, 0.5], [tempo, 0.25], [dynamics, 0.25]].filter((p): p is [number, number] => p[0] != null);
-  return (notes * parts.reduce((sum, [x, share]) => sum + x * share, 0)) / parts.reduce((sum, [, share]) => sum + share, 0);
+/** The average of the values in each group. `zeros` more of them that are 0 are taken to be in every group. */
+function averages(values: readonly number[], groups: readonly number[], zeros = 0): number[] {
+  const sums: number[] = [];
+  const counts: number[] = [];
+  values.forEach((x, i) => {
+    const g = groups[i]!;
+    sums[g] = (sums[g] ?? 0) + x;
+    counts[g] = (counts[g] ?? zeros) + 1;
+  });
+  return sums.map((sum, g) => sum / counts[g]!);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dynamicScore, levelAt, tempoScore, totalAccuracy, type Dynamics } from '../src/core/expression.ts';
+import { dynamicScore, levelAt, tempoScore, type Dynamics } from '../src/core/expression.ts';
 import { scoreOf } from './helpers.ts';
 
 /** Four bars of four quarter notes. */
@@ -63,6 +63,18 @@ describe('dynamicScore', () => {
     expect(dynamicScore(WIDE, played((at) => -30 - 4 * levelAt(LINE, at)), LINE, null)!.accuracy).toBeLessThan(0.3);
   });
 
+  test('is not misled by keys that reach the microphone louder or softer than others', () => {
+    // Runs up and down two octaves, so that every key comes up both in the soft passages and in the loud ones.
+    const runs = scoreOf(...Array.from({ length: 96 }, (_, i) => [48 + Math.abs((i % 34) - 17)]));
+    const TERRACES: Dynamics = [[0, 2], [24, 2], [24, 5], [48, 5], [48, 2], [72, 2], [72, 5]];
+    const through = (midi: number) => 5 * Math.sin(midi * 7);
+    const take = (level: (onset: number) => number) => runs.map((g) => g.keys.map((k) => level(g.onset) + through(k.midi)));
+    expect(dynamicScore(runs, take((at) => 4 * levelAt(TERRACES, at)), TERRACES, null)!.accuracy).toBeGreaterThan(0.99);
+    const flat = dynamicScore(runs, take(() => 0), TERRACES, null)!.accuracy;
+    expect(flat).toBeGreaterThan(0.35);
+    expect(flat).toBeLessThan(0.45);
+  });
+
   test('knows when a piece that is soft throughout was played loudly, once it knows the player', () => {
     const SOFT: Dynamics = [[0, 1]];
     const loud = played(() => -40 + 4 * 5);
@@ -77,11 +89,4 @@ describe('dynamicScore', () => {
   test('has nothing to say about a handful of notes', () => {
     expect(dynamicScore(GROUPS, GROUPS.map((_, i) => [i < 5 ? -30 : null]), LINE, null)).toBeNull();
   });
-});
-
-test('the total rests on the right notes, half for playing them and a quarter each for tempo and loudness', () => {
-  expect(totalAccuracy(1, 1, 1)).toBe(1);
-  expect(totalAccuracy(0.8, 0.5, 1)).toBeCloseTo(0.8 * 0.875);
-  expect(totalAccuracy(1, 0, null)).toBeCloseTo(2 / 3);
-  expect(totalAccuracy(0, 1, 1)).toBe(0);
 });

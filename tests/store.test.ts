@@ -38,3 +38,13 @@ test('a player who starts over can go on straight away', () => {
   store.addResult({ ...result, npm: 60 });
   expect(store.pastResults('speed', 3)).toEqual([{ ...result, npm: 60 }]);
 });
+
+test('the totals of earlier Read tests are worked out by the rule of today', () => {
+  const read = { ...result, mode: 'read', excerpt: 'some-piece', accuracy: 0.9, tempo: 0.9, dynamics: 0.81, total: 0.83 } as const;
+  store.addResult(read);
+  store.addResult({ ...read, dynamics: null, total: 0.86 });
+  expect(store.pastResults('read', 3).map((r) => r.total)).toEqual([0.87, 0.9]);
+  // Speed tests have no total.
+  store.addResult({ ...result, total: null });
+  expect(store.pastResults('speed', 3).map((r) => r.total)).toEqual([null]);
+});

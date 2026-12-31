@@ -18,6 +18,7 @@ import { addResult, addSteps, loadSettings, markSeen, pastResults, pastSteps, sa
 import { liftCurtain } from './ui/curtain.ts';
 import { byId, el } from './ui/dom.ts';
 import { explain } from './ui/explain.ts';
+import { spinOnClick } from './ui/logo.ts';
 import { clock, lookBack } from './ui/look-back.ts';
 import { ScoreView } from './ui/score-view.ts';
 import { flash, showScores } from './ui/scoreboard.ts';
@@ -65,6 +66,7 @@ const playback = new Playback();
 const stats = new StatsPage(settings);
 const level = byId<HTMLInputElement>('level');
 const closePopUp = explain(byId('info'), byId('aims'));
+spinOnClick(byId('home'));
 
 let page: Page = 'test';
 let state: State = 'off';

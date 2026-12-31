@@ -1,5 +1,5 @@
 import type { Excerpt } from './excerpt.ts';
-import { dynamicScore, tempoScore, totalAccuracy } from './expression.ts';
+import { dynamicScore, tempoScore } from './expression.ts';
 import type { ScoreGroup } from './score.ts';
 import type { Result } from './take.ts';
 
@@ -13,7 +13,7 @@ export interface Scores {
   accuracy: number;
   tempo: number | null;
   dynamics: number | null;
-  /** All three together. */
+  /** The average of these three. */
   total: number | null;
 }
 
@@ -45,23 +45,36 @@ export interface Verdict {
   usual: number | null;
 }
 
+/** A share in whole percent. It is rounded down, so that 100% means perfect. */
+const percent = (share: number) => Math.floor(share * 100 + 1e-6);
+
+/**
+ * The plain average of right notes, tempo and dynamics, taken from the figures on the page, so that anyone can check it
+ * there. What could not be measured is left out.
+ */
+export function totalAccuracy({ accuracy, tempo, dynamics }: Pick<Scores, 'accuracy' | 'tempo' | 'dynamics'>): number {
+  const parts = [accuracy, tempo, dynamics].filter((x) => x != null).map(percent);
+  return parts.reduce((sum, x) => sum + x, 0) / parts.length / 100;
+}
+
 /** Judges an attempt. Without an excerpt, only speed and right notes count. `usual` comes from the verdict before. */
 export function judge(groups: readonly ScoreGroup[], result: Result, excerpt: Pick<Excerpt, 'bars' | 'tempo' | 'dynamics'> | null, usual: number | null): Verdict {
   const { npm, accuracy } = result;
   if (!excerpt) return { scores: { npm, accuracy, tempo: null, dynamics: null, total: null }, pace: null, usual };
   const tempo = tempoScore(groups, result.times, excerpt.bars, excerpt.tempo);
   const dynamics = dynamicScore(groups, result.levels, excerpt.dynamics, usual);
+  const parts = { accuracy, tempo: tempo?.accuracy ?? null, dynamics: dynamics?.accuracy ?? null };
   return {
-    scores: { npm, accuracy, tempo: tempo?.accuracy ?? null, dynamics: dynamics?.accuracy ?? null, total: totalAccuracy(accuracy, tempo?.accuracy ?? null, dynamics?.accuracy ?? null) },
+    scores: { npm, ...parts, total: totalAccuracy(parts) },
     pace: tempo?.pace ?? null,
     usual: dynamics?.usual ?? usual,
   };
 }
 
-/** The number to put on the page. Percentages are rounded down, so that 100% means perfect. */
+/** The number to put on the page. */
 export function figure({ key, unit }: Metric, scores: Scores): number | null {
   const x = scores[key];
-  return x == null ? null : unit ? Math.floor(x * 100 + 1e-6) : Math.round(x);
+  return x == null ? null : unit ? percent(x) : Math.round(x);
 }
 
 /** This many improvements in a row are a streak. */

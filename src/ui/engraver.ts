@@ -14,6 +14,8 @@ const ALWAYS: VerovioOptions = {
   footer: 'none',
   svgViewBox: false,
   svgAdditionalAttribute: ['note@pname'],
+  // Only metronome marks need music in the middle of text, and they have a font of their own. See withMetronome.
+  smuflTextFont: 'none',
 };
 
 let engraver: Promise<VerovioToolkit> | null = null;
@@ -61,7 +63,15 @@ export async function engrave(mei: string, style: ScoreStyle, { staff, width, op
   toolkit.resetOptions();
   toolkit.setOptions({ ...ALWAYS, scale, pageWidth: Math.max(600, Math.round((width * 100) / scale)), ...style.options, ...options });
   if (!toolkit.loadData(mei)) throw new Error('This score could not be drawn.');
-  return fitted(toolkit.renderToSVG(1), style);
+  return fitted(withMetronome(toolkit.renderToSVG(1)), style);
+}
+
+/**
+ * Takes the note in a metronome mark from a font made for that, at the size of the words next to it. Music fonts draw it
+ * for the size of the staff, and not all of them have it.
+ */
+function withMetronome(svg: string): string {
+  return svg.replace(/(class="tempo">.*?<tspan font-size=")(\d+px)(".*?<tspan font-family=")[^"]+(" font-size=")\d+px/gs, '$1$2$3SightSpeed Metronome$4$2');
 }
 
 /** Makes up for what a music font draws at another size than the engraver expects. */

@@ -1,4 +1,4 @@
-import type { Mode, Scores } from './core/scores.ts';
+import { totalAccuracy, type Mode, type Scores } from './core/scores.ts';
 import type { Step } from './core/slow-keys.ts';
 
 /** What the browser remembers between visits. Everything here stays on this computer. */
@@ -85,8 +85,8 @@ export function loadSettings(): Settings {
 }
 export const saveSettings = (s: Settings): void => write(SETTINGS, s);
 
-/** Every finished attempt, the latest at the end. */
-export const allResults = (): PastResult[] => read<PastResult[]>(RESULTS, []);
+/** Every finished attempt, the latest at the end. Totals are worked out afresh, since the first ones went by another rule. */
+export const allResults = (): PastResult[] => read<PastResult[]>(RESULTS, []).map((r) => (r.mode === 'read' ? { ...r, total: totalAccuracy(r) } : r));
 /** Finished attempts in this mode and at this level, the latest at the end. */
 export const pastResults = (mode: Mode, level: number): PastResult[] => allResults().filter((r) => r.mode === mode && r.level === level);
 export const addResult = (r: PastResult): void => write(RESULTS, [...allResults(), r].slice(-4000));

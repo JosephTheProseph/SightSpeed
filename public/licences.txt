@@ -65,6 +65,10 @@ Copyright 2020 The Besley Project Authors (https://github.com/indestructible-typ
 Libre Franklin, https://github.com/impallari/Libre-Franklin
 Copyright 2020 The Libre Franklin Project Authors (https://github.com/googlefonts/Libre-Franklin)
 
+SightSpeed Metronome, six signs cut out of Bravura and resized
+Copyright © 2021, Steinberg Media Technologies GmbH (http://www.steinberg.net/),
+with Reserved Font Name "Bravura".
+
 Leland, https://github.com/MuseScoreFonts/Leland
 Copyright (c) 2022, MuseScore BVBA (http://www.musescore.org/),
 with Reserved Font Name "Leland".

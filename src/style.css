@@ -1,3 +1,9 @@
+/* The note in a metronome mark, for the engraver. Made by tools/build_metronome_font.py. */
+@font-face {
+  font-family: 'SightSpeed Metronome';
+  src: url('./assets/music-fonts/metronome.woff2') format('woff2');
+}
+
 :root {
   color-scheme: light;
   --cover: #f5ce42;
@@ -193,6 +199,18 @@ body:not(.loading, .lifting) .curtain {
 
 .home .long {
   transform: rotate(var(--turn, 0deg));
+}
+
+/* The whole of the watch can be clicked, not only its hands. See logo.ts. */
+.watch {
+  fill: none;
+  pointer-events: all;
+}
+
+/* Or a second click would select the name next to it. */
+.home {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Afterwards the hand goes back to where it is in the logo. */
