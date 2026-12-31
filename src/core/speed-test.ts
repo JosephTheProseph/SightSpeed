@@ -1,4 +1,5 @@
 import { METRES, printBars, type Metre, type Section } from './bars.ts';
+import { idOf, intervalsWithin, KINDS, type IntervalType } from './intervals.ts';
 import { moved, phrasesIn, read, same, type Material, type Staves, type Step } from './phrases.ts';
 import { groupNotes, type ScoreGroup } from './score.ts';
 
@@ -36,18 +37,37 @@ const BOTH_FROM = 7;
 const NEARBY = 3;
 /** Lines that may be added above or below a stave to hold a note, up to level 7 and beyond. */
 const LEDGERS = [3, 4];
+/**
+ * Every other phrase is there to practise a weak interval. That goes for this many of either kind, and a test brings up
+ * each of them no more than so many times for practice.
+ */
+const TO_PRACTISE = 3;
+const MOST_PRACTICE = 2;
 /** After this many tries any phrase will do, and after this many there is no hope. */
 const PATIENCE = [500, 5000] as const;
 
 type Setting = Pick<Section, 'metre' | 'key'>;
 const EITHER = [0, 1, 'both'] as const;
 
+/** A phrase that may come next. */
+interface Cut {
+  phrase: Step[];
+  piece: Material;
+  on: Staves;
+  /** The intervals in it. See idOf. */
+  holds: ReadonlySet<string>;
+}
+type Cuts = (on: Staves, length: number) => readonly Cut[];
+
 function pick<T>(from: readonly T[], random: () => number): T | undefined {
   return from[Math.floor(random() * from.length)];
 }
 
-/** Makes up a test for Speed mode: random phrases of one to five notes from the pieces of a level, set in full bars. */
-export function speedTest(pieces: readonly Material[], level: number, random: () => number = Math.random): SpeedTest {
+/**
+ * Makes up a test for Speed mode: random phrases of one to five notes from the pieces of a level, set in full bars. `weak`
+ * are the intervals to practise, those that need it most first.
+ */
+export function speedTest(pieces: readonly Material[], level: number, weak: readonly IntervalType[] = [], random: () => number = Math.random): SpeedTest {
   const near = (key: number) => pieces.filter((p) => Math.abs(p.key - key) <= 1);
   const settings = plan(pieces, near, level, random);
   const steps = STEPS + MORE * (level - 1);
@@ -63,9 +83,13 @@ export function speedTest(pieces: readonly Material[], level: number, random: ()
   let last: Step | null = null;
   let staves: Staves = 'both';
   let [now, done, pressed, tries] = [0, 0, 0, 0];
+  const pools = new Map(settings.map(({ key }) => [key, near(key).map((piece) => cutUp(piece, level === 1 ? key - piece.key : 0, most))]));
+  const toPractise = turnsFor(weak, [...pools.values()].flat(), random);
+  /** Whether the last phrase was there for practice. */
+  let practised = false;
 
   const sections = settings.map(({ metre, key }, s): Section => {
-    const pool = near(key).map((piece) => ({ ...piece, beats: moved(read(piece.steps), level === 1 ? key - piece.key : 0) }));
+    const pool = pools.get(key)!;
     const left = settings.length - s;
     const bars = Math.max(2, Math.round((steps - done) / left / (metre.beats - 1 / BARS_TO_A_REST)));
     const rests = restsIn(left > 1 ? bars : bars - 1, Math.round(bars / BARS_TO_A_REST), metre, random);
@@ -83,15 +107,17 @@ export function speedTest(pieces: readonly Material[], level: number, random: ()
       const waiting = (stave: number) => fussy && now - busy[stave]! >= LONGEST_SILENCE;
       const turns: readonly Staves[] = metre.strong.includes(at % metre.beats) ? EITHER.filter((on) => on === 'both' || !waiting(1 - on)) : [staves];
       const due = presses * (done + length) - pressed;
-      const off = (phrase: Step[]) => Math.abs(phrase.flat(2).length - due);
-      let best: { phrase: Step[]; piece: Material; on: Staves } | null = null;
-      for (let i = 0; i < CHOICE; i++) {
-        const [piece, on] = [pick(pool, random)!, pick(turns, random)!];
-        const phrase = pick(phrasesIn(piece.beats, on, length, most), random);
-        // Single notes are bound to come round again. Nothing else should, and nothing should be struck twice running.
-        if (!phrase || (fussy && (used.has(JSON.stringify(phrase)) || same(last, phrase[0])))) continue;
-        if (!best || off(phrase) < off(best.phrase)) best = { phrase, piece, on };
-      }
+      // Single notes are bound to come round again. Nothing else should, and nothing should be struck twice running.
+      const fits = ({ phrase }: Cut) => !fussy || !(used.has(JSON.stringify(phrase)) || same(last, phrase[0]));
+      const holding = (id: string) => {
+        const cuts = pool.flatMap((cut) => turns.map((on) => cut(on, length).filter((c) => c.holds.has(id)))).filter((some) => some.length);
+        return () => pick(pick(cuts, random) ?? [], random);
+      };
+      let best: Cut | null = null;
+      const turn = practised ? -1 : toPractise.findIndex((id) => (best = bestOf(holding(id), due, fits)));
+      if (turn >= 0) toPractise.splice(turn, 1);
+      practised = turn >= 0;
+      best ??= bestOf(() => pick(pick(pool, random)!(pick(turns, random)!, length), random), due, fits);
       if (!best) continue;
       const { phrase, piece } = best;
       staves = best.on;
@@ -133,6 +159,38 @@ function plan(pieces: readonly Material[], near: (key: number) => Material[], le
   if (otherKey != null) changes.push({ metre, key: otherKey });
   if (otherKey != null && level >= BOTH_FROM) changes.push({ metre: otherMetre, key: otherKey });
   return [{ metre, key }, pick(changes, random)!];
+}
+
+/** Of a few phrases drawn by chance, the one that brings the test closest to the key presses it is `due`. */
+function bestOf(draw: () => Cut | undefined, due: number, fits: (cut: Cut) => boolean): Cut | null {
+  const off = ({ phrase }: Cut) => Math.abs(phrase.flat(2).length - due);
+  let best: Cut | null = null;
+  for (let i = 0; i < CHOICE; i++) {
+    const cut = draw();
+    if (cut && fits(cut) && (!best || off(cut) < off(best))) best = cut;
+  }
+  return best;
+}
+
+/** Cuts phrases from a piece as they are asked for. */
+function cutUp(piece: Material, fifths: number, most: number): Cuts {
+  const beats = moved(read(piece.steps), fifths);
+  const known = new Map<string, Cut[]>();
+  return (on, length) => {
+    const which = `${on} ${length}`;
+    if (!known.has(which)) known.set(which, phrasesIn(beats, on, length, most).map((phrase) => ({ phrase, piece, on, holds: new Set(intervalsWithin(phrase).map(idOf)) })));
+    return known.get(which)!;
+  };
+}
+
+/** The order in which weak intervals have their turn, all of them once before any comes round again. */
+function turnsFor(weak: readonly IntervalType[], pieces: readonly Cuts[], random: () => number): string[] {
+  if (!weak.length) return [];
+  // Not every interval is to be found at every level and in every key.
+  const found = new Set(pieces.flatMap((cuts) => EITHER.flatMap((on) => LENGTHS.flatMap((_, i) => cuts(on, i + 1).flatMap(({ holds }) => [...holds])))));
+  const ids = KINDS.flatMap((kind) => weak.filter((w) => w.kind === kind).map(idOf).filter((id) => found.has(id)).slice(0, TO_PRACTISE));
+  const shuffled = () => ids.map((id) => ({ id, at: random() })).sort((a, b) => a.at - b.at).map(({ id }) => id);
+  return Array.from({ length: MOST_PRACTICE }, shuffled).flat();
 }
 
 /** Picks beats to rest on, each the last of its bar and spread out over the bars. */

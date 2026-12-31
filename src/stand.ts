@@ -1,11 +1,11 @@
 import { aBarBack, groupsOf, type Excerpt, type ExcerptInfo } from './core/excerpt.ts';
-import { intervalsIn, type Interval } from './core/intervals.ts';
+import { inNeed, intervalsIn, type Interval } from './core/intervals.ts';
 import { nextUp } from './core/order.ts';
 import type { ScoreGroup } from './core/score.ts';
 import type { Mode } from './core/scores.ts';
 import { speedTest } from './core/speed-test.ts';
 import { library, openExcerpt, openPhrases } from './library.ts';
-import { seenExcerpts } from './store.ts';
+import { pastIntervals, seenExcerpts } from './store.ts';
 
 /** What is on the music stand: something to play in either mode. */
 export interface Sheet {
@@ -38,7 +38,7 @@ export async function openSheet({ id }: ExcerptInfo): Promise<Sheet> {
 }
 
 async function randomPhrases(level: number): Promise<Sheet> {
-  const { mei, groups, keys, from } = speedTest(await openPhrases(level), level);
+  const { mei, groups, keys, from } = speedTest(await openPhrases(level), level, inNeed(pastIntervals()));
   const composers = [...new Set(from.map((f) => surname(f.composer)))];
   const pieces = [...new Set(from.map((f) => `${f.title} (${f.composer})`))];
   return {

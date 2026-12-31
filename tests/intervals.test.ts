@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { groupsOf, type Excerpt } from '../src/core/excerpt.ts';
-import { addUp, alike, countIntervals, intervalName, intervalsIn, keysName, sizeName, weakest, type Interval, type IntervalLog } from '../src/core/intervals.ts';
+import { addUp, countIntervals, idOf, inNeed, intervalName, intervalsIn, intervalsWithin, keysName, sizeName, weakest, type Interval, type IntervalLog } from '../src/core/intervals.ts';
 import type { Mark, WrongNote } from '../src/core/marking.ts';
+import { read } from '../src/core/phrases.ts';
 import { groupNotes, LETTERS, noteName, WHITE_KEYS, type ScoreNote } from '../src/core/score.ts';
 
 /**
@@ -77,6 +78,15 @@ describe('harmonic intervals', () => {
   });
 });
 
+test('a phrase has the intervals that will be found in it once it is printed', () => {
+  // In the right hand the melody is on top and in the left at the bottom. The last note is only in the left.
+  const phrase = read('C4/C3 E4+G4/G2+D3 F4/ /Bb2').map((beat) => beat[0]!);
+  expect(intervalsWithin(phrase).map(({ kind, ...i }) => `${kind} ${intervalName(kind, i)}`)).toEqual([
+    'melodic perfect 5th up', 'melodic major 2nd down', 'harmonic minor 3rd',
+    'melodic perfect 4th down', 'melodic minor 3rd up', 'harmonic perfect 5th',
+  ]);
+});
+
 test('names go by the lines and spaces and by the keys', () => {
   const names = [[1, 2], [1, 1], [1, 3], [2, 2], [3, 6], [4, 6], [4, 7], [4, 8], [5, 9], [6, 9], [6, 10], [7, 12], [7, 11], [8, 14], [9, 15], [11, 19], [14, 24], [15, 26], [0, 1]].map(([steps, semitones]) => sizeName({ steps: steps!, semitones: semitones! }));
   expect(names).toEqual([
@@ -130,8 +140,8 @@ describe('what came of them', () => {
   test('all leaps of over two octaves count as one', () => {
     const up = countIntervals(intervals(['C2 D4', 'C2 C6']), marking([['hit'], ['hit', 'missed']])).melodic;
     expect(up).toEqual({ '15,25': [2, 1, [36, 14, 84, 42]] });
-    expect(alike({ steps: 15, semitones: 25 }, { steps: 28, semitones: 48 })).toBe(true);
-    expect(alike({ steps: 15, semitones: 25 }, { steps: -28, semitones: -48 })).toBe(false);
+    expect(idOf({ kind: 'melodic', steps: 15, semitones: 25 })).toBe(idOf({ kind: 'melodic', steps: 28, semitones: 48 }));
+    expect(idOf({ kind: 'melodic', steps: 15, semitones: 25 })).not.toBe(idOf({ kind: 'melodic', steps: -28, semitones: -48 }));
   });
 });
 
@@ -156,5 +166,21 @@ describe('the weakest', () => {
     const { melodic } = addUp(tests);
     const [asked, right, ...slips] = melodic['1,2']!;
     expect([asked, right, slips.length, slips.at(-1)![0]]).toEqual([80, 40, 24, 79]);
+  });
+});
+
+describe('what needs practice', () => {
+  const log = (melodic: IntervalLog['melodic'], harmonic: IntervalLog['harmonic'] = {}): IntervalLog => ({ melodic, harmonic });
+  const ids = (tests: IntervalLog[]) => inNeed(tests).map(idOf);
+
+  test('comes in order of how often it goes wrong, and one slip on something rare is not much', () => {
+    expect(ids([log({ '1,2': [40, 36], '2,4': [1, 0], '3,5': [20, 10], '4,7': [30, 30] }, { '2,3': [30, 20] })])).toEqual(['melodic 3,5', 'harmonic 2,3', 'melodic 2,4', 'melodic 1,2']);
+    expect(ids([])).toEqual([]);
+  });
+
+  test('goes by the latest thirty tests, so that whatever has been learned is left alone', () => {
+    const [bad, good] = [log({ '3,5': [4, 1] }), log({ '3,5': [4, 4] })];
+    expect(ids([bad, ...Array<IntervalLog>(29).fill(good)])).toEqual(['melodic 3,5']);
+    expect(ids([bad, ...Array<IntervalLog>(30).fill(good)])).toEqual([]);
   });
 });

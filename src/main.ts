@@ -7,7 +7,7 @@ import type { Frames } from './audio/pipeline.ts';
 import { Playback } from './audio/playback.ts';
 import type { Recording } from './audio/protocol.ts';
 import { levelName } from './core/excerpt.ts';
-import { addUp, alike, countIntervals, intervalName, KINDS, weakest } from './core/intervals.ts';
+import { addUp, countIntervals, idOf, intervalName, KINDS, weakest } from './core/intervals.ts';
 import { judge, type Mode, type Scores } from './core/scores.ts';
 import { stepsOf } from './core/slow-keys.ts';
 import { Take, type Result } from './core/take.ts';
@@ -176,7 +176,7 @@ function showChoice(): void {
 /** Highlight the weakest interval of either kind in the score, and say which ones those are. */
 function remind(): void {
   const log = addUp(pastIntervals());
-  const weak = KINDS.flatMap((kind) => weakest(kind, log, 1)).map((w) => ({ ...w, found: sheet?.intervals.filter((i) => i.kind === w.kind && alike(i, w)) ?? [] }));
+  const weak = KINDS.flatMap((kind) => weakest(kind, log, 1)).map((w) => ({ ...w, found: sheet?.intervals.filter((i) => idOf(i) === idOf(w)) ?? [] }));
   view.highlight(settings.highlight ? weak.flatMap((w) => w.found) : []);
   byId<HTMLInputElement>('highlight').checked = settings.highlight;
   byId('focus').replaceChildren(...reminder(settings.highlight, weak.map((w) => ({ kind: w.kind, name: intervalName(w.kind, w), here: w.found.length > 0 }))));

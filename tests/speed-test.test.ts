@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { idOf, intervalsIn, type IntervalType } from '../src/core/intervals.ts';
 import type { Material } from '../src/core/phrases.ts';
 import type { ScoreGroup } from '../src/core/score.ts';
 import { speedTest } from '../src/core/speed-test.ts';
@@ -48,28 +49,30 @@ function phrasesOf(groups: readonly ScoreGroup[]): ScoreGroup[][] {
   const starts = groups.flatMap((g, i) => (g.first ? [i] : []));
   return starts.map((at, i) => groups.slice(at, starts[i + 1]));
 }
+/** Intervals that somebody finds hard, the hardest first. The first of either kind are not to be found anywhere. */
+const WEAK = ([['melodic', 9, 1], ['melodic', 3, 5], ['melodic', -2, -3], ['melodic', 4, 7], ['melodic', -1, -1], ['harmonic', 9, 1], ['harmonic', 2, 3], ['harmonic', 5, 8]] as const).map(([kind, steps, semitones]): IntervalType => ({ kind, steps, semitones }));
 const average = (x: readonly number[]) => x.reduce((a, b) => a + b, 0) / x.length;
 
 test('writes down what it asks for, with the signs that are needed in each bar', () => {
-  const { mei, groups } = speedTest([piece('F#4/ F4/ F#4/ G4/ F#4/', 1)], 2, dice(3));
+  const { mei, groups } = speedTest([piece('F#4/ F4/ F#4/ G4/ F#4/', 1)], 2, [], dice(3));
   const page = readPage(mei);
   expect(groups.flatMap((g) => g.keys).every((k) => k.ids.every((id) => page.get(id) === k.midi))).toBe(true);
   expect(mei).toContain('<keySig sig="1s"/>');
 });
 
 test('puts a phrase on the stave where it is easier to read', () => {
-  const upper = (steps: string) => /<note/.test(/<staff n="1">.*?<\/staff>/s.exec(speedTest([piece(steps)], 2, dice(1)).mei)![0]);
+  const upper = (steps: string) => /<note/.test(/<staff n="1">.*?<\/staff>/s.exec(speedTest([piece(steps)], 2, [], dice(1)).mei)![0]);
   expect(upper('/G4 /B4 /D5 /F5 /E5 /C5 /A4')).toBe(true);
   expect(upper('/E4 /C4 /D4 /B3 /A3 /F3 /E3')).toBe(false);
 });
 
 test('gives up rather than search for ever where there is nothing to find', () => {
-  expect(() => speedTest([piece('/')], 2, dice(1))).toThrow('too little');
+  expect(() => speedTest([piece('/')], 2, [], dice(1))).toThrow('too little');
 });
 
 describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('a test at level %i', (level) => {
   const pieces = JSON.parse(readFileSync(`src/phrases/${level}.json`, 'utf8')) as Material[];
-  const tests = Array.from({ length: 16 }, (_, seed) => speedTest(pieces, level, dice(seed))).map((t) => ({ ...t, bars: barsOf(t.mei) }));
+  const tests = Array.from({ length: 16 }, (_, seed) => speedTest(pieces, level, seed % 2 ? WEAK : [], dice(seed))).map((t) => ({ ...t, bars: barsOf(t.mei) }));
 
   test('fills every bar on either stave', () => {
     for (const { bars, groups } of tests) {
@@ -150,5 +153,26 @@ describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('a test at level %i', (level) => 
         expect(Math.max(...waits.map((w) => w.length))).toBeLessThanOrEqual(24);
       }
     }
+  });
+
+  test('gives every other phrase to what a player finds hard: the three hardest of either kind that there are', () => {
+    const [hard, next] = [[1, 2, 3, 6, 7], [4]].map((which) => which.map((i) => idOf(WEAK[i]!))) as [string[], string[]];
+    /** What share of the phrases has one of these intervals in it, for somebody with these weaknesses or without. */
+    const share = (ids: string[], practice: 0 | 1) =>
+      average(
+        tests.filter((_, seed) => seed % 2 === practice).flatMap(({ mei, groups }) => {
+          const found = intervalsIn(mei, groups).filter((i) => ids.includes(idOf(i)));
+          let end = 0;
+          return phrasesOf(groups).map(({ length }) => {
+            const from = end;
+            end += length;
+            return found.some((i) => i.from[0] >= from && i.to[0] < end) ? 1 : 0;
+          });
+        }),
+      );
+    expect(share(hard, 1)).toBeGreaterThan(0.45);
+    expect(share(hard, 1)).toBeGreaterThan(1.25 * share(hard, 0));
+    // The fourth in line has to wait.
+    expect(share(next, 1)).toBeLessThan(share(next, 0) + 0.15);
   });
 });
