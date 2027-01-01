@@ -1,4 +1,4 @@
-/** Passes microphone samples on, a block at a time, to whichever port it is given. */
+/** Passes microphone samples on, a block at a time, to whichever port it is given, each with the moment at which it ends. */
 class Capture extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -16,7 +16,7 @@ class Capture extends AudioWorkletProcessor {
     for (let i = 0; i < samples.length; i++) {
       this.block[this.filled++] = samples[i];
       if (this.filled === this.block.length) {
-        this.out.postMessage(this.block, [this.block.buffer]);
+        this.out.postMessage({ samples: this.block, end: currentTime + (i + 1) / sampleRate }, [this.block.buffer]);
         this.block = new Float32Array(1024);
         this.filled = 0;
       }

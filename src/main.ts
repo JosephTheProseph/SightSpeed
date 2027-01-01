@@ -8,6 +8,7 @@ import type { Frames } from './audio/pipeline.ts';
 import { Playback } from './audio/playback.ts';
 import type { Recording } from './audio/protocol.ts';
 import { Coach } from './core/coach.ts';
+import { Downbeats } from './core/downbeats.ts';
 import { levelName } from './core/excerpt.ts';
 import { tempoAt } from './core/expression.ts';
 import { addUp, countIntervals, idOf, intervalName, KINDS, weakest } from './core/intervals.ts';
@@ -87,6 +88,8 @@ let mic: Microphone | null = null;
 let take: Take | null = null;
 /** Speaks up during a Read test. */
 let coach: Coach | null = null;
+/** Knows where the first beats are while the metronome ticks. */
+let downbeats: Downbeats | null = null;
 /** What the piano's pitch was measured to be during this take. */
 let cents: number | null = null;
 let framesAt = 0;
@@ -116,16 +119,22 @@ function showTime(seconds: number): void {
   byId('home').style.setProperty('--turn', `${Math.max(0, seconds) * 6}deg`);
 }
 
-/** In Read mode the metronome ticks while the page is listening, at the tempo that is marked where the player is. */
-function keepTime(): void {
+/**
+ * In Read mode the metronome ticks while the page is listening, at the tempo that is marked where the player is. `times`
+ * says when each group was struck, in seconds of this take, and moves the accent to the first beats.
+ */
+function keepTime(times?: readonly (number | null)[]): void {
   const on = settings.metronome && page === 'test' && !document.hidden && (state === 'ready' || state === 'playing' || (state === 'off' && ticking));
   if (!on || !sheet?.excerpt) {
     metronome.stop();
+    downbeats = null;
     return mic?.leaveOut(null);
   }
   const { bpm } = tempoAt(sheet.excerpt.tempo, sheet.groups[take?.marker ?? 0]!.onset);
   const tick = tickFor(sheet.groups);
-  metronome.keep(60 / bpm, tick, mic?.output ?? null);
+  const accents = (downbeats ??= new Downbeats(sheet.groups, sheet.excerpt));
+  if (times) accents.follow(times.map((t) => (t == null ? null : metronome.ticksAt(mic!.since + 1000 * t))));
+  metronome.keep(60 / bpm, tick, (n) => accents.placeOf(n), mic?.output ?? null);
   mic?.leaveOut(tick.range);
 }
 
@@ -329,7 +338,7 @@ function hear({ onsets, rises, levels }: Frames, secondsPerFrame: number): void 
   const live = take.live();
   view.follow(live);
   view.setMarker(take.marker);
-  keepTime();
+  keepTime(live.times);
   const advice = state === 'playing' && coach?.advise(take.now, live.times, live.levels, take.marker);
   if (advice) byId('status').replaceChildren(el('span', { class: 'advice' }, advice));
   if (started) {

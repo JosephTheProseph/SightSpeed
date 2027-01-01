@@ -9,10 +9,16 @@ export interface Recording {
   from: number;
 }
 
+/** Sound from the microphone. It ends at this moment by the clock of the page's sound, in seconds. */
+export interface Block {
+  samples: Float32Array;
+  end: number;
+}
+
 /** Messages from the page to the listening worker. */
 export type ToWorker =
   | { type: 'load'; model: ModelFile; wasm: ArrayBuffer }
-  /** Raw microphone samples arrive on `port` as Float32Array blocks. */
+  /** Raw microphone samples arrive on `port`, as a Block at a time. */
   | { type: 'connect'; port: MessagePort; rate: number }
   /** Forget the past and count time from now. `cents` is how far the piano is from A440. */
   | { type: 'restart'; cents: number; record: boolean }
@@ -27,8 +33,8 @@ export type ToWorker =
 export type FromWorker =
   | { type: 'ready' }
   | { type: 'failed'; message: string }
-  /** `take` counts restarts, so late messages can be dropped. */
-  | ({ type: 'frames'; take: number; secondsPerFrame: number } & Frames)
+  /** `take` counts restarts, so late messages can be dropped. It `began` at that moment by the clock of the page's sound. */
+  | ({ type: 'frames'; take: number; began: number; secondsPerFrame: number } & Frames)
   | { type: 'level'; peak: number }
   | { type: 'pitch'; take: number; cents: number | null }
   | ({ type: 'recording'; take: number } & Recording);

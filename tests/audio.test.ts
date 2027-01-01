@@ -51,11 +51,11 @@ test('gives the same marks however the sound is cut into blocks', () => {
   expect(perform(phrase.cents, 128).result.marks).toEqual(perform(phrase.cents, 5000).result.marks);
 });
 
-test('hears the same notes while a metronome ticks as loudly as the piano plays', () => {
+test('hears the same notes while a metronome ticks as loudly as the piano plays, with accents that are louder still', () => {
   const tick = tickFor(groups);
   const loudest = sound.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
   const mixed = sound.slice();
-  for (let at = 1000; at < sound.length - 1000; at += 0.4 * 16000) soundOf(tick, 16000).forEach((x, i) => (mixed[at + i]! += (x / 0.6) * loudest));
+  for (let n = 0, at = 1000; at < sound.length - 1000; at = 1000 + ++n * 0.4 * 16000) soundOf(tick, n % 3 === 0, 16000).forEach((x, i) => (mixed[at + i]! += (x / 0.6) * loudest));
   const plain = perform(phrase.cents).result;
   const { result } = perform(phrase.cents, 1024, mixed, tick.range);
   expect(result.marks).toEqual(plain.marks);

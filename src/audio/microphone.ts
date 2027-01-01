@@ -17,6 +17,8 @@ export class Microphone {
   onLevel: (peak: number) => void = () => {};
   onPitch: (cents: number | null) => void = () => {};
   onFailure: (message: string) => void = () => {};
+  /** When the current take began, in milliseconds by the page's clock. */
+  since = 0;
   private readonly worker: Worker;
   private context: AudioContext | null = null;
   private stream: MediaStream | null = null;
@@ -42,8 +44,9 @@ export class Microphone {
           markFailed(new MicrophoneError(data.message));
           return this.onFailure(data.message);
         case 'frames':
-          if (data.take === this.take) this.listening?.onFrames(data, data.secondsPerFrame);
-          return;
+          if (data.take !== this.take) return;
+          this.since = performance.now() + 1000 * (data.began - this.context!.currentTime);
+          return this.listening?.onFrames(data, data.secondsPerFrame);
         case 'level':
           return this.onLevel(data.peak);
         case 'pitch':
@@ -188,7 +191,7 @@ async function tapSamples(context: AudioContext, port: MessagePort): Promise<Aud
   } catch {
     // Some embedded pages may not load worklets. This older route does the same job on the page's own thread.
     const node = context.createScriptProcessor(2048, 1, 1);
-    node.onaudioprocess = (e) => port.postMessage(e.inputBuffer.getChannelData(0).slice());
+    node.onaudioprocess = (e) => port.postMessage({ samples: e.inputBuffer.getChannelData(0).slice(), end: context.currentTime });
     node.connect(context.destination);
     return node;
   }

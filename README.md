@@ -85,14 +85,31 @@ that earned less than half marks for dynamics, 10 had a message about them, and 
 The **metronome** starts to tick at the marked tempo as soon as you switch it on. From then on it ticks whenever the page is
 listening, from the moment a score is up until you have finished. It doesn't wait for you or follow you.
 
-It ticks like two wooden sticks, at 2.3 kHz. The microphone hears that as well, and the note detection would take it for a
-struck key. So while the metronome is on, it leaves out the pitches from 1.75 to 2.9 kHz and fills the gap with what sounds
-just below and above. The notes themselves are lower than that, and enough of their overtones are left. In the 24 pieces that
-do go up there, the tick moves to 3.65 kHz and the gap goes with it.
+The first beat of each bar has an **accent**, a higher and louder tick:
 
-In 24 simulated tests with 4,173 notes, a tick as loud as the piano led to 27 wrong and 84 missed notes, where there were 27
-and 87 without a metronome. In 12 of them it was also tried three times as loud: 17 wrong and 22 missed instead of 17 and
-20. An ordinary woodblock click, with nothing left out, led to 87 wrong notes in those 12.
+- Until you play, the accent shows how many beats there are in a bar. You may come in on any tick. Your first note puts the
+  accent on the first beats of the score, after an upbeat as well.
+- If you lose a beat later on, the ticks go on as they were. Once you have kept to them again for a bar, and for at least
+  four beats, the accent moves to your first beats.
+- It follows the time signature where that changes. In the 7 pieces with a single beat to the bar, every tick is a first beat.
+
+In simulated players who keep time but stop about once in 20 beats, the accent was on the first beat of 90% of the bars as
+they played them. If it only went by their first note, that would be 65%. For those who are 10% or more off the marked tempo
+it stays regular, because moving it all the time would only confuse them.
+
+The metronome ticks like two wooden sticks, at 2.05 kHz, and the accent is a major third higher, at 2.6 kHz. The microphone
+hears that as well, and the note detection would take it for struck keys. So while the metronome is on, it leaves out the
+pitches from 1.75 to 2.9 kHz and fills the gap with what sounds just below and above. The notes themselves are lower than
+that, and enough of their overtones are left. In the 24 pieces that do go up there, the ticks move to 3.4 and 4.3 kHz and the
+gap goes with them.
+
+In 24 simulated tests with 4,173 notes, ticks as loud as the piano and accents half as loud again led to 26 wrong and 78
+missed notes, where there were 27 and 87 without a metronome. In 12 of them it was also tried three times as loud: 13 wrong
+and 26 missed instead of 17 and 20. An ordinary woodblock click, with nothing left out, led to 87 wrong notes in those 12.
+
+The gap does make mistakes a little harder to hear. In 24 other tests, 236 of 348 wrong notes were named, instead of 251
+without a metronome. A wider gap would leave room for a higher accent, but it isn't worth it: up to 3.65 kHz, 25 right notes
+were taken for wrong ones instead of 3.
 
 ## What the Stats page shows
 
@@ -156,7 +173,7 @@ and it leaves the settings alone.
 | One attempt from first note to result, including when it starts and ends | `src/core/take.ts` |
 | Comparing it with the marked tempo and dynamics | `src/core/expression.ts` |
 | Saying during a test when either is far off | `src/core/coach.ts` |
-| The metronome | `src/audio/metronome.ts` |
+| The metronome, and where its first beats are | `src/audio/metronome.ts`, `src/core/downbeats.ts` |
 | The scores of each mode, and streaks | `src/core/scores.ts` |
 | Making up a test for Speed mode | `src/core/speed-test.ts` |
 | Cutting phrases from the pieces, and setting them in bars | `src/core/phrases.ts`, `bars.ts` |

@@ -3,7 +3,7 @@ import '@tensorflow/tfjs-backend-wasm';
 import type { Range } from './mel.ts';
 import { OnsetModel } from './onset-model.ts';
 import { Pipeline } from './pipeline.ts';
-import type { FromWorker, ToWorker } from './protocol.ts';
+import type { Block, FromWorker, ToWorker } from './protocol.ts';
 
 /** Audio handed to the model at a time. Shorter means marks appear sooner; longer means less work. */
 const CHUNK_SECONDS = 0.064;
@@ -17,6 +17,8 @@ let model: OnsetModel | null = null;
 let pipeline: Pipeline | null = null;
 let rate = 48000;
 let take = 0;
+/** Samples of this take so far. */
+let taken = 0;
 let recording: Float32Array[] | null = null;
 let recorded = 0;
 /** Samples of this take that have been dropped from the start of the recording. */
@@ -41,10 +43,11 @@ page.onmessage = async ({ data }) => {
         rate = data.rate;
         recent = [];
         recentLength = 0;
-        data.port.onmessage = (e: MessageEvent<Float32Array>) => receive(e.data);
+        data.port.onmessage = (e: MessageEvent<Block>) => receive(e.data);
         break;
       case 'restart':
         take++;
+        taken = 0;
         waiting = [];
         waitingLength = 0;
         recorded = 0;
@@ -83,7 +86,7 @@ async function load({ model: file, wasm }: Extract<ToWorker, { type: 'load' }>):
   model = new OnsetModel(file);
 }
 
-function receive(samples: Float32Array): void {
+function receive({ samples, end }: Block): void {
   for (const x of samples) peak = Math.max(peak, Math.abs(x));
   sinceLevel += samples.length;
   if (sinceLevel >= rate / 20) {
@@ -95,6 +98,7 @@ function receive(samples: Float32Array): void {
   recentLength += samples.length;
   while (recentLength - recent[0]!.length > LEAD_IN_SECONDS * rate) recentLength -= recent.shift()!.length;
   if (!pipeline) return;
+  taken += samples.length;
   if (recording && recorded < LONGEST_RECORDING_SECONDS * rate) {
     recording.push(samples);
     recorded += samples.length;
@@ -106,7 +110,7 @@ function receive(samples: Float32Array): void {
   waiting = [];
   waitingLength = 0;
   const frames = pipeline.process(block);
-  if (frames.onsets.length) page.postMessage({ type: 'frames', take, secondsPerFrame: pipeline.secondsPerFrame, ...frames }, [frames.onsets.buffer, frames.rises.buffer, frames.levels.buffer]);
+  if (frames.onsets.length) page.postMessage({ type: 'frames', take, began: end - taken / rate, secondsPerFrame: pipeline.secondsPerFrame, ...frames }, [frames.onsets.buffer, frames.rises.buffer, frames.levels.buffer]);
   page.postMessage({ type: 'pitch', take, cents: pipeline.cents });
 }
 
