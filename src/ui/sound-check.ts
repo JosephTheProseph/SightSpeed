@@ -1,5 +1,6 @@
 import { MicrophoneError, type Microphone } from '../audio/microphone.ts';
-import { KEYS, NotePicker } from '../core/picker.ts';
+import { median } from '../core/median.ts';
+import { KEYS, LOWEST_MIDI, NotePicker } from '../core/picker.ts';
 import { noteName } from '../core/score.ts';
 import { el } from './dom.ts';
 import { Keyboard } from './keyboard.ts';
@@ -9,16 +10,18 @@ const ENOUGH_NOTES = 5;
 
 export interface Checked {
   cents: number | null;
+  /** How loud the notes were, in dB. */
+  noteLevel: number | null;
   microphone: string | null;
 }
 
 /**
- * Shows which notes the microphone is hearing, and measures the piano's pitch while it listens. Resolves with what it
- * learned, or null if it was closed without finishing.
+ * Shows which notes the microphone is hearing, and measures the piano's pitch and loudness while it listens. Resolves with
+ * what it learned, or null if it was closed without finishing.
  */
 export async function soundCheck(dialog: HTMLDialogElement, mic: Microphone, known: Checked): Promise<Checked | null> {
   let cents = known.cents;
-  let heard = 0;
+  let heard: number[] = [];
   const keyboard = new Keyboard().name();
   const names = el('p', { class: 'heard', role: 'status' }, 'Waiting for a note');
   const level = el('i');
@@ -60,21 +63,24 @@ export async function soundCheck(dialog: HTMLDialogElement, mic: Microphone, kno
     const devices = await mic.devices();
     pick.replaceChildren(...devices.map((d) => el('option', { value: d.deviceId, selected: d.deviceId === mic.deviceId }, d.label || 'Microphone')));
     let picker: NotePicker | null = null;
+    const frames: Float32Array[] = [];
     const recent: string[] = [];
+    heard = [];
     mic.listen(
       {
-        onFrames({ onsets }, secondsPerFrame) {
+        onFrames({ onsets, levels }, secondsPerFrame) {
           picker ??= new NotePicker(secondsPerFrame);
           for (let i = 0; i + KEYS <= onsets.length; i += KEYS) {
+            frames.push(levels.subarray(i, i + KEYS));
             for (const h of picker.push(onsets.subarray(i, i + KEYS))) {
               if (h.confidence < SURE) continue;
               keyboard.light(h.midi);
               recent.push(noteName(h.midi));
-              heard++;
+              heard.push(frames[Math.round(h.time / secondsPerFrame)]![h.midi - LOWEST_MIDI]!);
             }
           }
           if (recent.length) names.textContent = `Heard ${recent.slice(-8).join('  ')}`;
-          if (heard >= ENOUGH_NOTES && go.disabled) {
+          if (heard.length >= ENOUGH_NOTES && go.disabled) {
             go.disabled = false;
             go.focus();
           }
@@ -99,5 +105,5 @@ export async function soundCheck(dialog: HTMLDialogElement, mic: Microphone, kno
   await new Promise((resolve) => dialog.addEventListener('close', resolve, { once: true }));
   mic.onLevel = () => {};
   mic.onPitch = () => {};
-  return dialog.returnValue === 'ok' ? { cents, microphone: mic.deviceId ?? null } : null;
+  return dialog.returnValue === 'ok' ? { cents, noteLevel: heard.length ? median(heard) : null, microphone: mic.deviceId ?? null } : null;
 }

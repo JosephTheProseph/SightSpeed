@@ -29,6 +29,8 @@ export interface Settings {
   cents: number | null;
   /** How loud the player sounds through this microphone. See dynamicScore. */
   loudness: number | null;
+  /** How loud a note of theirs usually is, in dB, whatever it says in the score. See loudnessOf. */
+  noteLevel: number | null;
   microphone: string | null;
   /** Whether to highlight the weakest intervals in the score. */
   highlight: boolean;
@@ -59,6 +61,7 @@ const DEFAULTS: Settings = {
   listen: true,
   cents: null,
   loudness: null,
+  noteLevel: null,
   microphone: null,
   highlight: true,
   metronome: false,
@@ -89,7 +92,10 @@ export function loadSettings(): Settings {
   const { style, ...before } = read<Partial<Settings>>(SETTINGS_BEFORE, {});
   // Everyone had Urtext at first, so only another style was a choice.
   const chosen = style && style !== 'urtext' ? { style } : {};
-  return { ...DEFAULTS, ...before, ...chosen, ...read<Partial<Settings>>(SETTINGS, {}) };
+  const settings = { ...DEFAULTS, ...before, ...chosen, ...read<Partial<Settings>>(SETTINGS, {}) };
+  // Until the first version that minded noise, only tests in Read mode told how loud somebody was, for ppp. Most music is about 16 dB louder.
+  if (settings.loudness != null) settings.noteLevel ??= settings.loudness + 16;
+  return settings;
 }
 export const saveSettings = (s: Settings): void => write(SETTINGS, s);
 

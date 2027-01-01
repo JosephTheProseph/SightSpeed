@@ -110,7 +110,7 @@ function receive({ samples, end }: Block): void {
   waiting = [];
   waitingLength = 0;
   const frames = pipeline.process(block);
-  if (frames.onsets.length) page.postMessage({ type: 'frames', take, began: end - taken / rate, secondsPerFrame: pipeline.secondsPerFrame, ...frames }, [frames.onsets.buffer, frames.rises.buffer, frames.levels.buffer]);
+  if (frames.onsets.length) page.postMessage({ type: 'frames', take, began: end - taken / rate, secondsPerFrame: pipeline.secondsPerFrame, ...frames }, Object.values(frames).map((f) => f.buffer));
   page.postMessage({ type: 'pitch', take, cents: pipeline.cents });
 }
 

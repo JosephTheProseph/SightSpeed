@@ -12,6 +12,7 @@ import { Downbeats } from './core/downbeats.ts';
 import { levelName } from './core/excerpt.ts';
 import { tempoAt } from './core/expression.ts';
 import { addUp, countIntervals, idOf, intervalName, KINDS, weakest } from './core/intervals.ts';
+import { loudnessOf, NoiseWatch } from './core/noise.ts';
 import { judge, type Mode, type Scores } from './core/scores.ts';
 import { stepsOf } from './core/slow-keys.ts';
 import { Take, type Result } from './core/take.ts';
@@ -90,6 +91,8 @@ let take: Take | null = null;
 let coach: Coach | null = null;
 /** Knows where the first beats are while the metronome ticks. */
 let downbeats: Downbeats | null = null;
+/** Keeps an ear on the room, from one take to the next. */
+const noise = new NoiseWatch();
 /** What the piano's pitch was measured to be during this take. */
 let cents: number | null = null;
 let framesAt = 0;
@@ -106,11 +109,18 @@ function enter(next: State): void {
   for (const b of document.querySelectorAll<HTMLElement>('[data-for]')) b.hidden = !b.dataset.for!.split(' ').includes(next);
   if (!last) byId('look-back').hidden = true;
   if (next === 'playing') closePopUp();
+  if (next === 'off' || next === 'review') noise.rest();
+  warn();
   keepTime();
 }
 
 function say(text: string): void {
   byId('status').textContent = text;
+}
+
+/** Tells the player when there is too much noise in the room. */
+function warn(): void {
+  byId('noise').hidden = !noise.warning;
 }
 
 function showTime(seconds: number): void {
@@ -316,11 +326,12 @@ async function keepAwake(): Promise<void> {
 
 // --- Playing ---------------------------------------------------------------------------------------------------------
 
-function hear({ onsets, rises, levels }: Frames, secondsPerFrame: number): void {
+function hear({ onsets, rises, levels, floors }: Frames, secondsPerFrame: number): void {
   if (!sheet) return;
+  const { groups } = sheet;
   if (!take) {
-    take = new Take(sheet.groups, secondsPerFrame, sheet.back);
-    coach = sheet.excerpt && new Coach(sheet.groups, sheet.excerpt, settings.loudness);
+    take = new Take(groups, secondsPerFrame, sheet.back);
+    coach = sheet.excerpt && new Coach(groups, sheet.excerpt, settings.loudness);
   }
   take.push(onsets, rises, levels);
   framesAt = performance.now();
@@ -339,8 +350,15 @@ function hear({ onsets, rises, levels }: Frames, secondsPerFrame: number): void 
   view.follow(live);
   view.setMarker(take.marker);
   keepTime(live.times);
+  noise.hear(floors, secondsPerFrame, () => ({
+    keys: groups.flatMap((g) => g.keys.map((k) => k.midi)),
+    loudness: loudnessOf(live.levels) ?? settings.noteLevel,
+    strays: take!.strays(live),
+  }));
+  warn();
   const advice = state === 'playing' && coach?.advise(take.now, live.times, live.levels, take.marker);
-  if (advice) byId('status').replaceChildren(el('span', { class: 'advice' }, advice));
+  // One thing at a time.
+  if (advice && !noise.warning) byId('status').replaceChildren(el('span', { class: 'advice' }, advice));
   if (started) {
     if (take.done || take.silence > GIVE_UP_SECONDS) finish();
   } else if (take.now > IDLE_SECONDS) {
@@ -366,6 +384,7 @@ function finish(): void {
   last = { sheet, take, result, scores, pace, cents: settings.cents ?? 0, metronome: settings.metronome, recording: mic!.finish() };
   // A piano drifts with the weather, so keep up with it from one take to the next.
   if (cents != null) settings.cents = cents;
+  settings.noteLevel = loudnessOf(result.levels) ?? settings.noteLevel;
   if (!result.complete) {
     // In Speed mode the marker never goes back, not even to try again. There are always more phrases.
     if (mode === 'speed') another(NEW_PHRASES);
@@ -461,6 +480,10 @@ byId('onward').addEventListener('click', () => onward());
 byId('hear').addEventListener('click', () => void listenFrom(0));
 byId('hush').addEventListener('click', () => playback.stop());
 byId('check-microphone').addEventListener('click', () => void checkMicrophone());
+byId('noise-close').addEventListener('click', () => {
+  noise.close();
+  warn();
+});
 for (const [name, change] of [['highlight', remind], ['metronome', wind]] as const) {
   const lever = byId<HTMLInputElement>(name);
   lever.checked = settings[name];

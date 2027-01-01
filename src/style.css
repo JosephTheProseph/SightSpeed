@@ -602,9 +602,10 @@ body:is([data-state='review'], [data-state='replaying']) .review {
 
 /* The clock and the buttons, with what is going on right now underneath. */
 .controls {
+  position: relative;
   --clock: 5.75rem;
   display: grid;
-  grid-template: 'clock actions' auto 'now now' auto / auto minmax(0, 1fr);
+  grid-template: 'clock . actions' auto 'now now now' auto / auto minmax(0, 1fr) auto;
   gap: 0.25rem 1.5rem;
   align-items: center;
 }
@@ -672,6 +673,120 @@ body:is([data-state='review'], [data-state='replaying']) .review {
   100% {
     opacity: 0;
     transform: none;
+  }
+}
+
+/* A pop-up with something the player should put right. It has the room between the clock and the buttons, so it covers no music. */
+.warning {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  grid-area: 1 / 2 / -1 / 3;
+  place-self: center start;
+  max-width: 24.5rem;
+  padding: 0.625rem 0.5rem 0.625rem 0.875rem;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 0.5rem 1.75rem rgb(0 0 0 / 0.45);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  animation: warn 380ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes warn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.warning svg {
+  flex: none;
+  width: 1.875rem;
+  fill: var(--cover);
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.warning p {
+  text-wrap: balance;
+}
+
+.warning button {
+  flex: none;
+  align-self: start;
+  width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+/* What is said there otherwise makes way for it. */
+.controls:has(.warning:not([hidden])) .status {
+  visibility: hidden;
+}
+
+/* Read mode has more tiles. Where those leave too little room, it covers some of them. */
+@media (min-width: 1181px) and (max-width: 1439px) and (min-height: 561px) {
+  .board:has(.tile:nth-child(3)) + .controls .warning {
+    inset: 0 calc(100% + 1.75rem) 0 auto;
+    grid-area: auto;
+    width: max-content;
+    height: fit-content;
+    margin-block: auto;
+  }
+
+  .board:has(.tile:nth-child(3)) + .controls .status {
+    visibility: visible;
+  }
+}
+
+/* With the tiles on a line of their own there is less height for it. What it needs more, it takes from them and not from the score. */
+@media (max-width: 1180px) {
+  .warning {
+    gap: 0.5rem;
+    align-self: end;
+    padding: 0.5rem 0.375rem 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .warning svg {
+    width: 1.5rem;
+  }
+
+  .warning button {
+    width: 1.75rem;
+    min-height: 1.75rem;
+  }
+}
+
+/* On a phone it covers them. */
+@media (max-width: 760px) {
+  .warning {
+    grid-area: 1 / 2 / 2 / 3;
+  }
+}
+
+@media (max-width: 760px) and (min-height: 561px) {
+  .warning {
+    inset: auto 0 calc(100% + 0.25rem);
+    grid-area: auto;
+    max-width: none;
+  }
+
+  .controls:has(.warning:not([hidden])) .status {
+    visibility: visible;
   }
 }
 
@@ -1596,6 +1711,7 @@ select {
   }
 
   .status::before,
+  .warning,
   .loading .logo line,
   .arriving,
   .leaving,

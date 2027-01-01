@@ -1,5 +1,6 @@
 import { FINDING_SECONDS, Follower, type HeardNote, type Placement } from './follower.ts';
 import { markPerformance, type Marking } from './marking.ts';
+import { straysAmong } from './noise.ts';
 import { KEYS, LOWEST_MIDI, NotePicker } from './picker.ts';
 import { restingIn } from './rests.ts';
 import type { ScoreGroup } from './score.ts';
@@ -252,9 +253,21 @@ export class Take {
     return this.groups.map(({ keys }, g) =>
       keys.map(({ midi }, k) => {
         const at = struck[g]![k] ?? times[g];
-        return marks[g]![k] === 'hit' && at != null ? (this.levels[Math.round(at / this.secondsPerFrame)]?.[midi - LOWEST_MIDI] ?? null) : null;
+        return marks[g]![k] === 'hit' && at != null ? this.levelAt(at, midi) : null;
       }),
     );
+  }
+
+  /** How loud a key sounded at a time, in dB, if that is known. */
+  private levelAt(time: number, midi: number): number | null {
+    return this.levels[Math.round(time / this.secondsPerFrame)]?.[midi - LOWEST_MIDI] ?? null;
+  }
+
+  /** See straysAmong. */
+  strays({ times, levels, wrong }: Pick<Result, 'times' | 'levels' | 'wrong'>): number | null {
+    const sounded = (time: number | null | undefined, midi: number, level: number | null) => (time == null || level == null ? [] : [{ time, midi, level }]);
+    const right = this.groups.flatMap(({ keys }, g) => keys.flatMap(({ midi }, k) => sounded(times[g], midi, levels[g]![k]!)));
+    return straysAmong(right, wrong.flatMap(({ time, midi }) => sounded(time, midi, this.levelAt(time, midi))));
   }
 
   /** The highest peak for a key between two times. A key struck just before then is still dying away, which is no peak. */

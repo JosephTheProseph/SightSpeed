@@ -111,6 +111,40 @@ The gap does make mistakes a little harder to hear. In 24 other tests, 236 of 34
 without a metronome. A wider gap would leave room for a higher accent, but it isn't worth it: up to 3.65 kHz, 25 right notes
 were taken for wrong ones instead of 3.
 
+## Background noise
+
+**Excessive background noise detected, play somewhere quieter for best results** pops up in the bar at the top, in both modes,
+when there is so much noise that fewer than 85% of your notes would be marked right even if you played every one of them
+right. It goes by the noise and not by your score, so mistakes alone never bring it up. It comes about 7 seconds into a
+noise, so a cough or a door doesn't count, and goes about 6 seconds after it. If you close it, it stays away until there has
+been a quiet minute.
+
+Most noises sound at every pitch and strings only at some. So the quiet pitches around the keys of the piece say how loud the
+room is, even while you play. How far your notes stand out from that says how many of them will be heard. Until the sound
+check or a first test has told how loud your notes are, only a noise that would drown a loud piano counts.
+
+Music and voices keep to certain pitches too, and do their harm by being taken for wrong notes. Those are much softer than
+your notes around them, and when there are many, they bring up the message as well. Your own wrong notes are about as loud as
+the right ones. A soft one beside the key you meant is taken for a slip of the finger.
+
+What a noise costs was measured with simulated players who make no mistakes, in 1,059 tests with 14 kinds of noise:
+
+- Voices in a restaurant and a vacuum cleaner leave 85% of the notes when they are about as loud as the piano is at the
+  microphone. A washing machine has to be far louder, because it mostly rumbles below the notes.
+- Piano music from a loudspeaker does the same when it is still 14 to 19 dB softer than your piano.
+
+In 13 pieces that were not used to set the limits, the message came up like this:
+
+| Notes that the noise left right | Tests with the message |
+| --- | --- |
+| Less than 70% | 58 of 61 |
+| 70 to 85% | 20 of 37 |
+| 85 to 95% | 46 of 135 |
+| 95% or more | 18 of 196 |
+
+In 144 tests without noise, most of them with mistakes or restarts and some in a hard, echoing room, it never came up. None
+of this has been tried in a real room yet.
+
 ## What the Stats page shows
 
 Everything on it comes from a log that stays in the browser.
@@ -169,6 +203,7 @@ and it leaves the settings alone.
 | A neural network that says which keys were just struck, 31 times a second | `src/audio/onset-model.ts` |
 | How far the sound of each key just jumped, which tells a new note from one still ringing | `src/audio/attack.ts` |
 | How loud each key was struck | `src/audio/strength.ts` |
+| How loud the room is between the notes, and when that is too much | `src/audio/background.ts`, `src/core/noise.ts` |
 | Following the player through the score at any speed | `src/core/follower.ts` |
 | Deciding which notes were right, missed or wrong | `src/core/marking.ts` |
 | One attempt from first note to result, including when it starts and ends | `src/core/take.ts` |

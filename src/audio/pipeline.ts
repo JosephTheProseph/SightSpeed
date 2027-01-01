@@ -1,6 +1,7 @@
 import { KEYS, LOWEST_MIDI } from '../core/picker.ts';
 import { hertz } from '../core/score.ts';
 import { Attack } from './attack.ts';
+import { Background } from './background.ts';
 import { Loudness } from './loudness.ts';
 import { MelFrames, MODEL_RATE, SECONDS_PER_FRAME, type Range } from './mel.ts';
 import type { OnsetModel } from './onset-model.ts';
@@ -16,6 +17,8 @@ export interface Frames {
   rises: Float32Array;
   /** How loud each key's overtones are, in dB, as the microphone heard them. */
   levels: Float32Array;
+  /** How loud it is between the notes around each key, in dB, as the microphone heard it. */
+  floors: Float32Array;
 }
 
 /** Samples in, signs of notes being struck out. One of these covers one take. */
@@ -31,6 +34,7 @@ export class Pipeline {
   private readonly attack = new Attack();
   private readonly untouched = new MelFrames();
   private readonly strength = new Strength();
+  private readonly background = new Background();
   /** The keys that can't be told from the sound that is being left out. */
   private lost: number[] = [];
   private readonly model: OnsetModel;
@@ -70,10 +74,13 @@ export class Pipeline {
     const onsets = this.model.process(mel);
     for (const key of this.lost) for (let i = key; i < onsets.length; i += KEYS) onsets[i] = 0;
     const rises = this.attack.process(mel);
-    const levels = this.strength.process(this.untouched.process(samples));
+    const untouched = this.untouched.process(samples);
+    const levels = this.strength.process(untouched);
+    const floors = this.background.process(untouched);
     const drop = Math.min(this.early, onsets.length / KEYS);
     this.early -= drop;
-    return drop > 0 ? { onsets: onsets.slice(drop * KEYS), rises: rises.slice(drop * KEYS), levels: levels.slice(drop * KEYS) } : { onsets, rises, levels };
+    const after = (x: Float32Array) => (drop > 0 ? x.slice(drop * KEYS) : x);
+    return { onsets: after(onsets), rises: after(rises), levels: after(levels), floors: after(floors) };
   }
 
   /** The piano's pitch in cents from A440, or null if it can't be told yet. */

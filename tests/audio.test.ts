@@ -74,6 +74,29 @@ test('hears the difference between a string being struck and one still ringing',
   expect(rise(struck + 0.15, struck + 0.3)).toBeLessThan(5);
 });
 
+test('tells noise in the room from the notes, even while they sound', () => {
+  let seed = 1;
+  const hiss = Float32Array.from(sound, () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.1);
+  /** How loud it is at most three quarters of the time, at each key of the phrase. */
+  const floors = (heard: Float32Array) => {
+    const { floors } = new Pipeline(model, 16000, phrase.cents).process(heard);
+    return groups.flatMap((g) => g.keys.map(({ midi }) => Array.from({ length: floors.length / KEYS }, (_, i) => floors[i * KEYS + midi - LOWEST_MIDI]!).sort((a, b) => a - b)[Math.floor((0.25 * floors.length) / KEYS)]!));
+  };
+  const [notes, noise, both] = [sound, hiss, sound.map((x, i) => x + hiss[i]!)].map(floors) as [number[], number[], number[]];
+  both.forEach((x, i) => {
+    expect(Math.abs(x - noise[i]!)).toBeLessThan(3);
+    expect(x - notes[i]!).toBeGreaterThan(10);
+  });
+});
+
+test('says the same number of things about every moment', () => {
+  const pipeline = new Pipeline(model, 16000, 0, sound.slice(0, 16000));
+  for (let i = 16000; i < 48000; i += 1500) {
+    const lengths = Object.values(pipeline.process(sound.subarray(i, i + 1500))).map((x: Float32Array) => x.length);
+    expect(new Set(lengths).size).toBe(1);
+  }
+});
+
 test('does not take strings that are still ringing when a take begins for new notes', () => {
   const heard = (from: number, before: Float32Array) => {
     const pipeline = new Pipeline(model, 16000, phrase.cents, before);
