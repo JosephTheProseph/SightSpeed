@@ -180,18 +180,22 @@ export class ScoreView {
   private placeLights(): void {
     this.page.querySelectorAll('.lights').forEach((g) => g.remove());
     this.lights = [];
-    const middle = ([g, k]: Interval['from']) => {
-      const note = this.noteheads[g]?.[k]?.[0];
+    const systems = [...this.page.querySelectorAll('g.system')];
+    const place = (note: Element | undefined) => {
       const head = note?.querySelector<SVGGraphicsElement>('.notehead');
       if (!note || !head) return null;
       const { x, y, width, height } = head.getBBox();
-      return { x: x + width / 2, y: y + height / 2, height, line: note.closest('g.system') };
+      return { left: x, right: x + width, x: x + width / 2, y: y + height / 2, height, line: systems.indexOf(note.closest('g.system')!) };
     };
+    type Spotted = NonNullable<ReturnType<typeof place>>;
+    const before = (a: Spotted, b: Spotted) => a.line < b.line || (a.line === b.line && a.right < b.left);
     const layers = KINDS.map((kind) => {
       const layer = svg('g', { class: `lights ${kind}` });
       for (const { from, to } of this.weak.filter((i) => i.kind === kind)) {
-        const [a, b] = [middle(from), middle(to)];
+        let [a, b] = [from, to].map(([g, k]) => place(this.noteheads[g]?.[k]?.[0]));
         if (!a || !b) continue;
+        // A note that is tied on leads to the next one from the last place where it is printed before that.
+        for (const t of this.tied[from[0]]![from[1]]!.map(place)) if (t && before(a, t) && before(t, b)) a = t;
         // From one line of the page to the next there is nothing to join, so each note has a light of its own.
         // The engraver's style sheet has every path in black, hence the colour right here.
         const light = svg('path', { d: `M${a.x} ${a.y}${a.line === b.line ? 'L' : 'h.1M'}${b.x} ${b.y}h.1`, style: `stroke: var(--${kind}); stroke-width: ${a.height * GLOW}` });

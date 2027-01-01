@@ -140,8 +140,7 @@ function legend(count: number, settings: Settings, changed: () => void): HTMLEle
       : el(
           'li',
           {},
-          lever('forecast', 'Predicted improvement based on current progress.', svg('rect', { class: 'range', x: 0, y: 1, width: 34, height: 14, rx: 2 }), svg('line', { class: 'ahead', x1: 2, x2: 32, y1: 8, y2: 8 })),
-          el('span', { class: 'later' }, 'Four out of five tests should come out in the shaded range.'),
+          lever('forecast', 'Predicted improvement based on current progress', svg('rect', { class: 'range', x: 0, y: 1, width: 34, height: 14, rx: 2 }), svg('line', { class: 'ahead', x1: 2, x2: 32, y1: 8, y2: 8 })),
         ),
   );
 }

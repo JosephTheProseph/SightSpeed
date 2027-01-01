@@ -148,7 +148,8 @@ keys, this many of the keys it names are among those three:
 An interval says something only if the hand was in the right place. So a melodic one counts if its first note was right, and
 a harmonic one if at least one of its two notes was. It is right if both were. It is listed once it has come up ten times
 and gone wrong at least once. The first one of each list is highlighted in the score in both modes, until it has been
-played. The highlights can be switched off.
+played. If it starts on a note that is tied on, the highlight starts at the last of the tied notes. The highlights can be
+switched off.
 
 A second program that reads the pieces in another way, with the names from [music21](https://www.music21.org), finds the
 same 51,960 intervals in all the excerpts and 200 Speed tests, under the same names. In 235 simulated takes with known
