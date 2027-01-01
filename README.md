@@ -186,7 +186,7 @@ played. If it starts on a note that is tied on, the highlight starts at the last
 switched off.
 
 A second program that reads the pieces in another way, with the names from [music21](https://www.music21.org), finds the
-same 51,960 intervals in all the excerpts and 200 Speed tests, under the same names. In 235 simulated takes with known
+same 51,844 intervals in all the excerpts and 200 Speed tests, under the same names. In 235 simulated takes with known
 mistakes, the microphone has 0.5% of the melodic intervals that were played right down as wrong, and 1.5% of the harmonic
 ones. The accuracy shown comes within 2 points of the truth for every melodic interval that came up 60 times or more, and is
 3 points too high on average for harmonic ones, because a skipped note in a chord isn't always noticed. For octaves it is 9.
@@ -229,9 +229,9 @@ can use it as it is.
 
 | | Simulated | Real pianos |
 | --- | --- | --- |
-| Right notes marked right | 99.6% (38,030 of 38,181) | 97.1% (674 of 694) |
-| Skipped notes noticed | 88% (4,258 of 4,815) | 6 of 6 |
-| Wrong notes named | 69% (2,199 of 3,188) | none were played |
+| Right notes marked right | 99.6% (37,984 of 38,130) | 97.1% (674 of 694) |
+| Skipped notes noticed | 89% (4,248 of 4,798) | 6 of 6 |
+| Wrong notes named | 69% (2,199 of 3,185) | none were played |
 | False alarms | 0.1 per 100 notes | none in 694 notes |
 
 *Simulated* is every excerpt played once with random mistakes on recorded grand piano notes, through an imitation of a
@@ -242,6 +242,12 @@ of 302, played very softly) and his Fantaisie-Impromptu (202 of 216, at over 1,0
 microphones. A laptop in a room will do worse: with that imitated, the two Chopin pieces drop to between 91% and 94%.
 
 A wrong note that isn't named still shows up, because the note it replaced is marked as missed.
+
+The six lowest keys, A0 to D1, are more than a laptop's microphone can hear. It catches only their overtones, which hide
+among those of the notes above. In simulated takes half of those that were played went down as missed. So one of them counts
+as played if anything else in its chord was heard, unless the key beside it was heard instead, or the nearest notes that are
+up to an octave higher were missed both before and after it. That way a silent left hand still shows, but a single low note
+that is skipped goes unnoticed. They are 54 of the 43,418 notes, in ten of the pieces.
 
 The marker should never move on by itself. In 168 simulated passages where the player stops, holds the last notes and
 makes a noise, it did so 16 times. It recognised the first note of every take, usually within a tenth of a second. It never
@@ -305,12 +311,13 @@ It says which tempo and dynamics to print as well, such as `"tempo": "Andante q=
 Few of the files have both, so they were all set by hand. They go by the marks in the file where it has any. The rest,
 and most metronome numbers, are a sensible reading of the music and not the composer's own. Fingering, pedalling, pauses
 and other text are left out, because the test takes no notice of them. `npm test` checks that each excerpt asks for
-exactly the notes that a reader sees on the page.
+exactly the notes that a reader sees on the page, going by the clefs as they are drawn there.
 
 The composers all died before 1956 and the pieces all came out before 1931, so the music itself is free to use. Each file
 is marked as public domain by the person who uploaded it. For the simplified arrangements in the lower levels, that rests
 on their word that the arrangement is their own. One uploader's turned out to be copied from method books that are still
-in copyright, so none of theirs are here.
+in copyright, so none of theirs are here. The tags of another file named a pianist of the last century who had arranged the
+piece, so Grieg's own piano version took its place. Look at a file's tags and credits, not only at its licence.
 
 ## Credits
 

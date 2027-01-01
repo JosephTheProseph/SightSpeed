@@ -477,6 +477,33 @@ function sortVoices(doc) {
   }
 }
 
+/**
+ * Show a change of clef where it takes effect. The engraver draws the sign in one voice of a stave and keeps hidden copies
+ * in the others. If that voice falls silent before the change, the sign comes too early for the others, and if it holds a
+ * note over the change, too late. So the voice that gets to the change at the right moment shows it instead.
+ */
+function showClefs(doc) {
+  for (const staff of all(doc, 'staff')) {
+    for (const sign of all(staff, 'clef').filter((c) => c.hasAttribute('shape'))) {
+      const copies = all(staff, 'clef').filter((c) => c.getAttribute('sameas') === `#${id(sign)}`);
+      const places = [sign, ...copies].map((clef) => {
+        let layer = clef;
+        while (layer.nodeName !== 'layer') layer = layer.parentNode;
+        const music = all(layer, '*').filter((n) => n === clef || (['note', 'chord', 'rest', 'space'].includes(n.nodeName) && n.parentNode.nodeName !== 'chord' && !isGrace(n) && !isGrace(n.parentNode)));
+        const before = music.slice(0, music.indexOf(clef));
+        return { clef, at: before.reduce((sum, n) => sum + Number(n.getAttribute('dur.ppq')), 0), leads: before.length < music.length - 1 };
+      });
+      // Where more music follows, the change comes right before it. Otherwise it comes when the longest voice is through.
+      const [first] = places.filter((p) => p.leads).sort((a, b) => a.at - b.at);
+      const { clef } = first ?? places.reduce((a, b) => (b.at > a.at ? b : a));
+      if (clef === sign) continue;
+      const gap = sign.parentNode.insertBefore(doc.createElement('clef'), sign);
+      clef.parentNode.replaceChild(sign, clef);
+      gap.parentNode.replaceChild(clef, gap);
+    }
+  }
+}
+
 /** Leave out the rests of a voice that is silent for a whole bar while another plays, and any rests among three voices. */
 function thinRests(doc) {
   for (const staff of all(doc, 'staff')) {
@@ -654,6 +681,7 @@ export function convert(toolkit, xml, marks) {
   const leads = graceNotes(doc, onsets);
   octaveLines(doc, onsets, ends, leads);
   sortVoices(doc);
+  showClefs(doc);
   thinRests(doc);
   joinStaves(doc);
   for (const tag of ['trill', 'mordent', 'turn']) for (const sign of all(doc, tag)) sign.setAttribute('place', 'above');

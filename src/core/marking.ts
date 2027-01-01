@@ -43,11 +43,19 @@ export interface MarkingRules {
   strayFrom: number;
   /** Confidence needed before an unexpected note counts against the player. */
   wrongFrom: number;
-  /** The same, for a pitch the piano may still be sounding by itself, or one far from anything printed nearby. */
+  /**
+   * The same, for a pitch the piano may still be sounding by itself, one far from anything printed nearby, or one beside a
+   * key that is too low to be heard, whose overtones pass for other notes.
+   */
   doubtfulFrom: number;
+  /**
+   * The lowest key that a laptop's microphone lets through clearly enough. Of a lower one it catches only overtones, which
+   * hide among those of the notes above, so what was heard around it has to decide.
+   */
+  audibleFrom: number;
 }
 
-export const RULES: MarkingRules = { rescueInChord: 0.03, rescueRepeated: 0.008, rescueOvertone: 0.02, rescueAlone: 0.015, rescueEcho: 0.03, rescueReplaced: 0.2, rescueBeside: 0.2, early: 0.12, late: 0.35, strayFrom: 0.2, wrongFrom: 0.65, doubtfulFrom: 0.85 };
+export const RULES: MarkingRules = { rescueInChord: 0.03, rescueRepeated: 0.008, rescueOvertone: 0.02, rescueAlone: 0.015, rescueEcho: 0.03, rescueReplaced: 0.2, rescueBeside: 0.2, early: 0.12, late: 0.35, strayFrom: 0.2, wrongFrom: 0.65, doubtfulFrom: 0.85, audibleFrom: 27 };
 
 /** Seconds for which a string goes on sounding loudly enough to be heard as something new. */
 const RINGS_FOR = 2.5;
@@ -55,6 +63,8 @@ const RINGS_FOR = 2.5;
 const SLIP = 4;
 /** Notes this many seconds apart were struck together. */
 const TOGETHER = 0.1;
+/** How many chords away the notes may be that say whether a hand is playing. */
+const FAR = 8;
 
 /** How likely it is that a key was struck between two times, straight from the model. */
 export type Evidence = (midi: number, from: number, to: number) => number;
@@ -120,12 +130,14 @@ export function markPerformance(
       // Striking a note again is a hesitation, not a wrong note.
       if ([g - 1, g].some((x) => groups[x]?.keys.some((k) => k.midi === h.midi))) continue;
       if ([g, g + 1].some((x) => groups[x]?.ornaments?.includes(h.midi))) continue;
-      if (h.confidence < rules.doubtfulFrom && (ringing(h, placed) || !near(h.midi, groups.slice(Math.max(0, g - 1), g + 3)))) continue;
+      const murky = h.time - placed[i]!.heard.time < TOGETHER && groups[g]!.keys.some((k) => k.midi < rules.audibleFrom);
+      if (h.confidence < rules.doubtfulFrom && (murky || ringing(h, placed) || !near(h.midi, groups.slice(Math.max(0, g - 1), g + 3)))) continue;
       wrong.push({ ...h, group: g, key: null });
     }
   }
 
   // Look again, with the benefit of the score, for notes too faint to have been picked out.
+  const inaudible: [number, number][] = [];
   for (let g = 0; g <= reached; g++) {
     groups[g]!.keys.forEach((key, k) => {
       if (marks[g]![k] !== 'missed' || due[g] == null) return;
@@ -150,10 +162,24 @@ export function markPerformance(
         else from = Math.max(from, t + 0.08);
       }
       if (to <= from) return;
-      if (wrong.some((w) => w.time >= from && w.time <= to && Math.abs(w.midi - key.midi) <= SLIP)) needed = Math.max(needed, rules.rescueReplaced);
+      const replaced = wrong.some((w) => w.time >= from && w.time <= to && Math.abs(w.midi - key.midi) <= SLIP);
+      if (replaced) needed = Math.max(needed, rules.rescueReplaced);
       const beside = Math.max(evidence(key.midi - 1, from, to), evidence(key.midi + 1, from, to));
       if (evidence(key.midi, from, to) >= Math.max(needed, rules.rescueBeside * beside)) marks[g]![k] = 'hit';
+      else if (at != null && key.midi < rules.audibleFrom && !replaced && beside < rules.rescueReplaced) inaudible.push([g, k]);
     });
+  }
+  // A key that is too low to be heard was played if the rest of its chord was, unless that hand seems to be silent.
+  for (const [g, k] of inaudible) {
+    const { midi } = groups[g]!.keys[k]!;
+    const nearest = [-1, 1].map((way) => {
+      for (let x = g + way; groups[x] && Math.abs(x - g) <= FAR; x += way) {
+        const j = groups[x]!.keys.findIndex((o) => o.midi >= rules.audibleFrom && o.midi - midi < 12);
+        if (j >= 0) return marks[x]![j]!;
+      }
+      return 'unreached';
+    });
+    if (nearest.includes('hit') || !nearest.includes('missed')) marks[g]![k] = 'hit';
   }
 
   settle(groups, wrong, marks, times, due);

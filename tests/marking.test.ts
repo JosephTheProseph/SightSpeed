@@ -124,6 +124,45 @@ describe('markPerformance', () => {
     expect(wrong(66, 0.8)).toEqual([66]);
   });
 
+  test('takes a key too low for the microphone as played when the rest of its chord was heard', () => {
+    const [low, next] = [23, 27];
+    const groups = scoreOf([low, 42, 59], [next, 42, 61], [35, 62]);
+    const without = (...midis: number[]) => played([[low, 42, 59], [next, 42, 61], [35, 62]]).filter((h) => !midis.includes(h.midi));
+    expect(mark(groups, without(low)).marks.flat().every((m) => m === 'hit')).toBe(true);
+    expect(mark(groups, without(next)).marks[1]).toEqual(['missed', 'hit', 'hit']);
+    // Not when the key beside it was played instead, whether it was named or only faint.
+    const beside = without(low);
+    beside.splice(0, 0, { time: 1, midi: low + 1, confidence: 0.95 });
+    expect(mark(groups, beside).marks[0]).toEqual(['wrong', 'hit', 'hit']);
+    expect(mark(groups, without(low), (midi, _, to) => (midi === low + 1 && to < 1.4 ? 0.3 : 0)).marks[0]).toEqual(['missed', 'hit', 'hit']);
+  });
+
+  test('still misses such a low key when nothing of its chord was heard', () => {
+    const groups = scoreOf([35], [23], [47], [24, 48], [50]);
+    const heard = played([[35], [23], [47], [24, 48], [50]]);
+    expect(mark(groups, heard.filter((h) => ![23, 24, 48].includes(h.midi))).marks.flat()).toEqual(['hit', 'missed', 'hit', 'missed', 'missed', 'hit']);
+  });
+
+  test('misses such a low key as well when the left hand is silent', () => {
+    const chords = [[30, 59], [23, 62], [30, 66], [23, 67], [30, 71]];
+    const without = (...midis: number[]) => mark(scoreOf(...chords), played(chords).filter((h) => !midis.includes(h.midi))).marks.map((m) => m[0]);
+    expect(without(23)).toEqual(['hit', 'hit', 'hit', 'hit', 'hit']);
+    expect(without(23, 30)).toEqual(['missed', 'missed', 'missed', 'missed', 'missed']);
+    // One slip is not silence.
+    expect(mark(scoreOf(...chords), played(chords).filter((h, i) => h.midi !== 23 && i !== 4)).marks.map((m) => m[0])).toEqual(['hit', 'hit', 'missed', 'hit', 'hit']);
+  });
+
+  test('does not take the overtones of such a low key for wrong notes unless they are clear', () => {
+    const wrong = (low: number, confidence: number) => {
+      const chords = [[low + 12, 59], [low, 62], [low + 7, 66]];
+      const heard = played(chords).filter((h) => h.midi !== low);
+      heard.splice(heard.findIndex((h) => h.midi === 62), 0, { time: 1.51, midi: 63, confidence });
+      return mark(scoreOf(...chords), heard).wrong.map((w) => w.midi);
+    };
+    expect([wrong(26, 0.8), wrong(26, 0.9)]).toEqual([[], [63]]);
+    expect(wrong(38, 0.8)).toEqual([63]);
+  });
+
   test('lets ornaments add notes', () => {
     const groups = scoreOf(...SCALE);
     groups[3]!.ornaments = [64, 67];

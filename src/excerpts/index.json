@@ -1058,6 +1058,15 @@
     "keys": 218
   },
   {
+    "id": "mountain-king",
+    "level": 6,
+    "title": "In the Hall of the Mountain King",
+    "composer": "Edvard Grieg",
+    "part": "opening",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1354051",
+    "keys": 168
+  },
+  {
     "id": "chopin-waltz-b-minor",
     "level": 6,
     "title": "Waltz in B minor, Op. 69 No. 2",
@@ -1640,6 +1649,15 @@
     "part": "first theme",
     "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/2182146",
     "keys": 139
+  },
+  {
+    "id": "mountain-king-2",
+    "level": 8,
+    "title": "In the Hall of the Mountain King",
+    "composer": "Edvard Grieg",
+    "part": "climax",
+    "source": "Public domain (CC0) transcription from PDMX, musescore.com/score/1354051",
+    "keys": 148
   },
   {
     "id": "fantaisie-impromptu",
