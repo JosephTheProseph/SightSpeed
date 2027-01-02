@@ -1,6 +1,7 @@
 # SightSpeed
 
-Piano sight-reading practice, taught the way touch typing is taught.
+Piano sight-reading practice, taught the way touch typing is taught. Play it at
+**[josephtheproseph.github.io/SightSpeed](https://josephtheproseph.github.io/SightSpeed/)**, in Chrome.
 
 The first part is a **test in two modes**, each with a difficulty slider from beginner to virtuoso:
 
@@ -33,6 +34,13 @@ npm run build    # writes the finished site to dist/
 ```
 
 The microphone only works on `localhost` or over HTTPS. The sound is processed in the page and never leaves the computer.
+
+The site is on GitHub Pages. Every change to the default branch is built, tested and put up by
+`.github/workflows/pages.yml`, in a few minutes. Nothing goes up if a test fails.
+
+A browser keeps tests and settings for the address they were made at. The site used to be an artifact on claude.ai, so that
+page links to this one with everything a player has there packed into the part of the address after the `#`
+(`src/luggage.ts`), which is never sent to a server. This one asks before it adds the tests to those it has.
 
 ## Accounts
 
@@ -247,6 +255,7 @@ and it leaves the settings alone.
 | Which intervals go wrong | `src/core/intervals.ts` |
 | What the browser remembers | `src/store.ts` |
 | Signing in, and keeping a player's tests in their account | `src/account` |
+| Taking it along to another address | `src/luggage.ts`, `src/ui/moving.ts` |
 | The pages, the printed score and its house styles | `src/ui`, `src/main.ts` |
 
 Everything in `src/core` is free of browser code and takes a plain list of heard notes, so a MIDI keyboard or a phone app

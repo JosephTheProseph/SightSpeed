@@ -155,6 +155,24 @@ body:not(.loading, .lifting) .curtain {
   }
 }
 
+/* Not while there is a question to answer. */
+body:has(dialog[open]) .curtain p {
+  display: none;
+}
+
+.moved {
+  padding: 0.625rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.moved a {
+  color: var(--cover);
+  font-weight: 600;
+}
+
 /* The cover: one flat field of colour, like the front of a book of studies. */
 .cover {
   display: grid;

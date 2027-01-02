@@ -1,6 +1,6 @@
-import { deleteProgress, type Test } from '../store.ts';
+import { deleteProgress } from '../store.ts';
 import { config, type Provider } from './config.ts';
-import { bringIn, connect, disconnect, expect, forget, owner, sync, waiting } from './sync.ts';
+import { connect, disconnect, expect, forget, owner, sync, waiting } from './sync.ts';
 
 /** `User` and the rest of Firebase arrive only when they are needed, since most of the page does without. */
 type Firebase = typeof import('./firebase.ts');
@@ -130,12 +130,6 @@ export class Account {
   /** To be called just before a finished test is stored. */
   expect(at: string): void {
     if (Account.exists) expect(at);
-  }
-
-  /** Adds tests from somewhere else, and saves them to the account if there is one. */
-  bringIn(tests: readonly Test[]): void {
-    if (bringIn(tests)) this.onTests();
-    void this.update();
   }
 
   /** To be called when the player has deleted their progress. */

@@ -27,6 +27,7 @@ import { byId, el } from './ui/dom.ts';
 import { explain } from './ui/explain.ts';
 import { spinOnClick } from './ui/logo.ts';
 import { clock, lookBack } from './ui/look-back.ts';
+import { sendHome, takeIn } from './ui/moving.ts';
 import { swing } from './ui/pendulum.ts';
 import { reminder } from './ui/reminder.ts';
 import { ScoreView } from './ui/score-view.ts';
@@ -71,6 +72,9 @@ interface Attempt {
   recording: Promise<Recording>;
 }
 
+// Whatever a player brings along has to be in place before anything is read.
+await takeIn();
+
 const settings = loadSettings();
 const view = new ScoreView(byId('score'));
 const playback = new Playback();
@@ -80,6 +84,7 @@ const account = new Account();
 const level = byId<HTMLInputElement>('level');
 const closePopUp = explain(byId('info'), byId('aims'));
 spinOnClick(byId('home'));
+sendHome(byId('moved'), settings);
 
 let page: Page = 'test';
 let state: State = 'off';
