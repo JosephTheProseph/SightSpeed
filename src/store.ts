@@ -2,7 +2,10 @@ import { addUp, type IntervalLog } from './core/intervals.ts';
 import { totalAccuracy, type Mode, type Scores } from './core/scores.ts';
 import type { Measure, Step } from './core/slow-keys.ts';
 
-/** What the browser remembers between visits. Everything here stays on this computer. */
+/**
+ * What the browser remembers between visits. All of it stays on this computer, unless the player signs in. Then their tests
+ * are kept in their account as well, see account/sync.ts.
+ */
 
 export interface PastResult extends Scores {
   mode: Mode;
@@ -120,10 +123,54 @@ const ONE_BY_ONE = 1000;
 
 /** What came of each interval in every test, the last one at the end. */
 export const pastIntervals = (): IntervalEntry[] => read(INTERVALS, []);
-export function addIntervals(at: string, log: IntervalLog): void {
-  const all = [...pastIntervals(), { at, tests: 1, ...log }];
+export const addIntervals = (at: string, log: IntervalLog): void => write(INTERVALS, shorten([...pastIntervals(), { at, tests: 1, ...log }]));
+function shorten(all: IntervalEntry[]): IntervalEntry[] {
   const old = all.splice(0, Math.max(0, all.length - ONE_BY_ONE));
-  write(INTERVALS, [...(old.length ? [{ at: old[0]!.at, tests: old.reduce((sum, t) => sum + t.tests, 0), ...addUp(old) }] : []), ...all]);
+  return [...(old.length ? [{ at: old[0]!.at, tests: old.reduce((sum, t) => sum + t.tests, 0), ...addUp(old) }] : []), ...all];
+}
+
+/** All there is to remember about one test. */
+export interface Test {
+  at: string;
+  /** Missing where only the intervals of several tests are left, added up. */
+  result?: PastResult;
+  steps?: Step[];
+  intervals?: IntervalEntry;
+}
+
+/** Every test, the last one at the end. */
+export function allTests(): Test[] {
+  const steps = new Map(read<{ at: string; steps: Step[] }[]>(STEPS, []).map((t) => [t.at, t.steps]));
+  const intervals = new Map<string, IntervalEntry>();
+  const summaries: Test[] = [];
+  for (const entry of pastIntervals()) {
+    if (entry.tests > 1) summaries.push({ at: entry.at, intervals: entry });
+    else intervals.set(entry.at, entry);
+  }
+  return [...summaries, ...read<PastResult[]>(RESULTS, []).map((result) => ({ at: result.at, result, steps: steps.get(result.at), intervals: intervals.get(result.at) }))];
+}
+
+const byTime = (a: { at: string }, b: { at: string }) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+
+/** Adds tests that were played elsewhere, in their place in time. Leaves out those that are here already, and says whether any were new. */
+export function mergeTests(tests: readonly Test[]): boolean {
+  const here = new Set(read<PastResult[]>(RESULTS, []).map((r) => r.at));
+  const fresh = tests.filter((t) => !t.result || !here.has(t.at));
+  if (!fresh.length) return false;
+  write(RESULTS, [...read<PastResult[]>(RESULTS, []), ...fresh.flatMap((t) => t.result ?? [])].sort(byTime).slice(-4000));
+  write(STEPS, [...read<{ at: string }[]>(STEPS, []), ...fresh.flatMap((t) => (t.steps ? { at: t.at, steps: t.steps } : []))].sort(byTime).slice(-200));
+  write(INTERVALS, shorten([...pastIntervals(), ...fresh.flatMap((t) => t.intervals ?? [])].sort(byTime)));
+  return true;
+}
+
+/** Deletes the tests this is true of, and says whether there were any. */
+export function dropTests(which: (test: Test) => boolean): boolean {
+  const all = allTests();
+  const keep = all.filter((t) => !which(t));
+  if (keep.length === all.length) return false;
+  for (const key of [RESULTS, STEPS, INTERVALS]) write(key, []);
+  mergeTests(keep);
+  return true;
 }
 
 /** Ids of the excerpts shown so far, the latest at the end. */

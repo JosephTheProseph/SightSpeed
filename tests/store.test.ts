@@ -60,3 +60,27 @@ test('no test is ever lost from the count of intervals, however many there are',
   const { melodic, harmonic } = addUp(entries);
   expect([melodic['1,2']!.slice(0, 2), harmonic['2,4']]).toEqual([[4040, 3030], [505, 505]]);
 });
+
+test('tests from elsewhere are put in their place in time, and only once', () => {
+  const one = (minute: number, npm: number) => {
+    const at = `2026-12-31T12:0${minute}:00.000Z`;
+    return { at, result: { ...result, at, npm }, steps: [], intervals: { at, tests: 1, melodic: { '1,2': [1, 1] as [number, number] }, harmonic: {} } };
+  };
+  store.mergeTests([one(2, 20)]);
+  expect(store.mergeTests([one(3, 30), one(1, 10), one(2, 99)])).toBe(true);
+  expect(store.allResults().map((r) => r.npm)).toEqual([10, 20, 30]);
+  expect([store.pastSteps().length, store.pastIntervals().length]).toEqual([3, 3]);
+  expect(store.allTests()).toEqual([one(1, 10), one(2, 20), one(3, 30)]);
+  expect(store.mergeTests([one(1, 10)])).toBe(false);
+});
+
+test('tests can be dropped one by one, with everything known about them', () => {
+  store.addResult(result);
+  store.addIntervals(result.at, { melodic: { '1,2': [3, 3] }, harmonic: {} });
+  const later = '2026-12-31T13:00:00.000Z';
+  store.addResult({ ...result, at: later });
+  expect(store.dropTests((t) => t.at === later)).toBe(true);
+  expect(store.allTests().map((t) => t.at)).toEqual([result.at]);
+  expect(store.pastIntervals()).toHaveLength(1);
+  expect(store.dropTests(() => false)).toBe(false);
+});
