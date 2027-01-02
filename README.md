@@ -36,7 +36,8 @@ npm run build    # writes the finished site to dist/
 The microphone only works on `localhost` or over HTTPS. The sound is processed in the page and never leaves the computer.
 
 The site is on GitHub Pages. Every change to the default branch is built, tested and put up by
-`.github/workflows/pages.yml`, in a few minutes. Nothing goes up if a test fails.
+`.github/workflows/pages.yml`, in a few minutes. Nothing goes up if a test fails. Whoever has the page open then sees a line
+at the top that it has been updated (`src/ui/updates.ts`).
 
 A browser keeps tests and settings for the address they were made at. The site used to be an artifact on claude.ai, so that
 page links to this one with everything a player has there packed into the part of the address after the `#`
@@ -256,6 +257,7 @@ and it leaves the settings alone.
 | What the browser remembers | `src/store.ts` |
 | Signing in, and keeping a player's tests in their account | `src/account` |
 | Taking it along to another address | `src/luggage.ts`, `src/ui/moving.ts` |
+| Noticing that a newer version has gone up | `src/ui/updates.ts` |
 | The pages, the printed score and its house styles | `src/ui`, `src/main.ts` |
 
 Everything in `src/core` is free of browser code and takes a plain list of heard notes, so a MIDI keyboard or a phone app
@@ -369,4 +371,5 @@ piece, so Grieg's own piano version took its place. Look at a file's tags and cr
 | | [Gonville](https://www.chiark.greenend.org.uk/~sgtatham/gonville/) by Simon Tatham | No restrictions |
 | Sound in `tests/fixtures` | Made from [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander) by Alexander Holm | CC BY 3.0 |
 
-The notices that have to travel with the finished page are in `public/licences.txt`.
+The notices that have to travel with the finished page are in `public/licences.txt`, with the licences in full. The page links
+to them below the score.

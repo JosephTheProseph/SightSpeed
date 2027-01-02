@@ -26,7 +26,9 @@
     </div>
 
     <!-- Appears only on claude.ai, where the site used to be. -->
-    <p class="moved" id="moved" hidden>SightSpeed has its own address now. <a target="_blank" rel="noopener">Go there with your stats</a></p>
+    <p class="strip" id="moved" hidden>SightSpeed has its own address now. <a target="_blank" rel="noopener">Go there with your stats</a></p>
+    <!-- Appears once a newer version has gone up than the one that is open. -->
+    <p class="strip" id="updated" hidden>SightSpeed has been updated. <button class="quiet" type="button">Reload</button></p>
 
     <header class="cover">
       <div class="home" id="home">
@@ -152,6 +154,7 @@
       <p class="key" id="key"><span class="hit">Right</span><span class="wrong">Wrong, with the note that was played</span><span class="missed">Missed</span></p>
       <div id="score" class="score" aria-label="Score"></div>
       <p class="credit" id="credit"></p>
+      <p class="credit"><a href="licences.txt" target="_blank" rel="noopener">Credits and licences</a></p>
     </main>
 
     <main class="stats" id="stats-main" data-on="stats"></main>
