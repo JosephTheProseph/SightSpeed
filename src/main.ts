@@ -33,6 +33,7 @@ import { flash, showScores } from './ui/scoreboard.ts';
 import { soundCheck } from './ui/sound-check.ts';
 import { StatsPage } from './ui/stats-page.ts';
 import { stylePanel } from './ui/style-panel.ts';
+import { watchForUpdates } from './ui/updates.ts';
 
 /** An attempt ends by itself if nothing has been played for this long. */
 const GIVE_UP_SECONDS = 12;
@@ -82,6 +83,7 @@ const level = byId<HTMLInputElement>('level');
 const closePopUp = explain(byId('info'), byId('aims'));
 spinOnClick(byId('home'));
 sendHome(byId('moved'), settings);
+watchForUpdates(byId('updated'));
 
 let page: Page = 'test';
 let state: State = 'off';

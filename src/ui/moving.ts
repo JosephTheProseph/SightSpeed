@@ -15,6 +15,8 @@ export function sendHome(notice: HTMLElement, settings: Settings): void {
   // By the time somebody goes there, they may have played some more.
   for (const event of ['pointerenter', 'focus']) link.addEventListener(event, load);
   notice.hidden = false;
+  // Nothing there opens a file of the page itself.
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('.credit a')) a.href = HOME + a.getAttribute('href');
 }
 
 /** Takes in what a player has brought along from the old address, if they say so. */
