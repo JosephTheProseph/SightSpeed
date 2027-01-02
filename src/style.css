@@ -1552,6 +1552,72 @@ dialog > * + * {
   justify-content: flex-end;
 }
 
+/* Signing in */
+/* These only mean something on claude.ai. Elsewhere each of them would still take up a gap. */
+:is(claude-comment, claude-share):not(:defined) {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  #account-button {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  #account-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.providers {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 22rem;
+}
+
+.provider {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border: 1px solid var(--ink-soft);
+  background: var(--paper);
+}
+
+.provider:hover {
+  background: #f6f3ec;
+}
+
+.provider svg {
+  width: 1.25rem;
+}
+
+.provider:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.problem {
+  color: var(--worse);
+  font-weight: 600;
+}
+
+.row.foot {
+  justify-content: space-between;
+  margin-top: 1.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.row.foot a {
+  color: inherit;
+}
+
 dialog:focus-visible {
   outline: none;
 }

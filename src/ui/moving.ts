@@ -1,5 +1,6 @@
+import { bringIn } from '../account/sync.ts';
 import { hasLuggage, pack, unpack } from '../luggage.ts';
-import { allTests, loadSettings, mergeTests, saveSettings, type Settings } from '../store.ts';
+import { allTests, loadSettings, saveSettings, type Settings } from '../store.ts';
 import { el } from './dom.ts';
 import { tests } from './words.ts';
 
@@ -35,7 +36,7 @@ export async function takeIn(): Promise<void> {
   if (fresh.length) {
     const count = tests(fresh.length);
     if (!(await ask(`Add your ${count} from the old page?`, 'They will be on the Stats page here, with your weak keys and intervals. The old page keeps them as well.', `Add ${count}`, 'Not now'))) return;
-    mergeTests(fresh);
+    bringIn(fresh);
     history.replaceState(null, '', '#stats');
   }
   if (!here.length) saveSettings({ ...loadSettings(), ...luggage.settings });

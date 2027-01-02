@@ -21,6 +21,7 @@
     "@vexflow-fonts/petaluma": "^1.0.1",
     "@vexflow-fonts/sebastian": "^1.0.1",
     "fflate": "^0.8.4",
+    "firebase": "^13.5.1",
     "verovio": "^6.5.0"
   },
   "devDependencies": {

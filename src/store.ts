@@ -152,6 +152,9 @@ export function allTests(): Test[] {
 
 const byTime = (a: { at: string }, b: { at: string }) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
 
+/** Whether this test is in the log. Nothing tells when it comes to intervals that were added up. */
+export const hasTest = (t: Test): boolean => t.result != null && read<PastResult[]>(RESULTS, []).some((r) => r.at === t.at);
+
 /** Adds tests that were played elsewhere, in their place in time. Leaves out those that are here already, and says whether any were new. */
 export function mergeTests(tests: readonly Test[]): boolean {
   const here = new Set(read<PastResult[]>(RESULTS, []).map((r) => r.at));

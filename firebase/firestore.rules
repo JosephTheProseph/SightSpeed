@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Players can reach their own tests and nothing else.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      function isPlayer() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      allow get, delete: if isPlayer();
+      allow create, update: if isPlayer()
+        && request.resource.data.keys().hasOnly(['cleared'])
+        && request.resource.data.cleared is string
+        && request.resource.data.cleared.size() <= 64;
+
+      match /tests/{test} {
+        allow read, delete: if isPlayer();
+        allow create, update: if isPlayer()
+          && request.resource.data.keys().hasOnly(['test', 'from', 'savedAt'])
+          && request.resource.data.test is string
+          && request.resource.data.test.size() <= 200000
+          && request.resource.data.from is string
+          && request.resource.data.from.size() <= 64
+          && request.resource.data.savedAt == request.time;
+      }
+    }
+  }
+}
