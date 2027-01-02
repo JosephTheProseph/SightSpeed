@@ -33,8 +33,7 @@ Source: https://github.com/tensorflow/tfjs
 
 Firebase, which looks after accounts
 ------------------------------------
-Copyright Google LLC. Apache License 2.0,
-https://www.apache.org/licenses/LICENSE-2.0
+Copyright Google LLC. Apache License 2.0 (below).
 Source: https://github.com/firebase/firebase-js-sdk
 
 Gonville, a music font by Simon Tatham
