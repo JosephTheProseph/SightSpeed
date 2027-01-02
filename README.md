@@ -34,6 +34,32 @@ npm run build    # writes the finished site to dist/
 
 The microphone only works on `localhost` or over HTTPS. The sound is processed in the page and never leaves the computer.
 
+## Accounts
+
+Nobody needs an account. Whoever signs in has their tests saved to [Firebase](https://firebase.google.com) as well, and finds
+them again on any computer. The page always goes by the log in the browser, and `src/account/sync.ts` keeps the two the same,
+so a lost connection does no harm. Settings stay in the browser. Signing out takes the tests off the computer, once the
+account has them all. `public/privacy.html` tells players what is saved.
+
+There is no sign-in as long as `CONFIG` in `src/account/config.ts` is `null`, and never on claude.ai. To set it up:
+
+1. Make a project on <https://console.firebase.google.com>, on the free Spark plan and without Analytics.
+2. Under Authentication, Sign-in method, switch on Google. Under Settings, Authorised domains, add the address of the site.
+3. Under Firestore Database, make a database in `europe-west2` (London). It can't be moved later. Put
+   `firebase/firestore.rules` under Rules. They keep players out of each other's tests.
+4. Under Project settings, add a web app, and copy its `apiKey`, `authDomain`, `projectId` and `appId` to `CONFIG`. They are
+   not secret. The address of the site also has to be in `SITES`.
+
+For Microsoft accounts, register an app with Microsoft, enter its ID and secret in the Firebase console, and add
+`'microsoft'` to `PROVIDERS`.
+
+To try it without a project, run the emulators in one terminal and the page in another:
+
+```sh
+cd firebase && npx firebase-tools emulators:start --project demo-sightspeed    # needs a recent Java
+npm run dev -- --mode emulator
+```
+
 ## How it scores you
 
 In both modes:
@@ -41,7 +67,7 @@ In both modes:
 - The clock starts on your first note and stops on your last, so there is no count-in.
 - **Accuracy** is right notes divided by right notes plus mistakes. A skipped note is a mistake, and so is an extra one.
   Playing D where E is printed is one mistake, not two.
-- Only finished tests count. They are kept in the browser and compared with the last one in the same mode at the same
+- Only finished tests count. They are kept in the browser, and in the player's account if they have one, and compared with the last one in the same mode at the same
   level. The same score again neither adds to a streak nor ends it, but a second 100% counts as going up, since there is
   nothing above it.
 
@@ -220,6 +246,7 @@ and it leaves the settings alone.
 | Which keys slow a player down or go wrong | `src/core/slow-keys.ts` |
 | Which intervals go wrong | `src/core/intervals.ts` |
 | What the browser remembers | `src/store.ts` |
+| Signing in, and keeping a player's tests in their account | `src/account` |
 | The pages, the printed score and its house styles | `src/ui`, `src/main.ts` |
 
 Everything in `src/core` is free of browser code and takes a plain list of heard notes, so a MIDI keyboard or a phone app
@@ -327,6 +354,7 @@ piece, so Grieg's own piano version took its place. Look at a file's tags and cr
 | Note detection | [Onsets and Frames](https://magenta.tensorflow.org/onsets-frames) by Google Magenta, reduced by `tools/export_model.py` | The code is Apache 2.0. Google states no separate licence for the trained weights, and the recordings it was trained on ([MAESTRO](https://magenta.tensorflow.org/datasets/maestro)) are for non-commercial use. Settle this before charging for the app. |
 | Engraving | [Verovio](https://www.verovio.org) | LGPL 3.0 |
 | Running the network | [TensorFlow.js](https://www.tensorflow.org/js) | Apache 2.0 |
+| Accounts | [Firebase](https://github.com/firebase/firebase-js-sdk) | Apache 2.0 |
 | Type | [Besley](https://github.com/indestructible-type/Besley) and [Libre Franklin](https://github.com/impallari/Libre-Franklin) | SIL Open Font License 1.1 |
 | Music fonts | [Leland](https://github.com/MuseScoreFonts/Leland), [Petaluma](https://github.com/steinbergmedia/petaluma), [Sebastian](https://github.com/fkretlow/sebastian), and Leipzig and Bravura, which come with Verovio | SIL Open Font License 1.1 |
 | | [Gonville](https://www.chiark.greenend.org.uk/~sgtatham/gonville/) by Simon Tatham | No restrictions |

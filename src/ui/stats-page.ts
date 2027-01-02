@@ -28,6 +28,8 @@ export class StatsPage {
   private readonly levels = byId<HTMLSelectElement>('stats-level');
   /** Called once a player's progress has been deleted. */
   onStartOver: () => void = () => {};
+  /** Whether the progress is in an account as well. */
+  isShared: () => boolean = () => false;
 
   constructor(settings: Settings) {
     this.settings = settings;
@@ -46,7 +48,7 @@ export class StatsPage {
 
   private async startOver(): Promise<void> {
     const { length } = allResults();
-    if (!(await sureToDelete(byId<HTMLDialogElement>('sure'), length === 1 ? 'Your test' : `All ${tests(length)}`))) return;
+    if (!(await sureToDelete(byId<HTMLDialogElement>('sure'), length === 1 ? 'Your test' : `All ${tests(length)}`, this.isShared()))) return;
     deleteProgress();
     this.onStartOver();
     this.draw();
@@ -59,6 +61,11 @@ export class StatsPage {
     const log = allResults();
     this.mode = !log.some((r) => r.mode === mode) && log.some((r) => r.mode === other) ? other : mode;
     this.draw();
+  }
+
+  /** To be called when the log has changed while the page may be open. */
+  refresh(): void {
+    if (document.body.dataset.page === 'stats') this.draw();
   }
 
   private draw(): void {

@@ -2,6 +2,8 @@ import '@fontsource-variable/besley/wght.css';
 import '@fontsource-variable/libre-franklin/wght.css';
 import './style.css';
 import './stats.css';
+import { Account } from './account/account.ts';
+import { accountPanel } from './account/panel.ts';
 import { Metronome, tickFor } from './audio/metronome.ts';
 import { Microphone, MicrophoneError } from './audio/microphone.ts';
 import type { Frames } from './audio/pipeline.ts';
@@ -74,6 +76,7 @@ const view = new ScoreView(byId('score'));
 const playback = new Playback();
 const metronome = new Metronome();
 const stats = new StatsPage(settings);
+const account = new Account();
 const level = byId<HTMLInputElement>('level');
 const closePopUp = explain(byId('info'), byId('aims'));
 spinOnClick(byId('home'));
@@ -393,9 +396,11 @@ function finish(): void {
   }
   settings.loudness = usual;
   const at = new Date().toISOString();
+  account.expect(at);
   addResult({ mode, level, excerpt: excerpt?.id ?? null, at, seconds: result.seconds, ...scores });
   addSteps(at, stepsOf(groups, result, excerpt?.tempo));
   addIntervals(at, countIntervals(intervals, result));
+  void account.update();
   showBoard(mode, level);
   flash(byId('board'));
   another();
@@ -563,7 +568,8 @@ function attend(here: boolean): void {
   }
 }
 
-stats.onStartOver = () => {
+/** The player's progress has gone from this browser. */
+function startOver(): void {
   last = null;
   if (state === 'review' || state === 'replaying') {
     // There is nothing left to look back at, so the Test page goes back to what is on the stand.
@@ -573,6 +579,27 @@ stats.onStartOver = () => {
   } else enter(state);
   showBoard(settings.mode, settings.level);
   remind();
+}
+
+stats.onStartOver = () => {
+  account.forget();
+  startOver();
+};
+stats.isShared = () => account.isOwned;
+
+// --- Account ---------------------------------------------------------------------------------------------------------
+
+accountPanel(account);
+account.onLeave = () => {
+  startOver();
+  stats.refresh();
+};
+account.onTests = () => {
+  stats.refresh();
+  // Nothing lights up or changes on the stand while somebody plays. The next piece shows it.
+  if (state === 'playing' || state === 'review' || state === 'replaying') return;
+  showBoard(settings.mode, settings.level);
+  if (state !== 'turning') remind();
 };
 
 addEventListener('hashchange', turnToPage);
@@ -595,6 +622,7 @@ async function open(): Promise<void> {
   const before = settings.mode === 'read' && library.find((e) => e.id === settings.excerpt && e.level === settings.level);
   await turnTo(before ? openSheet(before) : nextSheet(settings.mode, settings.level, null));
   void liftCurtain();
+  void curtainUp.then(() => account.resume());
   if (!(await Microphone.isAllowed())) return;
   // The page may only just have been given the microphone, in the middle of the sound check.
   if (!sessionStorage.getItem('checking') && (!settings.listen || settings.cents == null)) return;
